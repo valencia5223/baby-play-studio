@@ -4434,7 +4434,19 @@ export default function App() {
           }}>
             🚗 우리 동네
           </button>
-          {/* 🌱 무 뽑기는 숨겼다 (RadishGame.jsx·radishData.js·음성은 그대로, 위 버튼처럼 setActiveTab('radish') 버튼을 되살리면 다시 보인다) */}
+          {/* 🌱 무 뽑기 (RadishGame.jsx) */}
+          <button onClick={() => {
+            audioEngine.interruptVoice();
+            setActiveTab('radish');
+            audioEngine.playFreq(520, 'sine', 0.15);
+          }} title="무 뽑기 - 쑥 뽑아요" style={{
+            display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
+            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
+            border: 'none', background: activeTab === 'radish' ? '#d3f0b8' : '#eefae4', color: activeTab === 'radish' ? '#3b6a12' : '#4f8a1c',
+            boxShadow: activeTab === 'radish' ? '0 8px 18px -8px rgba(59,106,18,0.55)' : 'none'
+          }}>
+            🌱 무 뽑기
+          </button>
           {/* 🎰 로또 뽑기 (LottoGacha.jsx, 어른용) */}
           <button onClick={() => {
             audioEngine.interruptVoice();
