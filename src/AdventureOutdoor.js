@@ -18,6 +18,7 @@ const segDist = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = 
 const polyDist = (x, z, poly) => { if (inPoly(x, z, poly)) return 0; let d = Infinity; for (let i = 0; i < poly.length; i++) d = Math.min(d, segDist(x, z, poly[i], poly[(i + 1) % poly.length])); return d; };
 const bboxOf = (pts) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return [x0, z0, x1, z1]; };
 const centroid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+export { inPoly, segDist, polyDist, bboxOf };   // 주차장 배치(AdventureExtras.js)도 같이 쓴다
 
 // ─────────────────────────────── 넓은 땅 길찾기 ───────────────────────────────
 const BODY = 0.17;
@@ -183,8 +184,23 @@ function stripGeo(lines) {
     }
     pts.forEach(([x, z]) => { for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, b = (k + 1) / 10 * Math.PI * 2; pos.push(x, 0, z, x + Math.cos(b) * r, 0, z + Math.sin(b) * r, x + Math.cos(a) * r, 0, z + Math.sin(a) * r); } });
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / PAVE_M, pos[i + 2] / PAVE_M);   // 땅 좌표 그대로 (보도블럭 무늬가 길마다 이어짐)
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals(); return g;
 }
+// 보도블럭: 한 장(그림 하나)이 PAVE_M m. 벽돌 무늬(반 장씩 엇갈림), 붉은 벽돌 사이에 회색·밝은 블럭을 섞음
+const PAVE_M = 1.6;
+const paveTex = () => rep(canvasTex(256, 256, (c, w, h) => {
+  c.fillStyle = '#8a6f63'; c.fillRect(0, 0, w, h);   // 줄눈
+  const BW = 64, BH = 32, cols = ['#c98b73', '#c2836c', '#d09a84', '#b9a596', '#c98b73', '#d8c3b0', '#bf7f69'];
+  let k = 0;
+  for (let r = 0; r < h / BH; r++) for (let i = -1; i < w / BW + 1; i++) {
+    const x = i * BW + (r % 2 ? BW / 2 : 0), y = r * BH;
+    c.fillStyle = cols[(k++ * 5 + r * 3) % cols.length]; c.fillRect(x + 2, y + 2, BW - 4, BH - 4);
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 2, y + 2, BW - 4, 3);
+  }
+}));
 // 바닥을 위에서 보면 삼각형 방향이 섞여 있어 양면으로 그린다
 const flatMat = (c) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
 
@@ -202,14 +218,14 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   const AREA = { playground: '#ffe8a3', pitch: '#8fd18a', school: '#ece6da', residential: '#d4e4bf', park: '#9fd884' };
   CX.areas.forEach((a, i) => flatPoly(a.pts, flatMat(AREA[a.kind] || '#d4e4bf'), Y - 0.015 + i * 0.0003, G));
 
-  // ── 길: 큰길(회색)·단지 안 길(아스팔트)·산책길(흙색) ──
+  // ── 길: 큰길(진한 아스팔트) · 단지 안 길과 산책길(붉은 보도블럭, 아파트 벽색과 헷갈리지 않게) ──
   const roads = CX.roads.filter(r => !r.tunnel);
+  const paveM = new THREE.MeshLambertMaterial({ map: paveTex(), side: THREE.DoubleSide });
   const groups = [
-    [roads.filter(r => r.w >= 7), '#7d838b', 0.004],
-    [roads.filter(r => r.w >= 4 && r.w < 7), '#9aa0a8', 0.006],
-    [roads.filter(r => r.w < 4), '#d9c9a8', 0.008]
+    [roads.filter(r => r.w >= 7), flatMat('#6f757d'), 0.004],
+    [roads.filter(r => r.w < 7), paveM, 0.006]
   ];
-  groups.forEach(([ls, c, dy]) => { if (!ls.length) return; const m = new THREE.Mesh(stripGeo(ls), flatMat(c)); m.position.y = Y + dy; m.receiveShadow = true; G.add(m); });
+  groups.forEach(([ls, mat, dy]) => { if (!ls.length) return; const m = new THREE.Mesh(stripGeo(ls), mat); m.position.y = Y + dy; m.receiveShadow = true; G.add(m); });
 
   // ── 건물 (단지 안 아파트는 복도식: 실제 북쪽 면이 복도) ──
   const buildings = [];

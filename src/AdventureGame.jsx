@@ -14,13 +14,15 @@
 //    처음 나가면 하늘에서 단지 전체를 한 번 보여 준다. 유나가 있던 곳은 저장해 두었다가(POS_KEY) 다음에 거기서 시작한다
 //  - 단지에서는 강아지·고양이(AdventureExtras.js makePet)를 골라 목줄을 잡고 같이 산책한다 (고른 친구도 POS_KEY 에 저장)
 //  - 420동 동쪽(1층 통로로 나가는 쪽) 주차장에 아빠 차(흰색 파일럿, buildParking). 옆을 지나가면 '아빠 차다!', 누르면 빵빵 + 불 깜빡
+//  - 단지 안 길 양옆 지상 주차(planParking · buildFleet, 후면주차)와 지하주차장 입구(buildRamps, 가끔 차가 들어감)
+//  - 나무 밑 도토리·밤: 누르면 걸어가 줍고, 화면 가운데에 크게 보여 준 뒤 주머니(POCKET_KEY, 주머니 창)에 넣는다
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
 import { buildComplex } from './AdventureOutdoor.js';
-import { makePet, buildParking } from './AdventureExtras.js';
+import { makePet, buildParking, planParking, buildFleet, buildRamps, makeNut, nutThumbs, NUT_INFO } from './AdventureExtras.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
@@ -41,6 +43,8 @@ const PK_STALLS = [[-6.0, -3.5], [-3.5, -1.0], [-1.0, 1.5], [1.5, 4.0], [4.0, 6.
 // 산책 친구 소리 (생생 카드의 강아지·고양이와 같은 녹음)
 const PET_SOUND = { dog: { id: 'dog', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' }, cat: { id: 'cat', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' } };
 const PET_NAMES = { dog: '강아지', cat: '고양이' };
+const POCKET_KEY = 'bps_adv_pocket_v1';   // 주머니: 주운 것 { acorn: 개수, chestnut: 개수 }
+const loadPocket = () => { try { return JSON.parse(localStorage.getItem(POCKET_KEY) || '{}') || {}; } catch { return {}; } };
 function heightAt1(x, z) {
   if (x >= F1X0 && x <= F1X1 && z > LZ0 - 3 && z < F1Z1 + 0.1) return 0;
   const onStair = z > SZ0 - 0.05 && z < SZ1 + 0.05;
@@ -807,7 +811,10 @@ function AdventureScene({ audio, speak, onRestart }) {
   const wrapRef = useRef(null), canvasRef = useRef(null), apiRef = useRef({});
   const [shoePick, setShoePick] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
-  const [petPick, setPetPick] = useState(false);   // 산책 친구 고르기 창   // 처음 밖에 나왔을 때 잠깐 '밖에 나왔어요!'   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
+  const [petPick, setPetPick] = useState(false);   // 산책 친구 고르기 창
+  const [pocket, setPocket] = useState(loadPocket);   // 주머니 (주운 것)
+  const [pocketOpen, setPocketOpen] = useState(false);
+  const [found, setFound] = useState(null);           // 방금 주운 것 (화면 가운데 크게)   // 처음 밖에 나왔을 때 잠깐 '밖에 나왔어요!'   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
   const [ui, setUi] = useState({ hint: 'home', hintText: '', mode: 'home', floor: HOME, busy: false, done: false, target: null });
 
   useEffect(() => {
@@ -819,14 +826,17 @@ function AdventureScene({ audio, speak, onRestart }) {
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const W = makeWorld(), nav14 = makeNav(W.solids, GRID14);
     // 아파트 단지 (1층 밖). 길찾기는 단지 전체 격자 하나로 1층 로비까지 같이 한다
+    // 단지 지상 주차(단지 안 길 양옆, 최대 460칸 · 후면주차)와 지하주차장 입구: 칸을 먼저 정해 나무가 그 자리를 피하게
+    const PLAN = planParking({ exclude: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5]] });
     const OUT = buildComplex(W.lobbyG, {
       groundY: -DROP,
       home: { ...HB, baseY: 2.55, top: 2.55 + (ADV_FLOORS - 1) * FLOOR_H, homeFloor: HOME, floorH: FLOOR_H, mark: 3.5 },
-      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5]]
+      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], ...PLAN.boxes]
     });
     W.solids1.forEach(r => OUT.nav.blockRect(r));
     if (OUT.homeRec) OUT.homeRec.mats.push(...W.f1Mats);   // 1층 벽도 420동과 같이 흐려진다
     const nav1 = OUT.nav;
+    const FLEET = buildFleet(W.lobbyG, nav1, PLAN, -DROP), RAMPS = buildRamps(W.lobbyG, nav1, PLAN, -DROP);
     const PARK = buildParking(W.lobbyG, nav1, { x0: PK_X0, x1: PK_X1, groundY: -DROP, walk: [HB.x1, PK_X0], gap: PK_GAP, stalls: PK_STALLS, dad: 0 });
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2500);
     const yuna = makeYuna(); W.scene.add(yuna.root);
@@ -902,6 +912,8 @@ function AdventureScene({ audio, speak, onRestart }) {
       say(tap && g.t - (g.carSaidT ?? -99) < 15 ? VOICE.advDadCarBeep() : VOICE.advDadCar()); g.carSaidT = g.t;
       for (let i = 0; i < 4; i++) later(() => pop(['💗', '🚗'][i % 2], carC[0] + (Math.random() - 0.5) * 1.5, g.y + 2.2, carC[1] + (Math.random() - 0.5)), i * 160);
     };
+    // 지하주차장 입구: 누르면 입구 옆으로 가서 안내
+    RAMPS.list.forEach(r => tapObjs.push(...addTap([r.root], r.stand, r.look, () => { audio.playPopSound(); pop('🅿️', g.x, g.y + 1.6, g.z); say(VOICE.advGarage()); })));
     if (PARK.dadCar && carStand) tapObjs.push(...addTap([PARK.dadCar.root], [carStand.x, carStand.z], carC, () => carGreet(true)));
 
     // ── 산책 친구 (강아지·고양이): 목줄을 잡고 유나 앞쪽(엄마·아빠 반대편)에서 걷고, 멈추면 둘레를 킁킁 ──
@@ -937,6 +949,40 @@ function AdventureScene({ audio, speak, onRestart }) {
       PS.hopV = 2.4; audio.playItemSound(PET_SOUND[g.pet]); g.happyUntil = g.t + 1;
       for (let i = 0; i < 3; i++) later(() => pop('💗', PS.x + (Math.random() - 0.5) * 0.4, PS.y + 0.9, PS.z), i * 140);
     };
+    // ── 나무 밑 도토리·밤: 누르면 그 옆으로 걸어가 줍는다 ──
+    const pocketNow = loadPocket();
+    const nuts = [];
+    {
+      const trees = OUT.trees.filter(tr => OUT.inside(tr.x, tr.z)), shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const near = shuf(trees.filter(tr => Math.hypot(tr.x - 4, tr.z + 10) < 55)), far = shuf(trees.filter(tr => Math.hypot(tr.x - 4, tr.z + 10) >= 55));
+      const ringGeo = new THREE.RingGeometry(0.26, 0.34, 28).rotateX(-Math.PI / 2), hitGeo = new THREE.SphereGeometry(0.6, 8, 6);
+      const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+      [...near.slice(0, 12), ...far.slice(0, 26)].forEach(tr => {
+        const kind = Math.random() < 0.5 ? 'acorn' : 'chestnut', a = Math.random() * Math.PI * 2, rr = 0.6 + Math.random() * 0.9;
+        let p = { x: tr.x + Math.cos(a) * rr, z: tr.z + Math.sin(a) * rr };
+        if (!nav1.freeAt(p.x, p.z)) { p = nav1.nearestFreePoint(p.x, p.z); if (!p) return; }
+        const n = makeNut(kind); n.root.position.set(p.x, -DROP + 0.02, p.z); n.root.rotation.y = Math.random() * Math.PI * 2; W.lobbyG.add(n.root);
+        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: 0.8, depthWrite: false })); ring.position.set(p.x, -DROP + 0.03, p.z); W.lobbyG.add(ring);   // 반짝이는 동그라미 (위에서도 찾기 쉽게)
+        const hit = new THREE.Mesh(hitGeo, hitMat); hit.position.set(p.x, -DROP + 0.3, p.z); W.lobbyG.add(hit);
+        const st = nav1.nearestFreePoint(p.x, p.z + 0.45) || p;
+        const nut = { kind, x: p.x, z: p.z, root: n.root, ring, hit, taken: false, ph: Math.random() * 6 };
+        nuts.push(nut);
+        tapObjs.push(...addTap([n.root, hit], [st.x, st.z], [p.x, p.z], () => pickNut(nut)));
+      });
+    }
+    const pickNut = (nut) => {
+      if (nut.taken) return;
+      nut.taken = true; g.pickUntil = g.t + 0.9; g.focusUntil = g.t + 2.8;
+      later(() => {
+        nut.root.visible = false; nut.ring.visible = false; nut.hit.visible = false;
+        audio.playPopSound(); [660, 880, 1175].forEach((f, i) => later(() => audio.playFreq(f, 'triangle', 0.12, 0.25), i * 90));
+        pocketNow[nut.kind] = (pocketNow[nut.kind] || 0) + 1;
+        try { localStorage.setItem(POCKET_KEY, JSON.stringify(pocketNow)); } catch { /* 저장 못 해도 괜찮음 */ }
+        setFound({ kind: nut.kind, key: g.t }); say(VOICE.advPick(nut.kind)); g.happyUntil = g.t + 1.6;
+        later(() => { setFound(null); setPocket({ ...pocketNow }); }, 2600);
+      }, 450);
+    };
+
     const openPet = () => { if (g.mode !== 'lobby') return; g.path = []; g.pending = null; setPetPick(true); say(VOICE.advPetAsk()); };
 
     const kickBall = () => {
@@ -1002,7 +1048,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
-    apiRef.current = { pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; } };
+    apiRef.current = { openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; } };
     const onOpen = () => {
       const n = Math.round(g.el.floor);
       if (g.mode === 'home') { W.callMat.emissive.set('#000000'); W.callMat.color.set('#f8f9fa'); say(VOICE.advArrive()); return; }
@@ -1074,7 +1120,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
-    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, yuna, par, P, PS, setPet, getPet: () => pet };
+    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -1099,7 +1145,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (g.path.length) {
         const p = g.path[0], dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz), end = g.path[g.path.length - 1];
         g.running = g.mode === 'lobby' && Math.hypot(end.x - g.x, end.z - g.z) > 10;   // 단지에서 먼 곳은 뛰어간다
-        const stepLen = (g.running ? 4.2 : 1.7) * dt;
+        const stepLen = (g.running ? 5.0 : 2.1) * dt;   // 걸음 2.1m/s · 먼 곳은 뛰어서 5m/s
         if (d < Math.max(0.04, stepLen)) { g.x = p.x; g.z = p.z; g.path.shift(); if (!g.path.length && g.pending) { const f = g.pending; g.pending = null; f(); } }
         else {
           const nx = g.x + dx / d * stepLen, nz = g.z + dz / d * stepLen;
@@ -1193,7 +1239,7 @@ function AdventureScene({ audio, speak, onRestart }) {
           const dx = tx - PS.x, dz = tz - PS.z, d = Math.hypot(dx, dz);
           let spd = 0;
           if (d > 0.05) {
-            const st = Math.min(d, Math.min(d * 4 + 0.6, g.running ? 5.2 : 2.6) * dt), nx = PS.x + dx / d * st, nz = PS.z + dz / d * st;
+            const st = Math.min(d, Math.min(d * 4 + 0.6, g.running ? 6.0 : 3.1) * dt), nx = PS.x + dx / d * st, nz = PS.z + dz / d * st;
             if (nav1.freeAt(nx, nz) || !nav1.freeAt(PS.x, PS.z)) { PS.x = nx; PS.z = nz; spd = st / dt; }
             if (spd > 0.15) { let da = Math.atan2(dx, dz) - PS.rot; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; PS.rot += da * Math.min(1, dt * 10); }
           }
@@ -1230,7 +1276,12 @@ function AdventureScene({ audio, speak, onRestart }) {
         if (dd < 1.6 && !g.carNear) { g.carNear = true; if (!goingCar && t - (g.carSaidT ?? -99) > 12) carGreet(false); }
         else if (dd > 4) g.carNear = false;
       }
+      if (g.mode === 'lobby') RAMPS.update(t, dt, g.x, g.z);
       { const on = t < (g.carFlashUntil || 0) && Math.floor(t * 6) % 2 === 0; if (on !== g.carLit && PARK.dadCar) { g.carLit = on; PARK.dadCar.setLights(on); } }
+      // 줍기: 허리를 숙였다 편다
+      { const pk = t < (g.pickUntil || 0) ? Math.sin((1 - (g.pickUntil - t) / 0.9) * Math.PI) : 0;
+        yuna.body.rotation.x = pk * 0.6; if (pk > 0) { yuna.arms[0].rotation.set(-pk * 1.2, 0, -0.1); yuna.arms[1].rotation.set(-pk * 1.2, 0, 0.1); } }
+      if (g.mode === 'lobby') nuts.forEach(n => { if (!n.taken) { const k = 1 + Math.sin(t * 3 + n.ph) * 0.18; n.ring.scale.set(k, 1, k); n.ring.material.opacity = 0.5 + Math.sin(t * 3 + n.ph) * 0.3; } });
       yuna.head.rotation.z = Math.sin(t * 1.5) * 0.03; yuna.body.scale.y = 1 + Math.sin(t * 2) * 0.008;
 
       // 문
@@ -1261,6 +1312,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         const inLobby = g.x > F1X0 - ST - 1 && g.x < HB.x1 + 0.5 && g.z > LZ0 - 3 && g.z < F1Z1 + 1 && g.y > -0.85;
         if (wideNow) { const w2 = OUT.wide; tmp.set(w2.cx, w2.size * 1.15, w2.cz + w2.size * 0.35); g.cam.lerp(tmp, 1 - Math.exp(-dt * 1.5)); tmp.set(w2.cx, -DROP, w2.cz); g.look.lerp(tmp, 1 - Math.exp(-dt * 1.5)); fov = 45; }
         else if (inLobby) { tmp.set(g.x, g.y + 7.2, g.z + 2.6); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(g.x, g.y, g.z - 0.3); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50; }
+        else if (t < (g.focusUntil || 0)) { tmp.set(g.x, g.y + 5.5, g.z + 4.2); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(g.x, g.y + 0.4, g.z - 0.2); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50; }   // 주울 때는 가까이
         else { tmp.set(g.x, g.y + 14, g.z + 9.5); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(g.x, g.y + 0.3, g.z - 0.6); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50; }
       }
       { const nr = wideNow ? 4 : 0.1; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }
@@ -1329,6 +1381,7 @@ function AdventureScene({ audio, speak, onRestart }) {
   const floors = Array.from({ length: ADV_FLOORS }, (_, i) => ADV_FLOORS - i);
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+      <style>{'@keyframes advFound { 0% { transform: scale(0.3); opacity: 0; } 12% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 78% { transform: scale(1) translate(0, 0); opacity: 1; } 100% { transform: scale(0.15) translate(-260%, 260%); opacity: 0; } }'}</style>
       <style>{'@keyframes advPop { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 20% { transform: translateY(-14px) scale(1.2); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
         <button onClick={() => { apiRef.current.reset?.(); onRestart(); }} style={btn('#f6efe7', '#5c5248')}>🔄 처음부터</button>
@@ -1382,6 +1435,43 @@ function AdventureScene({ audio, speak, onRestart }) {
           <button onClick={() => apiRef.current.openPet()} style={{ ...btn('rgba(255,255,255,0.92)', '#1e3a5f'), position: 'absolute', left: '12px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
             {ui.pet === 'dog' ? '🐶' : ui.pet === 'cat' ? '🐱' : '🐾'} 산책 친구
           </button>
+        )}
+        {ui.done && ui.mode === 'lobby' && !petPick && (
+          <button onClick={() => setPocketOpen(true)} style={{ ...btn('rgba(255,255,255,0.92)', '#7c4a1e'), position: 'absolute', left: '172px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
+            👝 주머니{Object.values(pocket).reduce((a, b) => a + b, 0) ? ` ${Object.values(pocket).reduce((a, b) => a + b, 0)}` : ''}
+          </button>
+        )}
+        {found && (
+          <div key={found.key} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+            <div style={{ background: 'rgba(255,250,240,0.95)', borderRadius: '32px', padding: '18px 34px 22px', textAlign: 'center', boxShadow: '0 20px 40px -16px rgba(0,0,0,0.5)', animation: 'advFound 2.6s ease-in-out forwards' }}>
+              {nutThumbs()[found.kind] ? <img src={nutThumbs()[found.kind]} alt="" style={{ width: '180px', height: '180px', display: 'block', margin: '0 auto' }} /> : <div style={{ fontSize: '6rem' }}>🌰</div>}
+              <div style={{ fontFamily: JUA, fontSize: '1.9rem', color: '#7c4a1e' }}>유나가 {NUT_INFO[found.kind].name}{found.kind === 'chestnut' ? '을' : '를'} 주웠어요!</div>
+              <div style={{ fontFamily: JUA, fontSize: '1.2rem', color: '#a0785a', marginTop: '4px' }}>👝 주머니에 쏙!</div>
+            </div>
+          </div>
+        )}
+        {pocketOpen && (
+          <div onClick={() => setPocketOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(30,41,59,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', background: '#f8ecd9', border: '6px solid #b07a45', borderRadius: '30px', padding: '18px 18px 22px', boxShadow: '0 20px 40px -18px rgba(0,0,0,0.5)', maxWidth: '560px', width: '100%' }}>
+              <button onClick={() => setPocketOpen(false)} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#ead6b8', color: '#5c4030', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
+              <div style={{ textAlign: 'center', fontFamily: JUA, fontSize: '1.6rem', color: '#7c4a1e', marginBottom: '14px' }}>👝 유나의 주머니</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                {(() => {
+                  const have = Object.keys(NUT_INFO).filter(k => pocket[k] > 0), slots = [...have, ...Array(Math.max(0, 8 - have.length)).fill(null)];
+                  return slots.map((k, i) => (
+                    <div key={k || 'e' + i} style={{ position: 'relative', aspectRatio: '1', borderRadius: '18px', background: k ? '#fffaf2' : 'rgba(255,255,255,0.35)', border: k ? '3px solid #d9a066' : '3px dashed #d2b48c', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                      {k && <>
+                        {nutThumbs()[k] ? <img src={nutThumbs()[k]} alt="" style={{ width: '72%', pointerEvents: 'none' }} /> : <span style={{ fontSize: '2.4rem' }}>🌰</span>}
+                        <span style={{ fontFamily: JUA, fontSize: '1rem', color: '#5c4030' }}>{NUT_INFO[k].name}</span>
+                        <span style={{ position: 'absolute', right: '6px', top: '6px', minWidth: '30px', height: '30px', borderRadius: '15px', background: '#e8590c', color: '#fff', fontFamily: JUA, fontSize: '1.05rem', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px' }}>{pocket[k]}</span>
+                      </>}
+                    </div>
+                  ));
+                })()}
+              </div>
+              {!Object.values(pocket).some(v => v > 0) && <div style={{ textAlign: 'center', fontFamily: JUA, fontSize: '1.1rem', color: '#8a6a4a', marginTop: '12px' }}>나무 밑에서 반짝이는 도토리·밤을 콕 눌러 주워 보세요!</div>}
+            </div>
+          </div>
         )}
         {petPick && ui.mode === 'lobby' && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(30,41,59,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
