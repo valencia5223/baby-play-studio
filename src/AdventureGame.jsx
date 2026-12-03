@@ -1261,6 +1261,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       const P = A.pts, j = sk.j, q = P[Math.min(j + 1, P.length - 1)];
       C.x = P[j][0]; C.z = P[j][1]; C.h = Math.atan2(-(q[1] - C.z), q[0] - C.x); C.v = 4; C.steer = 0;
       Object.assign(A, { i: Math.min(j + 1, P.length - 1), ph: null, best: 1e9, bestT: g.t, stuck: 0 });
+      if (A.cum) { A.s = A.cum[j]; for (let k = 0; k <= j; k++) if (P[k][2]) A.gp[k] = true; }   // 경로에서 지나온 거리도 내린 자리로 (안 그러면 건너뛰기 전 자리를 보고 돌아섬) · 건너뛴 정문 점은 지난 것으로
+      TR.cars.forEach(c => { const p = c.root.position; if (Math.hypot(p.x - C.x, p.z - C.z) < 10) c.s = Math.min(c.lane.len - 3, c.s + 24); });   // 내린 자리에 겹친 차는 앞으로
       DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h; g.x = C.x; g.z = C.z; g.routeT = 0;
       const fx = Math.cos(C.h), fz = -Math.sin(C.h);
       g.cam.set(C.x - fx * 9.5, -DROP + 6.4, C.z - fz * 9.5); g.look.set(C.x + fx * 4, -DROP + 0.6, C.z + fz * 4);
@@ -1657,9 +1659,10 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
           if (!A.cum) { A.cum = [0]; for (let k = 1; k < P.length; k++) A.cum.push(A.cum[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); A.s = 0; A.gp = {}; }
           const cum = A.cum, total = cum[P.length - 1];
           const at = (s) => { let k = 1; while (k < P.length - 1 && cum[k] < s) k++; const L0 = cum[k] - cum[k - 1] || 1, u = clamp((s - cum[k - 1]) / L0, 0, 1); return [P[k - 1][0] + (P[k][0] - P[k - 1][0]) * u, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u]; };
-          { let bd = 1e9, bs = A.s;
+          for (let pass = 0, bd = 1e9, bs = A.s; pass < 2 && bd > 6; pass++) {   // 가까운 곳에서 못 찾으면(건너뛰기 등으로 차가 옮겨졌으면) 경로 전체에서
+            bd = 1e9;
             for (let k = 1; k < P.length; k++) {
-              if (cum[k] < A.s - 2) continue; if (cum[k - 1] > A.s + 20) break;
+              if (cum[k] < A.s - 2) continue; if (pass === 0 && cum[k - 1] > A.s + 20) break;
               const ax = P[k - 1][0], az = P[k - 1][1], dx = P[k][0] - ax, dz = P[k][1] - az, l2 = dx * dx + dz * dz || 1, u = clamp(((C.x - ax) * dx + (C.z - az) * dz) / l2, 0, 1), d = Math.hypot(ax + dx * u - C.x, az + dz * u - C.z);
               if (d < bd) { bd = d; bs = cum[k - 1] + u * Math.sqrt(l2); }
             }
@@ -2022,6 +2025,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
 
   // 🎵 차 안에서 노래: 유나 목소리 '아빠, 노래 들어 줘!' → 끝나면 아빠가 '무슨 노래 들을까?' + 노래 고르기 (동요 탭과 같은 MP3)
   const askSong = () => {
+    if (nowSong) { setSongPick(v => !v); return; }   // 노래가 나오는 중이면 노래 목록만 (다른 노래로 바꾸거나 끄기)
     const old = kidVoiceRef.current; if (old) { old.onended = null; old.onerror = null; old.pause(); }
     setSongPick(false); if (stopSong) stopSong();
     try { audio.interruptVoice && audio.interruptVoice(); } catch { /* 무시 */ }
@@ -2173,7 +2177,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         })()}
         {ui.mode === 'drive' && ui.inCar && songPick && (
           <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'min(92%, 520px)', maxHeight: '78%', overflowY: 'auto', background: 'rgba(255,255,255,0.97)', borderRadius: '28px', padding: '18px', boxShadow: '0 18px 40px -16px rgba(0,0,0,0.6)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ fontFamily: JUA, fontSize: '1.5rem', color: '#6741d9', textAlign: 'center' }}>🎵 무슨 노래 들을까?</div>
+            <div style={{ fontFamily: JUA, fontSize: '1.5rem', color: '#6741d9', textAlign: 'center' }}>{nowSong ? `🎶 지금: ${nowSong}` : '🎵 무슨 노래 들을까?'}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
               {songs.map((sg, i) => (
                 <button key={sg.id} onClick={() => { setSongPick(false); if (playSong) playSong(i); }} style={{ ...btn(nowSong === sg.title ? '#e5dbff' : '#f8f9fa', '#343a40'), minHeight: '60px', whiteSpace: 'normal', textAlign: 'left', border: '2px solid #e9ecef' }}>🎶 {sg.title}</button>
