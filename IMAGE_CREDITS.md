@@ -24,3 +24,9 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `public/vehicles/subway.jpg` | [Seoul-metro-2009-20180916-103548.jpg](https://commons.wikimedia.org/wiki/File:Seoul-metro-2009-20180916-103548.jpg) | LERK | CC BY-SA 4.0 |
 | `public/vehicles/hot_air_balloon.jpg` | [2006 Ojiya balloon festival 011.jpg](https://commons.wikimedia.org/wiki/File:2006_Ojiya_balloon_festival_011.jpg) | Kropsoq | CC BY-SA 3.0 |
 | `public/vehicles/submarine.jpg` | [US Navy 040730-N-1234E-002 PCU Virginia (SSN 774) returns to the General Dynamics Electric Boat shipyard.jpg](https://commons.wikimedia.org/wiki/File:US_Navy_040730-N-1234E-002_PCU_Virginia_(SSN_774)_returns_to_the_General_Dynamics_Electric_Boat_shipyard.jpg) | U.S. Navy photo by General Dynamics Electric Boat | Public domain |
+
+# 지도 자료 출처
+
+| 파일 | 출처 | 라이선스 |
+|---|---|---|
+| `src/adventureComplex.json` (유나의 모험 아파트 단지 배치, `scripts/update-complex.mjs` 로 만듦) | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0 |

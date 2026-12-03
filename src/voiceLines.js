@@ -3,7 +3,7 @@ import { FARM_SPECIES, FARM_STAGE_NAMES, farmSpeciesAt, farmBreedOf, FARM_BY_ID,
 import { TRAIN_STATIONS, PASSENGERS, CARGO_COLORS } from './trainData.js';
 import { KITCHEN_GUESTS, KITCHEN_MENUS, INGREDIENTS } from './kitchenData.js';
 import { HOSPITAL_PATIENTS, HOSPITAL_SYMPTOMS, HOSPITAL_TEMPS } from './hospitalData.js';
-import { ADV_FLOORS } from './adventureData.js';
+import { ADV_FLOORS, ADV_DONGS, ADV_HOME_DONG } from './adventureData.js';
 import { BASKET_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
 import { TOWN_LIST, busSpoken, TRANSFERS, SPOT_BY_ID, lineName } from './townData.js';
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
@@ -367,6 +367,9 @@ export const VOICE = {
   advBall: () => '통통통! 공이 굴러가요!',
   advTeddy: () => '곰돌이를 꼭 안아 줬어요!',
   advBlocks: () => '우와! 블록을 높이 높이 쌓았어요!',
+  advComplex: () => '와! 우리 아파트 단지예요. 가고 싶은 곳을 콕 눌러 보세요!',
+  advBack: () => '유나가 단지에 나와 있어요! 가고 싶은 곳을 콕 눌러 보세요.',
+  advDong: (n) => (n === ADV_HOME_DONG ? `여기는 우리 집, ${n}동이에요!` : `여기는 ${n}동이에요!`),
 
   // 📸 동물 · 탈것 · 바다생물 소리 / 🍎 과일
   itemSound: (item) => `${item.name}! ${item.soundText}`,
@@ -512,6 +515,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     ...['babyShark', 'momShark', 'dadShark', 'turtle', 'chickY', 'chickW'].map(id => VOICE.bathToy(id)));
   lines.push(VOICE.advStart(), VOICE.advShoesNeed(), VOICE.advShoesPicked(), VOICE.advShoesOn(), VOICE.advCorridor(), VOICE.advCallHint(), VOICE.advCalled(), VOICE.advArrive(), VOICE.advInside(), VOICE.advLobby(), VOICE.advOutside(), ...['엄마', '아빠'].flatMap(p => [VOICE.advHold(p)]), VOICE.advBall(), VOICE.advTeddy(), VOICE.advBlocks());
   for (let n = 1; n <= ADV_FLOORS; n++) lines.push(VOICE.advGo(n), VOICE.advHere(n), VOICE.advWrong(n));
+  lines.push(VOICE.advComplex(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)));
   lines.push(VOICE.radishWelcome(), VOICE.radishGrab(), VOICE.radishGiantGrab(), VOICE.radishChorus(), VOICE.radishWiggle(), VOICE.radishAlmost(),
     VOICE.radishClean(), VOICE.radishCleanDone(), VOICE.radishGiantDone(), VOICE.radishAllDone(), VOICE.radishNewField());
   [0, 1, 2].forEach(i => lines.push(VOICE.radishHeave(i)));

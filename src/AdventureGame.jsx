@@ -10,12 +10,14 @@
 //  - 카메라: 집 안은 남쪽 위에서 내려다보고 유나보다 남쪽에 있는 가로 벽은 흐리게(fades), 복도는 유나 뒤에서 유나 눈높이로,
 //    엘리베이터 안은 뒤쪽 위에서 문을 본다
 //  - 엘리베이터는 실제로 움직이지 않고, 문이 닫힌 동안 문 밖 풍경을 바꾼다 (1층 = lobbyG, 나머지 층 = floorG)
-//  - 다음 장면(아파트 밖)은 여기서 이어 만든다. 집 위치 같은 실제 좌표는 넣지 않는다
+//  - 1층 계단으로 나가면 아파트 단지(AdventureOutdoor.js): 실제 단지 배치(OpenStreetMap)대로 동·길·나무, 어디든 걸어 다닌다
+//    처음 나가면 하늘에서 단지 전체를 한 번 보여 준다. 유나가 있던 곳은 저장해 두었다가(POS_KEY) 다음에 거기서 시작한다
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
+import { buildComplex } from './AdventureOutdoor.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
@@ -26,7 +28,10 @@ const EX1 = 0.95, EX2 = 2.7;             // 엘리베이터 두 대의 가운데
 const BTN_X = (EX1 + EX2) / 2;           // 부르는 버튼
 // 1층: 복도 x F1X0~F1X1 · z LZ0~F1Z1, 양 끝(z SZ0~SZ1)에 길이 ST 계단으로 DROP 만큼 내려가면 바깥
 const F1X0 = -2.5, F1X1 = 6.2, F1Z1 = LZ0 + 3.0, SZ0 = LZ0 + 0.5, SZ1 = LZ0 + 2.5, ST = 1.5, DROP = 0.9;
-const GRID1 = [-12, LZ0 - 6, 140, 85];
+// 우리 동(420동) 바닥: 서쪽 x0 = 복도 바깥 난간, 동쪽 x1 = 베란다, 남쪽 z1 = 끝집(1404호) 끝. 길이 34m (adventureComplex.json 과 같아야 함)
+const HB = { x0: -1.72, x1: 10.12, z0: -27.04, z1: 6.96 };
+const FLOOR_H = 2.6;                     // 한 층 높이 (1층 바닥 y=0, 2층 바닥 2.55 쯤)
+const POS_KEY = 'bps_adv_pos_v1';        // 유나가 마지막으로 있던 곳 (다음에 거기서 시작)
 function heightAt1(x, z) {
   if (x >= F1X0 && x <= F1X1 && z > LZ0 - 3 && z < F1Z1 + 0.1) return 0;
   const onStair = z > SZ0 - 0.05 && z < SZ1 + 0.05;
@@ -730,11 +735,9 @@ export function makeWorld() {
     solids1.push([x - 0.1, LZ0, x + 0.1, SZ0], [x - 0.1, SZ1, x + 0.1, F1Z1 + 0.1]);
   });
   { const m = labelMesh('1F', 0.5, 0.28, { bg: '#2f9e44', fg: '#ffffff' }); m.position.set(BTN_X, 1.85, LZ0 + 0.09); lobbyG.add(m); }
-  // 천장 + 위층 건물 (밖에서 보면 아파트)
+  // 천장 (위층 건물 = 420동 전체는 AdventureOutdoor.js 가 그린다)
   upper1.push(b1(F1X0 - 0.1, LZ0 - 2.7, F1X1 + 0.1, F1Z1 + 0.1, 2.4, 2.55, '#f3f0ea'));
-  upper1.push(b1(F1X0 - 0.1, LZ0 - 2.7, F1X1 + 0.1, F1Z1 + 0.1, 2.55, 30, FAC));
   b1(F1X0 - 0.1, LZ0 - 2.7, F1X1 + 0.1, LZ0 - 1.8, 0, 2.55, FAC); b1(F1X0 - 0.1, LZ0 - 1.8, 0.1, LZ0 - 0.08, 0, 2.55, FAC); b1(3.5, LZ0 - 1.8, F1X1 + 0.1, LZ0 - 0.08, 0, 2.55, FAC);
-  for (let k = 0; k < 10; k++) for (let x = F1X0 + 0.3; x < F1X1 - 0.5; x += 1.45) upper1.push(b1(x, F1Z1 + 0.1, x + 0.95, F1Z1 + 0.13, 3.4 + k * 2.6, 4.5 + k * 2.6, '#a5c8e4'));
   // 계단 (양쪽 끝, 다섯 칸 내려감) + 콘크리트 옆벽
   [-1, 1].forEach(dir => {
     const x0 = dir < 0 ? F1X0 : F1X1;
@@ -742,17 +745,22 @@ export function makeWorld() {
     const xa = Math.min(x0, x0 + dir * ST), xb = Math.max(x0, x0 + dir * ST);
     [[SZ0 - 0.15, SZ0], [SZ1, SZ1 + 0.15]].forEach(([za, zb]) => b1(xa, za, xb, zb, -DROP, 0.75, '#cdc8bf', { cast: true, solid1: true }));
   });
-  // 바깥 마당: 잔디 · 건물 둘레 보도 · 앞 도로 · 나무 · 벤치
-  floorRect(-40, LZ0 - 30, 45, LZ0 + 30, L('#a3d977'), -DROP - 0.01, lobbyG, 1);
-  floorRect(F1X0 - ST - 2.5, LZ0 - 4, F1X1 + ST + 2.5, F1Z1 + 3.2, new THREE.MeshLambertMaterial({ map: tileTex('#e6e0d4', '#ddd6c8', 'rgba(150,140,125,0.4)') }), -DROP + 0.002, lobbyG, 0.8);
-  floorRect(-40, F1Z1 + 8, 45, F1Z1 + 11.4, L('#6b7280'), -DROP + 0.003, lobbyG, 1);
-  for (let x = -38; x < 44; x += 3) b1(x, F1Z1 + 9.62, x + 1.6, F1Z1 + 9.78, -DROP + 0.004, -DROP + 0.006, '#ffe066');
-  floorRect(-40, F1Z1 + 7, 45, F1Z1 + 8, L('#d9d4cb'), -DROP + 0.003, lobbyG, 1);
-  [[-6.6, LZ0 - 2.4], [-7.2, F1Z1 + 1.8], [10.6, LZ0 - 1.8], [11.2, F1Z1 + 2.2], [2.2, F1Z1 + 5], [-3.2, F1Z1 + 5.4], [7.4, F1Z1 + 5.2], [-9.5, F1Z1 + 4.6]].forEach(([x, z]) => {
-    b1(x - 0.12, z - 0.12, x + 0.12, z + 0.12, -DROP, 0.3, '#8d6e4f', { cast: true }); solids1.push([x - 0.3, z - 0.3, x + 0.3, z + 0.3]);
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), L('#40c057', { transparent: true })); s.position.set(x, 1.1, z); s.castShadow = true; lobbyG.add(s); trees1.push(s);
-  });
-  b1(4.0, F1Z1 + 3.9, 5.4, F1Z1 + 4.3, -DROP + 0.4, -DROP + 0.46, '#c08457', { cast: true, solid1: true }); [4.1, 5.2].forEach(x => b1(x, F1Z1 + 3.95, x + 0.1, F1Z1 + 4.25, -DROP, -DROP + 0.4, '#6b7280'));
+  // 420동 1층 (로비 둘레는 집이라 막힘): 북쪽·남쪽 덩어리 + 동쪽 계단으로 나가는 통로 양옆. 2층부터 꼭대기는 AdventureOutdoor.js
+  const f1Mat = L('#efe7da'), f1Win = L('#a9c6db');
+  const f1 = (x0, z0, x1, z1) => {
+    const m = b1(x0, z0, x1, z1, -DROP, 2.55, 0, { mat: f1Mat, cast: true }); solids1.push([x0, z0, x1, z1]);
+    // 1층 집 창 (서쪽·동쪽 벽)
+    for (let z = z0 + 1.2; z < z1 - 1.6; z += 3.5) [x0 - 0.02, x1 + 0.02].forEach(x => b1(x - 0.02, z, x + 0.02, z + 1.6, 0.15, 1.65, 0, { mat: f1Win }));
+    return m;
+  };
+  f1(HB.x0, HB.z0, HB.x1, LZ0 - 2.7);
+  f1(HB.x0, F1Z1 + 0.1, HB.x1, HB.z1);
+  f1(F1X1 + 0.08, LZ0 - 2.7, HB.x1, SZ0 - 0.15); f1(F1X1 + 0.08, SZ1 + 0.15, HB.x1, F1Z1 + 0.1);
+  b1(F1X1 + ST, SZ0 - 0.15, HB.x1, SZ1 + 0.15, 2.4, 2.55, 0, { mat: f1Mat });   // 통로 천장
+  // 바깥: 1층 둘레 보도 (단지 · 길 · 나무 · 다른 동은 AdventureOutdoor.js 의 buildComplex, 유나의 모험 화면에서만 만든다)
+  floorRect(F1X0 - ST - 2.5, LZ0 - 4, F1X1 + ST + 2.5, F1Z1 + 3.2, new THREE.MeshLambertMaterial({ map: tileTex('#e6e0d4', '#ddd6c8', 'rgba(150,140,125,0.4)') }), -DROP + 0.01, lobbyG, 0.8);
+  // 벤치 (1층 앞 보도)
+  b1(4.0, F1Z1 + 2.2, 5.4, F1Z1 + 2.6, -DROP + 0.4, -DROP + 0.46, '#c08457', { cast: true, solid1: true }); [4.1, 5.2].forEach(x => b1(x, F1Z1 + 2.25, x + 0.1, F1Z1 + 2.55, -DROP, -DROP + 0.4, '#6b7280'));
 
   // ── 멀리 보이는 동네 (높은 층 느낌) ──
   { const far = new THREE.Group(); floorG.add(far);
@@ -765,7 +773,7 @@ export function makeWorld() {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 15, bottom: -15, near: 1, far: 60 });
 
-  return { scene, floorG, lobbyG, outerG, upper1, solids, solids1, trees1, fades, taps, doors, gates, shoePairs, ball, teddy, blocks, blockMeshes, tvScreen, tv, callBtn, callMat, callHit, elevs, floorSign };
+  return { scene, sun, f1Mats: [f1Mat, f1Win], floorG, lobbyG, outerG, upper1, solids, solids1, trees1, fades, taps, doors, gates, shoePairs, ball, teddy, blocks, blockMeshes, tvScreen, tv, callBtn, callMat, callHit, elevs, floorSign };
 }
 
 // ─────────────────────────────── 화면 ───────────────────────────────
@@ -778,7 +786,7 @@ const HINTS = {
   enter: '🛗 문이 열렸어요! 안으로 들어가요',
   pick: '🔢 몇 층으로 갈까요? 버튼을 콕!',
   lobby: '↔️ 왼쪽이나 오른쪽 계단으로 밖에 나가요',
-  outside: '🌳 밖에 나왔어요! 여기저기 걸어 봐요'
+  outside: '🌳 우리 단지예요! 가고 싶은 곳이나 아파트 동을 콕!'
 };
 
 export default function AdventureGame(props) {
@@ -788,7 +796,8 @@ export default function AdventureGame(props) {
 
 function AdventureScene({ audio, speak, onRestart }) {
   const wrapRef = useRef(null), canvasRef = useRef(null), apiRef = useRef({});
-  const [shoePick, setShoePick] = useState(false);   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
+  const [shoePick, setShoePick] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);   // 처음 밖에 나왔을 때 잠깐 '밖에 나왔어요!'   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
   const [ui, setUi] = useState({ hint: 'home', hintText: '', mode: 'home', floor: HOME, busy: false, done: false, target: null });
 
   useEffect(() => {
@@ -798,8 +807,17 @@ function AdventureScene({ audio, speak, onRestart }) {
     const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const W = makeWorld(), nav14 = makeNav(W.solids, GRID14), nav1 = makeNav(W.solids1, GRID1);
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
+    const W = makeWorld(), nav14 = makeNav(W.solids, GRID14);
+    // 아파트 단지 (1층 밖). 길찾기는 단지 전체 격자 하나로 1층 로비까지 같이 한다
+    const OUT = buildComplex(W.lobbyG, {
+      groundY: -DROP,
+      home: { ...HB, baseY: 2.55, top: 2.55 + (ADV_FLOORS - 1) * FLOOR_H, homeFloor: HOME, floorH: FLOOR_H, mark: 3.5 },
+      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5]]
+    });
+    W.solids1.forEach(r => OUT.nav.blockRect(r));
+    if (OUT.homeRec) OUT.homeRec.mats.push(...W.f1Mats);   // 1층 벽도 420동과 같이 흐려진다
+    const nav1 = OUT.nav;
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2500);
     const yuna = makeYuna(); W.scene.add(yuna.root);
     // 엄마 또는 아빠 (무작위): 현관문이 열리면 복도에 나타나 기다리고, 유나가 나가면 자동으로 손을 잡고 옆에서 같이 걷는다. 집 안에서는 유나 혼자
     const PK = Math.random() < 0.5 ? 'mom' : 'dad', PN = PK === 'mom' ? '엄마' : '아빠';
@@ -808,12 +826,14 @@ function AdventureScene({ audio, speak, onRestart }) {
     const P = { x: PW.x, z: PW.z, rot: Math.PI / 2 };
     const marker = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.2, 28), new THREE.MeshBasicMaterial({ color: '#ff6fa5', transparent: true, opacity: 0, depthWrite: false }));
     marker.rotation.x = -Math.PI / 2; marker.position.y = 0.02; W.scene.add(marker);
+    const pin = new THREE.Group(); { const pm = new THREE.MeshBasicMaterial({ color: '#ff4d8d' }); const c = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 16), pm); c.rotation.x = Math.PI; c.position.y = 0.55; const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), pm); b.position.y = 1.45; pin.add(c, b); }
+    pin.visible = false; W.scene.add(pin);
     const E = W.elevs[0];
     W.elevs[1].disp.draw('1');
     const g = {
       t: 0, mode: 'home', x: 6.6, z: 5.0, rot: Math.PI, path: [], pending: null, phase: 0, moving: false, shoes: false, pressT: -9, happyUntil: 0, stepT: 0,
       holding: false, pside: 1, el: { floor: 7, target: null, state: 'idle', humT: 0 }, said: {}, knockT: -9, markerT: -9, blocks: 2, ball: { vx: 0, vz: 0, hop: 0 }, tvOn: false,
-      y: 0, outside: false, cam: new THREE.Vector3(6.6, 8, 11), look: new THREE.Vector3(6.6, 0.3, 4.6), fov: 42, lastUi: ''
+      y: 0, outside: false, wide: false, tourUntil: 0, cam: new THREE.Vector3(6.6, 8, 11), look: new THREE.Vector3(6.6, 0.3, 4.6), fov: 42, lastUi: ''
     };
     const once = (key, fn) => { if (!g.said[key]) { g.said[key] = true; fn(); } };
     const pop = (emoji, x, y, z) => {
@@ -849,6 +869,18 @@ function AdventureScene({ audio, speak, onRestart }) {
     }));
     tapObjs.push(...addTap([W.tv, W.tvScreen], [6.7, 4.6], [6.7, 3.6], () => { g.tvOn = !g.tvOn; audio.playFreq(g.tvOn ? 880 : 440, 'sine', 0.1, 0.3); if (!g.tvOn) W.tvScreen.material.color.set('#111827'); }));
     tapObjs.push(...addTap([W.callBtn, W.callHit], [BTN_X, LZ0 + 0.6], [BTN_X, LZ0], () => pressCall()));
+    // 단지의 동: 누르면 그 동 앞으로 걸어가서 '여기는 ○○동이에요'
+    OUT.buildings.forEach(b => {
+      if (!b.mine || !/^\d+동$/.test(b.name)) return;
+      const n = parseInt(b.name, 10);
+      // 서는 곳: 건물 남쪽 앞 (카메라가 유나 남쪽 위에 있어서 그래야 건물이 화면 위쪽에 보인다)
+      const st = b.home ? { x: F1X0 - ST - 1.2, z: (SZ0 + SZ1) / 2 } : nav1.nearestFreePoint(b.c[0], b.bb[3] + 3) || nav1.nearestFreePoint(b.c[0], b.c[1]);
+      if (!st) return;
+      const objs = [b.mesh, ...b.extra]; objs.forEach(o => { o.userData.bRec = b; });
+      tapObjs.push(...addTap(objs, [st.x, st.z], [b.c[0], b.c[1]], () => {
+        g.happyUntil = g.t + 1.2; audio.playPopSound(); pop(b.home ? '🏠' : '🏢', g.x, g.y + 1.6, g.z); say(VOICE.advDong(n));
+      }));
+    });
 
     const kickBall = () => {
       const b = W.ball.position, d = Math.hypot(b.x - g.x, b.z - g.z);
@@ -910,7 +942,9 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (n === Math.round(g.el.floor)) { say(VOICE.advHere(n)); return; }
       g.el.target = n; g.el.state = 'closing'; doorSound(); say(VOICE.advGo(n));
     };
-    apiRef.current = { pressFloor, pickShoe, closePick };
+    const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
+    const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
+    apiRef.current = { pressFloor, pickShoe, closePick, toggleWide, reset };
     const onOpen = () => {
       const n = Math.round(g.el.floor);
       if (g.mode === 'home') { W.callMat.emissive.set('#000000'); W.callMat.color.set('#f8f9fa'); say(VOICE.advArrive()); return; }
@@ -937,6 +971,30 @@ function AdventureScene({ audio, speak, onRestart }) {
       E.disp.draw(el.state === 'coming' || el.state === 'moving' ? `${(el.state === 'coming' ? HOME : el.target) > el.floor ? '▲' : '▼'}${n}` : `${n}`);
     };
 
+    // ── 지난번 위치 저장 · 거기서 시작 (집 안·복도 = home, 1층·단지 = out. 엘리베이터 안은 저장하지 않음) ──
+    const savePos = () => {
+      if (g.noSave) return;
+      const area = g.mode === 'lobby' ? 'out' : g.mode === 'home' ? 'home' : null;
+      if (area) try { localStorage.setItem(POS_KEY, JSON.stringify({ area, x: +g.x.toFixed(2), z: +g.z.toFixed(2), rot: +g.rot.toFixed(2), shoes: g.shoes || null })); } catch { /* 저장 못 해도 괜찮음 */ }
+    };
+    {
+      let sv = null; try { sv = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch { sv = null; }
+      if (sv && Number.isFinite(sv.x) && Number.isFinite(sv.z)) {
+        const sp = sv.shoes && W.shoePairs.find(o => o.id === sv.shoes);
+        if (sp) { g.shoes = sp.id; sp.grp.visible = false; yuna.wearShoes(sp); }
+        if (sv.area === 'out' && nav1.freeAt(sv.x, sv.z)) {
+          Object.assign(g, { mode: 'lobby', x: sv.x, z: sv.z, rot: sv.rot || 0, holding: true, restored: true });
+          g.y = heightAt1(g.x, g.z); g.outside = g.y < -0.8;
+          g.el.floor = 1; E.disp.draw('1'); setOutside(1);
+          P.x = g.x + 0.7; P.z = g.z;
+          g.cam.set(g.x, g.y + 14, g.z + 9.5); g.look.set(g.x, g.y, g.z);
+        } else if (sv.area === 'home' && nav14.freeAt(sv.x, sv.z) && (g.shoes || !inCorridor(sv.x, sv.z))) {
+          Object.assign(g, { x: sv.x, z: sv.z, rot: sv.rot || 0, restored: true });
+          g.cam.set(g.x, 8, g.z + 6); g.look.set(g.x, 0.3, g.z);
+        }
+      }
+    }
+
     // ── 터치 ──
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
     const onDown = (e) => {
@@ -945,17 +1003,18 @@ function AdventureScene({ audio, speak, onRestart }) {
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
       ray.setFromCamera(ndc, camera);
       const shown = (o) => { for (; o; o = o.parent) if (o.visible === false) return false; return true; };   // 숨긴 것(신고 간 신발 등)은 못 누름
-      const hs = ray.intersectObjects(tapObjs, true).filter(h => shown(h.object));
+      const hs = ray.intersectObjects(tapObjs, true).filter(h => shown(h.object) && !(h.object.userData.bRec?.fade < 0.5));   // 흐려진 동은 못 누름 (그 뒤 땅을 누른 것)
+      if (g.mode === 'lobby') g.tourUntil = 0;
       if (hs.length && hs[0].object.userData.tap != null) { goTap(hs[0].object.userData.tap); return; }
       const lob = g.mode === 'lobby', out = lob || inCorridor(g.x, g.z);
       plane.constant = -g.y;
       let ok = !!ray.ray.intersectPlane(plane, hit);
       // 복도에서는 바닥이 아닌 곳(벽·하늘·먼 곳)을 눌러도 그 방향으로 몇 걸음 걸어간다
-      if (out && (!ok || Math.hypot(hit.x - g.x, hit.z - g.z) > 6)) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(g.x + d.x / l * 4, 0, g.z + d.z / l * 4); ok = true; }
-      if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(clamp(hit.x, -11.5, 15.5), clamp(hit.z, LZ0 - 5.5, LZ0 + 10.5), null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
+      if (out && (!ok || (!lob && Math.hypot(hit.x - g.x, hit.z - g.z) > 6))) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(g.x + d.x / l * 4, 0, g.z + d.z / l * 4); ok = true; }
+      if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
-    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, yuna, par, P };
+    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, yuna, par, P };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -978,18 +1037,22 @@ function AdventureScene({ audio, speak, onRestart }) {
       // 걷기
       g.moving = false;
       if (g.path.length) {
-        const p = g.path[0], dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz), stepLen = 1.7 * dt;
+        const p = g.path[0], dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz), end = g.path[g.path.length - 1];
+        g.running = g.mode === 'lobby' && Math.hypot(end.x - g.x, end.z - g.z) > 10;   // 단지에서 먼 곳은 뛰어간다
+        const stepLen = (g.running ? 4.2 : 1.7) * dt;
         if (d < Math.max(0.04, stepLen)) { g.x = p.x; g.z = p.z; g.path.shift(); if (!g.path.length && g.pending) { const f = g.pending; g.pending = null; f(); } }
         else {
           const nx = g.x + dx / d * stepLen, nz = g.z + dz / d * stepLen;
           const want = Math.atan2(dx, dz); let da = want - g.rot; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; g.rot += da * Math.min(1, dt * 12);
-          if (!gateBlocks(nx, nz)) { g.x = nx; g.z = nz; g.moving = true; g.phase += dt * 11; if (t - g.stepT > 0.3) { g.stepT = t; audio.playNoise(0.03, 0.06, 320, 1); } }
+          if (!gateBlocks(nx, nz)) { g.x = nx; g.z = nz; g.moving = true; g.phase += dt * (g.running ? 16 : 11); if (t - g.stepT > 0.3) { g.stepT = t; audio.playNoise(0.03, 0.06, 320, 1); } }
         }
       }
       // 1층은 계단 높이를 따라간다
       { const gy = g.mode === 'lobby' || g.mode === 'exit' ? heightAt1(g.x, g.z) : 0; g.y += (gy - g.y) * Math.min(1, dt * 14); }
       if (g.mode === 'lobby' && g.y < -0.8 && !g.outside) {
         g.outside = true; audio.playFanfare(); say(VOICE.advOutside()); g.happyUntil = g.t + 3;
+        g.tourUntil = g.t + 6.5; later(() => say(VOICE.advComplex()), 4200);   // 하늘로 올라가 단지 전체를 한 번 보여 준다
+        setCelebrate(true); later(() => setCelebrate(false), 4500);
         for (let i = 0; i < 8; i++) later(() => pop(['🎉', '⭐', '🌳', '🎈'][i % 4], g.x + (Math.random() - 0.5) * 1.2, g.y + 1.2 + Math.random() * 0.6, g.z + (Math.random() - 0.5)), 200 + i * 180);
       }
       // 엘리베이터에 탔다
@@ -1071,10 +1134,15 @@ function AdventureScene({ audio, speak, onRestart }) {
       // 카메라 + 벽 흐리게
       const inside = g.mode === 'home' && !inCorridor(g.x, g.z);
       let fov = 42;
-      if (g.mode === 'lobby' || g.mode === 'exit') {   // 1층: 위에서 내려다본다 (화면 위 = 북쪽, 상하좌우 누르기 쉽게). 건물 뒤쪽에 있으면 반대편에서
-        const k = g.z < LZ0 - 1 && g.x > F1X0 - 1.5 && g.x < F1X1 + 1.5 ? -1 : 1;
-        tmp.set(g.x, g.y + 7.2, g.z + k * 2.6); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(g.x, g.y, g.z - k * 0.3); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50;
+      const outMode = g.mode === 'lobby' || g.mode === 'exit', wideNow = outMode && (g.wide || t < g.tourUntil);
+      if (outMode) {   // 1층 로비: 위에서 내려다본다 (화면 위 = 북쪽). 단지: 조금 더 높이서 비스듬히. 단지 전체: 하늘 높이
+        const inLobby = g.x > F1X0 - ST - 1 && g.x < HB.x1 + 0.5 && g.z > LZ0 - 3 && g.z < F1Z1 + 1 && g.y > -0.85;
+        if (wideNow) { const w2 = OUT.wide; tmp.set(w2.cx, w2.size * 1.15, w2.cz + w2.size * 0.35); g.cam.lerp(tmp, 1 - Math.exp(-dt * 1.5)); tmp.set(w2.cx, -DROP, w2.cz); g.look.lerp(tmp, 1 - Math.exp(-dt * 1.5)); fov = 45; }
+        else if (inLobby) { tmp.set(g.x, g.y + 7.2, g.z + 2.6); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(g.x, g.y, g.z - 0.3); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50; }
+        else { tmp.set(g.x, g.y + 14, g.z + 9.5); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(g.x, g.y + 0.3, g.z - 0.6); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50; }
       }
+      { const nr = wideNow ? 4 : 0.1; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }
+      if (outMode) { /* 위에서 정함 */ }
       else if (g.mode === 'ride') { tmp.set(EX1 - 0.15, 1.75, LZ0 - 1.55); g.cam.lerp(tmp, 1 - Math.exp(-dt * 5)); tmp.set(EX1, 0.95, LZ0 + 0.4); g.look.lerp(tmp, 1 - Math.exp(-dt * 5)); fov = 70; }
       else if (inside && g.x > 8.7 && g.z > 4.6) { tmp.set(9.3, 4.6, 2.2); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(9.4, 0.7, 6.3); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 50; }   // 베란다 남쪽 끝
       else if (inside && g.x < 1.3 && g.z > 2.84 && g.z < 4.38) { tmp.set(2.6, 6.3, 6.3); g.cam.lerp(tmp, 1 - Math.exp(-dt * 3)); tmp.set(0.5, 0.1, 3.65); g.look.lerp(tmp, 1 - Math.exp(-dt * 3)); fov = 46; }   // 현관
@@ -1086,6 +1154,21 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (Math.abs(camera.fov - g.fov) > 0.01) { camera.fov = g.fov; camera.updateProjectionMatrix(); }
       camera.position.copy(g.cam); camera.lookAt(g.look);
       W.outerG.visible = false;   // 위층 바닥판·건물 벽: 집 안·복도 모두 위에서 보므로 숨김
+      // 해: 단지에서는 유나를 따라다닌다 (그림자 범위가 유나 둘레)
+      if (outMode !== g.sunOut) {
+        g.sunOut = outMode; const sc = W.sun.shadow.camera;
+        Object.assign(sc, outMode ? { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 240 } : { left: -14, right: 14, top: 15, bottom: -15, near: 1, far: 60 }); sc.updateProjectionMatrix();
+        if (!outMode) { W.sun.position.set(-8, 18, 8); W.sun.target.position.set(4, 0, -1); }
+      }
+      if (outMode) {
+        W.sun.position.set(g.x - 60, g.y + 90, g.z + 45); W.sun.target.position.set(g.x, g.y, g.z);
+        OUT.fadeBuildings(g.x, g.z, g.cam.x, g.cam.z, wideNow, dt);
+        if (wideNow) OUT.showAllTrees(); else OUT.hideTreesNear(g.x, g.z, g.cam.x, g.cam.z);
+      }
+      // 하늘에서 볼 때 유나 위에 분홍 핀
+      { const cd = outMode ? camera.position.distanceTo(yuna.root.position) : 0, show = cd > 40; pin.visible = show;
+        if (show) { const k = cd / 45; pin.scale.setScalar(k); pin.position.set(g.x, g.y + 1.6 + k * 0.4 + Math.abs(Math.sin(t * 4)) * k * 0.5, g.z); } }
+      if (t - (g.saveT || 0) > 1.5) { g.saveT = t; savePos(); }
       { const near1 = g.x > F1X0 - ST - 1.2 && g.x < F1X1 + ST + 1.2 && g.z > LZ0 - 3.5 && g.z < F1Z1 + 1.5; W.upper1.forEach(m => { m.visible = !near1; }); }
       W.fades.forEach(f => {
         const want = inside && f.z > g.z + 0.05 ? 0.1 : 1;
@@ -1105,14 +1188,14 @@ function AdventureScene({ audio, speak, onRestart }) {
       else if (g.mode === 'ride') { if (st === 'open') hint = 'pick'; else { hint = 'text'; hintText = st === 'moving' ? `🛗 슝~ ${n}층` : '🛗 문이 움직여요'; } }
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';
-      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}`;
-      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, floor: n, busy: st !== 'open', done: g.outside, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
+      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}`;
+      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
     };
     raf = requestAnimationFrame(loop);
-    later(() => say(VOICE.advStart()), 600);
+    later(() => say(g.restored && g.mode === 'lobby' ? VOICE.advBack() : VOICE.advStart()), 600);
 
     return () => {
-      alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); cv.removeEventListener('pointerdown', onDown);
+      savePos(); alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); cv.removeEventListener('pointerdown', onDown);
       W.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
       renderer.dispose();
       if (import.meta.env.DEV) delete window.__adv;
@@ -1126,9 +1209,11 @@ function AdventureScene({ audio, speak, onRestart }) {
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       <style>{'@keyframes advPop { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 20% { transform: translateY(-14px) scale(1.2); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-        <button onClick={onRestart} style={btn('#f6efe7', '#5c5248')}>🔄 처음부터</button>
-        <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#2b6cb0' }}>🏡 유나의 모험 · {ui.mode === 'home' ? '우리 집' : ui.mode === 'ride' ? `엘리베이터 ${ui.floor}층` : ui.done ? '아파트 밖' : '1층'}</div>
-        <div style={{ width: '120px' }} />
+        <button onClick={() => { apiRef.current.reset?.(); onRestart(); }} style={btn('#f6efe7', '#5c5248')}>🔄 처음부터</button>
+        <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#2b6cb0' }}>🏡 유나의 모험 · {ui.mode === 'home' ? '우리 집' : ui.mode === 'ride' ? `엘리베이터 ${ui.floor}층` : ui.done ? '우리 단지' : '1층'}</div>
+        {ui.done && ui.mode === 'lobby'
+          ? <button onClick={() => apiRef.current.toggleWide()} style={btn(ui.wide ? '#4dabf7' : '#e7f5ff', ui.wide ? '#ffffff' : '#1c7ed6')}>{ui.wide ? '🚶 유나 보기' : '🔭 단지 전체'}</button>
+          : <div style={{ width: '120px' }} />}
       </div>
       <div ref={wrapRef} style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: '26px', overflow: 'hidden', boxShadow: '0 16px 30px -18px rgba(43,108,176,0.55)', background: '#cdeafd' }}>
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', cursor: 'pointer' }} />
@@ -1166,12 +1251,12 @@ function AdventureScene({ audio, speak, onRestart }) {
             </div>
           </div>
         )}
-        {ui.done && (
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: '18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', pointerEvents: 'none' }}>
+        {celebrate && (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: '18px', display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
             <div style={{ fontFamily: JUA, fontSize: '2rem', color: '#db2777', textShadow: '0 3px 0 #fff', background: 'rgba(255,255,255,0.85)', borderRadius: '22px', padding: '6px 22px' }}>🎉 밖에 나왔어요!</div>
-            <button onClick={onRestart} style={{ ...btn('#4dabf7'), pointerEvents: 'auto' }}>🔄 한 번 더 하기</button>
           </div>
         )}
+        {ui.done && <div style={{ position: 'absolute', right: '10px', bottom: '6px', fontSize: '0.7rem', color: 'rgba(30,41,59,0.6)', pointerEvents: 'none' }}>단지 배치 © OpenStreetMap</div>}
       </div>
     </div>
   );
