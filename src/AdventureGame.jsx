@@ -1116,7 +1116,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const carBlocked = (x, z, h) => {
       const c = Math.cos(h), s2 = Math.sin(h);
       for (const [lx, lz] of CAR_PTS) { const gb = GT.blocks(x + lx * c + lz * s2, z - lx * s2 + lz * c); if (gb && !(gb === 'island' && g.auto)) return gb; }   // 자동 운전은 섬 모서리를 스쳐도 지나감
-      for (const [lx, lz] of ROAD_PTS) if (!onRoad(x + lx * c, z - lx * s2, 0.35)) return 'road';
+      for (const [lx, lz] of ROAD_PTS) if (!onRoad(x + lx * c, z - lx * s2, g.auto ? 0.9 : 0.35)) return 'road';   // 자동 운전은 길모퉁이를 조금 더 봐줌
       return null;
     };
     const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -1527,7 +1527,7 @@ function AdventureScene({ audio, speak, onRestart }) {
             else if (!(nearGrand(14) && !g.grandIn)) say(VOICE.advArrived());   // 할머니 댁 앞이면 아래 '왔어요' 안내
           }
           else {
-            A.diff = diff;
+            A.diff = diff; A.h = C.h + diff;   // 가려는 방향 (길가에 닿으면 이쪽으로 비켜 돈다)
             if (dEnd < A.best - 1 || A.i > (A.bestI || 0)) { A.best = Math.min(A.best, dEnd); A.bestI = A.i; A.bestT = t; }   // 가까워지거나 경로점을 지나면 잘 가는 중
             if (t - A.bestT > 25) g.auto = null;   // 오래 가까워지지 않으면 포기 (스틱으로 직접)
             // 방향 바꾸기: 앞으로 크게 꺾기 ↔ 막히면 반대로 꺾으며 후진 (좁은 길 세 번 꺾어 돌기)
@@ -1540,15 +1540,15 @@ function AdventureScene({ audio, speak, onRestart }) {
               // 꺾이는 곳 앞에서는 천천히
               if (A.i < P.length - 1) {
                 const [nx, nz] = P[A.i + 1], turn = Math.abs(wrapA(Math.atan2(nz - tz, nx - tx) - Math.atan2(tz - C.z, tx - C.x))), dW = Math.hypot(tx - C.x, tz - C.z);
-                if (turn > 0.45 && dW < 6 + C.v * 1.6) thr = Math.min(thr, 5 / g.vmax);
+                if (turn > 0.45 && dW < 4 + C.v * 1.25) thr = Math.min(thr, (turn > 1 ? 3.5 : 5) / g.vmax);   // 크게 꺾이는 곳(골목 들어가기)은 더 천천히
               }
             }
           }
         }
         // 가장 빠른 속도: 큰길(폭 10m+) 16m/s · 보통 길 11 · 단지 안 6.5
-        { const nr0 = onRoad.near(C.x, C.z), vm = nr0 && nr0.d < nr0.w / 2 + 1 ? (nr0.w >= 10 ? 16 : nr0.w >= 7 ? 11 : 6.5) : 6.5; g.vmax = g.vmax ? g.vmax + (vm - g.vmax) * Math.min(1, dt * 1.5) : vm; }
+        { const nr0 = onRoad.near(C.x, C.z), vm = nr0 && nr0.d < nr0.w / 2 + 1 ? (nr0.w >= 10 ? 16 : nr0.w >= 7 ? 11 : 6.5) : 6.5; g.vmax = g.vmax ? g.vmax + (vm - g.vmax) * Math.min(1, dt * (vm < g.vmax ? 4 : 1.5)) : vm;   // 좁은 길에 들어서면 빨리 줄임 }
         if (Math.abs(thr) > 0.05) {   // 스틱을 민 만큼의 속도로 다가감 (반대로 밀면 세게 멈춤)
-          const want = thr > 0 ? thr * g.vmax : thr * 2.5, acc = C.v * thr < 0 ? 8 : 2.6 + Math.abs(thr) * (g.vmax > 7 ? 2 : 1);
+          const want = thr > 0 ? thr * g.vmax : thr * 2.5, acc = C.v * thr < 0 ? 8 : want < C.v - 0.3 ? 5 : 2.6 + Math.abs(thr) * (g.vmax > 7 ? 2 : 1);   // 줄일 때는 브레이크
           C.v += clamp(want - C.v, -acc * dt, acc * dt);
         } else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 3.5 * dt);
         if (C.v > g.vmax) C.v = Math.max(g.vmax, C.v - 6 * dt);
@@ -1572,7 +1572,7 @@ function AdventureScene({ audio, speak, onRestart }) {
           let mv = tryMove(C.h), why = carBlocked(mv.nx, mv.nz, mv.nh);
           // 가장자리에 닿으면 멈추지 말고 길 방향으로 조금씩 돌려 미끄러지듯 간다
           if (why === 'road') {
-            const base = roadH != null ? roadH : C.h, dir = Math.sign(wrapA(base - C.h)) || 1;
+            const base = g.auto && g.auto.h != null ? g.auto.h : roadH != null ? roadH : C.h, dir = Math.sign(wrapA(base - C.h)) || Math.sign(C.steer) || 1;   // 자동 운전은 가려는 쪽으로
             for (const da of [0.12, 0.25, 0.4, -0.12, -0.25]) {
               const h2 = C.h + dir * da, m2 = tryMove(h2);
               if (!carBlocked(m2.nx, m2.nz, m2.nh)) { mv = m2; why = null; C.v *= 0.96; break; }
