@@ -362,6 +362,8 @@ export const VOICE = {
   advHere: (n) => `여기가 ${n}층이에요.`,
   advWrong: (n) => `여기는 ${n}층이에요. 밖에 나가려면 일 층을 눌러요!`,
   advHold: (p) => `${p} 손을 꼭 잡았어요! 같이 가요.`,
+  advWaitMom: () => '엄마는 군포시청으로 일하러 갔어요. 엄마 올 때까지 기다리면서 아빠랑 놀기로 해요!',
+  advWaitDad: () => '아빠는 일하러 갔어요. 아빠 올 때까지 기다리면서 엄마랑 놀기로 해요!',
   advLobby: () => '일 층에 도착했어요! 왼쪽이나 오른쪽 계단으로 밖에 나가요.',
   advOutside: () => '밖에 나왔어요! 와, 바람이 시원해요. 이제 단지를 돌아다녀 봐요!',
   advBall: () => '통통통! 공이 굴러가요!',
@@ -546,7 +548,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   lines.push(VOICE.advComplex(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)), VOICE.advPetAsk(), VOICE.advPetWith('dog'), VOICE.advPetWith('cat'), VOICE.advDadCar(), VOICE.advDadCarBeep(), VOICE.advGarage(), VOICE.advPick('acorn'), VOICE.advPick('chestnut'),
     VOICE.advEngine(), VOICE.advJoin('mom'), VOICE.advJoin('dad'), VOICE.advSeat(), VOICE.advFamilyIn(), VOICE.advDrive(), VOICE.advRoadOnly(), VOICE.advGateWrong(), VOICE.advGateIn(),
     VOICE.advGateOpen(), VOICE.advGate(), VOICE.advCarOut(), VOICE.advShop(), VOICE.advDaycare(), VOICE.advOffice(), VOICE.advAutoDrive(), VOICE.advArrived(),
-    VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advHomeGo());
+    VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad());
   lines.push(VOICE.radishWelcome(), VOICE.radishGrab(), VOICE.radishGiantGrab(), VOICE.radishChorus(), VOICE.radishWiggle(), VOICE.radishAlmost(),
     VOICE.radishClean(), VOICE.radishCleanDone(), VOICE.radishGiantDone(), VOICE.radishAllDone(), VOICE.radishNewField());
   [0, 1, 2].forEach(i => lines.push(VOICE.radishHeave(i)));

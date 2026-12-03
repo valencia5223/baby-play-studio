@@ -1613,7 +1613,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       // 현관 밖으로 나가면 자동으로 손잡기, 집 안으로 들어오면 놓기
       if (g.mode === 'home') {
         const outNow = inCorridor(g.x + 0.15, g.z);
-        if (outNow && !g.holding) { g.holding = true; g.happyUntil = g.t + 1; say(VOICE.advHold(PN)); for (let i = 0; i < 3; i++) later(() => pop('💗', (g.x + P.x) / 2, 1.4, (g.z + P.z) / 2), i * 150); }
+        if (outNow && !g.holding) { g.holding = true; g.happyUntil = g.t + 1; say(VOICE.advHold(PN)); once('wait', () => { g.quietUntil = g.t + 9; later(() => { if (g.holding && g.mode === 'home') say(PK === 'dad' ? VOICE.advWaitMom() : VOICE.advWaitDad()); }, 2800); }); for (let i = 0; i < 3; i++) later(() => pop('💗', (g.x + P.x) / 2, 1.4, (g.z + P.z) / 2), i * 150); }   // 집을 나설 때 한 번: 다른 한 사람은 일하러 감
         else if (!outNow && g.holding && g.x > 0.15) { g.holding = false; P.x = PW.x; P.z = PW.z; }
         // 중문을 지나 현관에 들어서면 (신발이 없을 때) 신발 고르기 창. 닫으면 현관을 나갔다 다시 들어올 때 다시 뜬다
         const inEntr = g.x > 0.06 && g.x < 0.98 && g.z > 2.84 && g.z < 4.38;
@@ -1623,7 +1623,8 @@ function AdventureScene({ audio, speak, onRestart }) {
         }
         g.inEntr = inEntr;
       }
-      if (g.mode === 'home' && inCorridor(g.x + 0.15, g.z) && g.holding) { once('corridor', () => say(VOICE.advCorridor())); if (g.z < HALL_Z - 0.2 && g.x > 0.1 && g.el.state === 'idle') once('hall', () => say(VOICE.advCallHint())); }
+      if (g.mode === 'home' && inCorridor(g.x + 0.15, g.z) && g.holding && t > (g.quietUntil || 0)) {   // 손잡기 · 기다리기 안내가 끝난 뒤에
+        once('corridor', () => say(VOICE.advCorridor())); if (g.z < HALL_Z - 0.2 && g.x > 0.1 && g.el.state === 'idle') once('hall', () => say(VOICE.advCallHint())); }
 
       // 유나 그림
       const happy = t < g.happyUntil, sw = g.moving ? Math.sin(g.phase) : 0;
