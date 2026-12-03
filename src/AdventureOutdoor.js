@@ -201,6 +201,9 @@ const paveTex = () => rep(canvasTex(256, 256, (c, w, h) => {
     c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 2, y + 2, BW - 4, 3);
   }
 }));
+let PAVE_MAT = null;
+export const paveMat = () => PAVE_MAT || (PAVE_MAT = new THREE.MeshLambertMaterial({ map: paveTex(), side: THREE.DoubleSide }));
+export { PAVE_M };
 // 바닥을 위에서 보면 삼각형 방향이 섞여 있어 양면으로 그린다
 const flatMat = (c) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
 
@@ -218,12 +221,13 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   const AREA = { playground: '#ffe8a3', pitch: '#8fd18a', school: '#ece6da', residential: '#d4e4bf', park: '#9fd884' };
   CX.areas.forEach((a, i) => flatPoly(a.pts, flatMat(AREA[a.kind] || '#d4e4bf'), Y - 0.015 + i * 0.0003, G));
 
-  // ── 길: 큰길(진한 아스팔트) · 단지 안 길과 산책길(붉은 보도블럭, 아파트 벽색과 헷갈리지 않게) ──
+  // ── 길: 큰길(진한 아스팔트) · 단지 안 찻길(조금 밝은 아스팔트) · 산책길(붉은 보도블럭). 찻길 옆 보도는 주차 칸 바깥에 (AdventureExtras planParking) ──
   const roads = CX.roads.filter(r => !r.tunnel);
-  const paveM = new THREE.MeshLambertMaterial({ map: paveTex(), side: THREE.DoubleSide });
+  const paveM = paveMat();
   const groups = [
     [roads.filter(r => r.w >= 7), flatMat('#6f757d'), 0.004],
-    [roads.filter(r => r.w < 7), paveM, 0.006]
+    [roads.filter(r => r.w >= 5 && r.w < 7), flatMat('#7d838a'), 0.005],
+    [roads.filter(r => r.w < 5), paveM, 0.006]
   ];
   groups.forEach(([ls, mat, dy]) => { if (!ls.length) return; const m = new THREE.Mesh(stripGeo(ls), mat); m.position.y = Y + dy; m.receiveShadow = true; G.add(m); });
 

@@ -376,6 +376,20 @@ export const VOICE = {
   advDadCarBeep: () => '빵빵! 아빠 차가 인사해요!',
   advPick: (k) => (k === 'chestnut' ? '유나가 밤을 주웠어요! 주머니에 쏙 넣었어요.' : '유나가 도토리를 주웠어요! 주머니에 쏙 넣었어요.'),
   advGarage: () => '여기는 지하주차장 입구예요! 차들이 땅속 주차장으로 들어가요.',
+  advEngine: () => '부릉부릉! 아빠 차 시동이 걸렸어요. 다 같이 타러 가요!',
+  advJoin: (k) => (k === 'mom' ? '엄마도 왔어요! 다 같이 아빠 차 타요.' : '아빠도 왔어요! 다 같이 아빠 차 타요.'),
+  advSeat: () => '아빠가 유나를 카시트에 앉혀 줬어요. 안전벨트 딸깍!',
+  advFamilyIn: () => '아빠는 운전석, 엄마는 뒷자리에 탔어요.',
+  advDrive: () => '출발! 화살표를 눌러서 아빠 차를 움직여 봐요. 차는 찻길로만 다녀요.',
+  advRoadOnly: () => '거기는 찻길이 아니에요! 차는 찻길로만 다녀요.',
+  advGateWrong: () => '거기는 들어오는 길이에요. 나가는 길은 상가 쪽이에요!',
+  advGateIn: () => '거기는 나가는 길이에요. 들어오는 길은 상가 반대쪽이에요!',
+  advGateOpen: () => '차단기가 올라갔어요! 지나가요.',
+  advGate: () => '여기는 단지 정문이에요! 상가 쪽 한 줄은 나가는 길, 반대쪽 두 줄은 들어오는 길이에요.',
+  advCarOut: () => '아빠 차를 주차했어요. 다 같이 내렸어요!',
+  advShop: () => '여기는 상가예요! 세븐일레븐 편의점이랑 여러 가게가 있어요.',
+  advDaycare: () => '여기는 한라어린이집이에요! 친구들이 노래하고 놀아요.',
+  advOffice: () => '여기는 관리사무소예요! 우리 단지를 돌봐 주는 곳이에요.',
 
   // 📸 동물 · 탈것 · 바다생물 소리 / 🍎 과일
   itemSound: (item) => `${item.name}! ${item.soundText}`,
@@ -521,7 +535,9 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     ...['babyShark', 'momShark', 'dadShark', 'turtle', 'chickY', 'chickW'].map(id => VOICE.bathToy(id)));
   lines.push(VOICE.advStart(), VOICE.advShoesNeed(), VOICE.advShoesPicked(), VOICE.advShoesOn(), VOICE.advCorridor(), VOICE.advCallHint(), VOICE.advCalled(), VOICE.advArrive(), VOICE.advInside(), VOICE.advLobby(), VOICE.advOutside(), ...['엄마', '아빠'].flatMap(p => [VOICE.advHold(p)]), VOICE.advBall(), VOICE.advTeddy(), VOICE.advBlocks());
   for (let n = 1; n <= ADV_FLOORS; n++) lines.push(VOICE.advGo(n), VOICE.advHere(n), VOICE.advWrong(n));
-  lines.push(VOICE.advComplex(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)), VOICE.advPetAsk(), VOICE.advPetWith('dog'), VOICE.advPetWith('cat'), VOICE.advDadCar(), VOICE.advDadCarBeep(), VOICE.advGarage(), VOICE.advPick('acorn'), VOICE.advPick('chestnut'));
+  lines.push(VOICE.advComplex(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)), VOICE.advPetAsk(), VOICE.advPetWith('dog'), VOICE.advPetWith('cat'), VOICE.advDadCar(), VOICE.advDadCarBeep(), VOICE.advGarage(), VOICE.advPick('acorn'), VOICE.advPick('chestnut'),
+    VOICE.advEngine(), VOICE.advJoin('mom'), VOICE.advJoin('dad'), VOICE.advSeat(), VOICE.advFamilyIn(), VOICE.advDrive(), VOICE.advRoadOnly(), VOICE.advGateWrong(), VOICE.advGateIn(),
+    VOICE.advGateOpen(), VOICE.advGate(), VOICE.advCarOut(), VOICE.advShop(), VOICE.advDaycare(), VOICE.advOffice());
   lines.push(VOICE.radishWelcome(), VOICE.radishGrab(), VOICE.radishGiantGrab(), VOICE.radishChorus(), VOICE.radishWiggle(), VOICE.radishAlmost(),
     VOICE.radishClean(), VOICE.radishCleanDone(), VOICE.radishGiantDone(), VOICE.radishAllDone(), VOICE.radishNewField());
   [0, 1, 2].forEach(i => lines.push(VOICE.radishHeave(i)));

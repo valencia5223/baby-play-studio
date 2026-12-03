@@ -4,7 +4,7 @@
 //    (혼다 파일럿 4세대 2023 은 makePilot 에서 실제 생김새대로 따로 만든다)
 //  - buildParking: 420동 동쪽(집 창 쪽) 길 사이 주차장 칸 + 차들, 길찾기에서 차 자리를 막는다
 import * as THREE from 'three';
-import { COMPLEX, inPoly, segDist, polyDist } from './AdventureOutdoor.js';
+import { COMPLEX, inPoly, segDist, polyDist, paveMat, PAVE_M } from './AdventureOutdoor.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
@@ -86,8 +86,26 @@ const PROFILES = {
     win: [[-1.68, 1.04], [0.95, 1.04], [0.26, 1.38], [-1.15, 1.38]], ws: [5, 6], rw: [7, 8], pillars: [-0.42] },
   hatch: { W: 1.78, wheel: 0.31, axle: [-1.25, 1.25],
     pts: [[-1.98, 0.3], [1.95, 0.3], [2.05, 0.4], [2.05, 0.74], [1.92, 0.84], [0.95, 0.98], [0.25, 1.5], [-1.6, 1.52], [-1.88, 1.42], [-2.03, 1.02], [-2.05, 0.52]],
-    win: [[-1.85, 1.04], [0.85, 1.01], [0.2, 1.44], [-1.58, 1.45], [-1.8, 1.36]], ws: [5, 6], rw: [8, 9], pillars: [-0.55] }
+    win: [[-1.85, 1.04], [0.85, 1.01], [0.2, 1.44], [-1.58, 1.45], [-1.8, 1.36]], ws: [5, 6], rw: [8, 9], pillars: [-0.55] },
+  // 전기차: 매끈한 패스트백 · 그릴 없이 막힌 앞 · 앞 가로 조명 띠 · 파란 번호판
+  ev: { W: 1.89, wheel: 0.36, axle: [-1.5, 1.5], ev: true,
+    pts: [[-2.3, 0.3], [2.25, 0.3], [2.36, 0.45], [2.36, 0.8], [2.18, 0.9], [1.1, 1.04], [0.3, 1.56], [-1.3, 1.6], [-2.15, 1.34], [-2.34, 1.0], [-2.36, 0.52]],
+    win: [[-1.98, 1.1], [1.0, 1.09], [0.28, 1.5], [-1.28, 1.54], [-1.98, 1.32]], ws: [5, 6], rw: [7, 8], pillars: [-0.45] },
+  // 미니밴(승합): 길고 높은 상자 모양 · 미닫이 뒷문 레일
+  minivan: { W: 1.99, wheel: 0.36, axle: [-1.55, 1.55], rails: true, slide: true,
+    pts: [[-2.55, 0.3], [2.5, 0.3], [2.6, 0.45], [2.6, 0.9], [2.4, 1.0], [1.6, 1.12], [0.9, 1.78], [-2.35, 1.8], [-2.55, 1.62], [-2.6, 1.0], [-2.6, 0.52]],
+    win: [[-2.4, 1.15], [1.45, 1.15], [0.85, 1.72], [-2.3, 1.73], [-2.45, 1.55]], ws: [5, 6], rw: [8, 9], pillars: [0.45, -0.95, -1.95] },
+  // 경차: 짧고 높은 상자
+  compact: { W: 1.6, wheel: 0.29, axle: [-1.2, 1.2],
+    pts: [[-1.75, 0.28], [1.72, 0.28], [1.8, 0.4], [1.8, 0.72], [1.65, 0.82], [1.05, 0.95], [0.55, 1.55], [-1.6, 1.57], [-1.75, 1.4], [-1.8, 0.95], [-1.8, 0.5]],
+    win: [[-1.65, 1.0], [0.95, 0.98], [0.5, 1.5], [-1.55, 1.51], [-1.68, 1.36]], ws: [5, 6], rw: [8, 9], pillars: [-0.35] },
+  // 1톤 탑차: 낮은 앞 운전석 + 뒤 높은 짐칸 상자
+  truck: { W: 1.74, wheel: 0.33, axle: [-1.25, 1.55], truck: true, mirrorY: 1.6, lampY: 0.82,
+    pts: [[-2.6, 0.5], [2.4, 0.5], [2.5, 0.62], [2.5, 1.15], [2.38, 1.25], [2.22, 1.95], [1.3, 2.0], [1.2, 2.0], [1.2, 2.35], [-2.6, 2.35]],
+    win: [[1.32, 1.3], [2.26, 1.3], [2.14, 1.86], [1.32, 1.9]], ws: [4, 5], rw: null, pillars: [] }
 };
+// 단지 차 종류 (아빠 차 파일럿은 단지에 딱 한 대: 아빠 칸에만)
+export const FLEET_TYPES = ['sedan', 'sedan', 'sedan', 'suv', 'suv', 'suv', 'hatch', 'hatch', 'ev', 'ev', 'ev', 'minivan', 'minivan', 'compact', 'compact', 'truck'];
 const shared = {};
 const SM = (key, make) => shared[key] || (shared[key] = make());
 function plateTex(text) {
@@ -237,8 +255,92 @@ function makePilot() {
     const ar = mk(root, new THREE.RingGeometry(R + 0.05, R + 0.14, 22, 1, -0.15, Math.PI + 0.3), black, ax, R - 0.02, k * (HW + 0.008), { cast: false }); if (k < 0) ar.rotation.y = Math.PI;   // 두꺼운 검은 휠 아치
   }));
   const setLights = (on) => { head.emissive.set(on ? '#fff3bf' : '#000000'); tail.emissive.set(on ? '#9b1c1c' : '#000000'); tailLed.emissive.set(on ? '#ff6b6b' : '#000000'); };
+  // ── 문 4개 (앞 경첩, 열면 바깥으로) · 열린 문 안쪽(좌석) · 앉은 사람은 옆 유리에 얼굴이 보임 ──
+  //  fl 운전석(왼쪽 앞, 차 기준 -z) · rl 운전석 뒤(카시트) · fr 조수석 · rr 조수석 뒤
+  const DOORS = { fl: [-1, -0.2, 1.14], rl: [-1, -1.32, -0.2], fr: [1, -0.2, 1.14], rr: [1, -1.32, -0.2] };
+  const doors = {}, seats = {};
+  const cardM = L('#5b6168', { side: THREE.DoubleSide });
+  Object.entries(DOORS).forEach(([id, [k, x0, x1]]) => {
+    const Ld = x1 - x0, front = id[0] === 'f';
+    const pivot = new THREE.Group(); pivot.position.set(x1, 0, k * (HW + 0.03)); root.add(pivot); pivot.visible = false;
+    const pb = (w, h, d, mat, x, y, z) => mk(pivot, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { cast: false });
+    pb(Ld, 0.8, 0.05, paint, -Ld / 2, 0.82, 0);                          // 바깥 판
+    pb(Ld - 0.04, 0.74, 0.02, cardM, -Ld / 2, 0.83, -k * 0.035);         // 안쪽 판
+    pb(Ld - 0.08, 0.42, 0.02, glass, -Ld / 2 - (front ? 0.1 : 0), 1.46, -k * 0.06);   // 유리
+    pb(Ld - 0.02, 0.04, 0.05, gloss, -Ld / 2, 1.69, -k * 0.06);          // 유리 위 틀
+    pb(0.04, 0.46, 0.05, gloss, -Ld + 0.03, 1.46, -k * 0.06);
+    pb(0.2, 0.04, 0.04, chrome, -Ld + 0.3, 1.07, k * 0.03);              // 손잡이
+    // 문 자리(열렸을 때 보이는 차 안): 캔버스에 좌석 · 사람
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const hole = mk(root, new THREE.PlaneGeometry(Ld - 0.04, 1.28), new THREE.MeshBasicMaterial({ map: tex }), (x0 + x1) / 2, 1.08, k * (HW + 0.012), { cast: false });
+    if (k < 0) hole.rotation.y = Math.PI; hole.visible = false;
+    if (k > 0) { tex.repeat.x = -1; tex.offset.x = 1; }   // 그림은 차 앞이 왼쪽: 오른쪽 문에서 보면 차 앞이 오른쪽이라 뒤집음
+    // 옆 유리에 비치는 얼굴 (문이 닫혀도 누가 탔는지 보이게)
+    const fcv = document.createElement('canvas'); fcv.width = 128; fcv.height = 128;
+    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
+    const fx = front ? 0.38 : -0.78, fsz = front ? 0.4 : 0.42;
+    const face = mk(root, new THREE.PlaneGeometry(fsz, fsz), new THREE.MeshBasicMaterial({ map: ftex, transparent: true, opacity: 0.85, depthWrite: false }), fx, 1.47, k * (GW / 2 + 0.02), { cast: false });
+    if (k < 0) face.rotation.y = Math.PI; face.visible = false;
+    doors[id] = { pivot, k, open: 0 };
+    seats[id] = { cv, tex, hole, fcv, ftex, face, front, who: null, child: id === 'rl', driver: id === 'fl' };
+    drawSeat(seats[id]);
+  });
+  const setDoor = (id, v) => {
+    const d = doors[id]; d.open = v; d.pivot.rotation.y = d.k * 1.15 * v; d.pivot.visible = v > 0.015;
+    seats[id].hole.visible = v > 0.015;
+  };
+  const setSeat = (id, who) => { const st = seats[id]; st.who = who; drawSeat(st); st.face.visible = !!who; };
   root.scale.x = 5.09 / 5.07;   // 실제 전장 5,090mm (단면은 5.07 기준으로 그림)
-  return { root, setLights, length: 5.09, width: W };
+  return { root, setLights, length: 5.09, width: W, setDoor, setSeat, doors };
+}
+
+// 차 안 그림: 어두운 실내 + 좌석(운전석은 핸들, 운전석 뒤는 분홍 카시트) + 앉은 사람
+function drawFace(c, who, cx, cy, r) {   // 위에서 아래로: 머리카락 · 얼굴 · 옷
+  const mom = who === 'mom', dad = who === 'dad';
+  c.fillStyle = dad ? '#4dabf7' : mom ? '#ff8fab' : '#ffd43b';   // 옷 (makeParent · makeYuna 와 같은 색)
+  c.beginPath(); c.ellipse(cx, cy + r * 1.9, r * 1.25, r * 0.95, 0, Math.PI, 0); c.fill();
+  c.fillStyle = dad ? '#2b2622' : mom ? '#4a3426' : '#3b2a20';
+  if (mom) { c.beginPath(); c.ellipse(cx, cy + r * 0.35, r * 1.15, r * 1.35, 0, 0, Math.PI * 2); c.fill(); }
+  if (!mom && !dad) [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 1.1, cy - r * 0.1, r * 0.42, 0, Math.PI * 2); c.fill(); });   // 양 갈래
+  c.fillStyle = '#ffe0c7'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+  c.fillStyle = dad ? '#2b2622' : mom ? '#4a3426' : '#3b2a20';
+  c.beginPath(); c.arc(cx, cy - r * 0.12, r * 1.04, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  c.fillStyle = '#2b1d16'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.36, cy + r * 0.12, r * 0.12, 0, Math.PI * 2); c.fill(); });
+  c.fillStyle = 'rgba(251,113,133,0.55)'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.58, cy + r * 0.42, r * 0.17, 0, Math.PI * 2); c.fill(); });
+  c.strokeStyle = '#e11d48'; c.lineWidth = Math.max(2, r * 0.08); c.beginPath(); c.arc(cx, cy + r * 0.38, r * 0.26, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+  if (!mom && !dad) { c.fillStyle = '#f472b6'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.85, cy - r * 0.55, r * 0.16, 0, Math.PI * 2); c.fill(); }); }
+}
+function drawSeat(st) {
+  const c = st.cv.getContext('2d'), W2 = 256;
+  c.fillStyle = '#2f3439'; c.fillRect(0, 0, W2, W2);
+  c.fillStyle = '#23272b'; c.fillRect(0, 196, W2, 60);                                   // 바닥
+  c.fillStyle = '#3c4248'; c.fillRect(0, 0, W2, 22);                                     // 천장
+  c.fillStyle = '#495057'; c.fillRect(20, 46, 150, 70);                                  // 창 아래 실내 (차 뒤쪽 = 오른쪽)
+  // 좌석 (뒤로 기운 등받이 + 방석)
+  c.fillStyle = st.child ? '#4a4f55' : '#3a3f45';
+  c.beginPath(); c.moveTo(150, 60); c.lineTo(200, 60); c.lineTo(210, 190); c.lineTo(160, 190); c.closePath(); c.fill();
+  c.fillRect(70, 170, 140, 30);
+  if (st.child) {   // 분홍 카시트 (등받이 · 날개 · 방석 · 벨트)
+    c.fillStyle = '#f06595'; c.beginPath(); if (c.roundRect) c.roundRect(110, 52, 82, 136, 26); else c.rect(110, 52, 82, 136); c.fill();
+    c.fillStyle = '#faa2c1'; c.beginPath(); if (c.roundRect) c.roundRect(122, 68, 58, 104, 18); else c.rect(122, 68, 58, 104); c.fill();
+    c.fillStyle = '#f06595'; c.fillRect(96, 150, 104, 34);
+  }
+  if (st.front) {   // 운전석·조수석: 앞쪽(왼쪽)에 대시보드 (운전석은 핸들)
+    c.fillStyle = '#1f2328'; c.fillRect(0, 96, 52, 104);
+  }
+  if (st.who) {
+    const child = st.who === 'yuna';
+    drawFace(c, st.who, child ? 151 : 160, child ? 104 : 86, child ? 30 : 34);
+    if (child) { c.strokeStyle = '#343a40'; c.lineWidth = 6; c.beginPath(); c.moveTo(126, 128); c.lineTo(176, 168); c.moveTo(176, 128); c.lineTo(126, 168); c.stroke(); c.fillStyle = '#adb5bd'; c.fillRect(144, 140, 14, 14); }   // 카시트 벨트
+  }
+  if (st.driver) {   // 핸들 (사람 앞에)
+    c.strokeStyle = '#111418'; c.lineWidth = 12; c.beginPath(); c.ellipse(84, 112, 22, 40, 0, 0, Math.PI * 2); c.stroke();
+  }
+  st.tex.needsUpdate = true;
+  const f = st.fcv.getContext('2d'); f.clearRect(0, 0, 128, 128);
+  if (st.who) { if (st.who === 'yuna') { f.fillStyle = 'rgba(240,101,149,0.8)'; f.fillRect(30, 20, 68, 108); } drawFace(f, st.who, 64, 58, 30); }
+  st.ftex.needsUpdate = true;
 }
 
 export function makeCar(type, color) {
@@ -267,8 +369,14 @@ export function makeCar(type, color) {
     const m = mk(root, new THREE.BoxGeometry(len * 0.92, 0.02, W * wScale), glass, (a[0] + b[0]) / 2 + nx * 0.055, (a[1] + b[1]) / 2 + ny * 0.055, 0, { cast: false });
     m.rotation.z = ang;
   };
-  slab(P.ws, 0.88); slab(P.rw, 0.84);
+  slab(P.ws, 0.88); if (P.rw) slab(P.rw, 0.84);
   const front = P.pts[2][0], rear = P.pts[P.pts.length - 1][0], roofY = P.pts[6][1];
+  if (P.truck) {   // 짐칸 상자 뒤 문 틈 · 아래 검은 뼈대
+    mk(root, new THREE.BoxGeometry(0.02, 1.7, 0.012), black, rear - 0.005, 1.45, 0, { cast: false }).rotation.y = Math.PI / 2;
+    mk(root, new THREE.BoxGeometry(3.6, 0.16, W * 0.7), black, -0.6, 0.42, 0, { cast: false });
+    side(0.006, (k, z) => mk(root, new THREE.BoxGeometry(3.7, 0.04, 0.01), SM('bar', () => L('#3b4148')), -0.72, 2.2, z, { cast: false }));
+  }
+  if (P.slide) side(0.006, (k, z) => mk(root, new THREE.BoxGeometry(1.5, 0.025, 0.012), black, -1.25, 1.17, z, { cast: false }));   // 미닫이문 레일
   // 바퀴 + 휠 아치(검은 반원)
   P.axle.forEach(ax => side(0, (k) => {
     const zc = k * (W / 2 - 0.1);
@@ -276,7 +384,7 @@ export function makeCar(type, color) {
     mk(root, new THREE.CylinderGeometry(P.wheel * 0.62, P.wheel * 0.62, 0.02, 16), rim, ax, P.wheel, zc + k * 0.115, { r: [Math.PI / 2, 0, 0], cast: false });
     for (let s = 0; s < 5; s++) mk(root, new THREE.BoxGeometry(0.035, P.wheel * 1.1, 0.01), SM('spoke', () => L('#868e96')), ax, P.wheel, zc + k * 0.128, { r: [0, 0, s * Math.PI * 2 / 5], cast: false });
     const wl = mk(root, new THREE.CircleGeometry(P.wheel + 0.05, 20, 0, Math.PI), well, ax, P.wheel - 0.02, k * (W / 2 + 0.003), { cast: false }); if (k < 0) wl.rotation.y = Math.PI;
-    if (pilot || type === 'suv') { const ar = mk(root, new THREE.RingGeometry(P.wheel + 0.05, P.wheel + 0.13, 20, 1, 0, Math.PI), black, ax, P.wheel - 0.02, k * (W / 2 + 0.006), { cast: false }); if (k < 0) ar.rotation.y = Math.PI; }
+    if (pilot || type === 'suv' || type === 'minivan') { const ar = mk(root, new THREE.RingGeometry(P.wheel + 0.05, P.wheel + 0.13, 20, 1, 0, Math.PI), black, ax, P.wheel - 0.02, k * (W / 2 + 0.006), { cast: false }); if (k < 0) ar.rotation.y = Math.PI; }
   }));
   // 아래 검은 띠 (SUV 클래딩)
   if (pilot || type === 'suv') side(0.002, (k, z) => mk(root, new THREE.BoxGeometry(front - rear - 0.3, 0.13, 0.012), black, (front + rear) / 2, 0.37, z, { cast: false }));
@@ -293,11 +401,15 @@ export function makeCar(type, color) {
     });
     mk(root, new THREE.BoxGeometry(0.06, 0.12, 1.5), black, fz - 0.01, 0.4, 0);                                     // 아래 범퍼 흡기구
     mk(root, new THREE.BoxGeometry(0.06, 0.05, 1.1), SM('skid', () => L('#adb5bd')), fz, 0.33, 0, { cast: false });  // 은색 하부
+  } else if (P.ev) {   // 그릴 없음: 앞 가로 조명 띠 + 아래 검은 띠
+    mk(root, new THREE.BoxGeometry(0.04, 0.035, W * 0.86), head, fz - 0.03, 0.8, 0, { cast: false });
+    mk(root, new THREE.BoxGeometry(0.04, 0.1, W * 0.6), black, fz - 0.03, 0.4, 0, { cast: false });
   } else {
-    mk(root, new THREE.BoxGeometry(0.04, 0.16, W * 0.5), black, fz - 0.02, 0.58, 0);
-    side(0, (k) => mk(root, new THREE.BoxGeometry(0.05, 0.1, 0.36), head, fz - 0.04, 0.72, k * (W / 2 - 0.28), { cast: false }));
+    const ly = P.lampY || 0.72;
+    mk(root, new THREE.BoxGeometry(0.04, 0.16, W * 0.5), black, fz - 0.02, ly - 0.14, 0);
+    side(0, (k) => mk(root, new THREE.BoxGeometry(0.05, 0.1, 0.36), head, fz - 0.04, ly, k * (W / 2 - 0.28), { cast: false }));
   }
-  const plateM = pilot ? new THREE.MeshBasicMaterial({ map: plateTex('아빠 차') }) : SM('plate', () => L('#f1f3f5'));
+  const plateM = pilot ? new THREE.MeshBasicMaterial({ map: plateTex('아빠 차') }) : P.ev ? SM('plateEV', () => L('#74c0fc')) : SM('plate', () => L('#f1f3f5'));
   const pf = mk(root, new THREE.PlaneGeometry(0.5, 0.12), plateM, fz + 0.02, 0.5, 0, { cast: false }); pf.rotation.y = Math.PI / 2;
   // 뒤: 미등 · 번호판
   const rz = rear - 0.05;
@@ -308,7 +420,7 @@ export function makeCar(type, color) {
   const pr = mk(root, new THREE.PlaneGeometry(0.5, 0.12), plateM, rz - 0.02, 0.62, 0, { cast: false }); pr.rotation.y = -Math.PI / 2;
   // 사이드미러 · 루프랙
   const mx = P.pts[P.ws[0]][0] - 0.12;
-  side(0.1, (k, z) => mk(root, new THREE.BoxGeometry(0.16, 0.12, 0.16), pilot ? black : paint, mx, 1.14, z));
+  side(0.1, (k, z) => mk(root, new THREE.BoxGeometry(0.16, 0.12, 0.16), pilot ? black : paint, mx, P.mirrorY || 1.14, z));
   if (P.rails) side(-0.2, (k, z) => mk(root, new THREE.BoxGeometry(P.pts[6][0] - P.pts[7][0] - 0.3, 0.04, 0.05), black, (P.pts[6][0] + P.pts[7][0]) / 2, roofY + 0.04, z, { cast: false }));
   // 불 깜빡이기 (아빠 차가 인사)
   const setLights = (on) => { head.emissive.set(on ? '#fff3bf' : '#000000'); tail.emissive.set(on ? '#ff6b6b' : '#000000'); };
@@ -317,7 +429,7 @@ export function makeCar(type, color) {
 
 // ─────────────────────────────── 주차장 ───────────────────────────────
 // x0~x1 (후면주차: 차 뒤가 x0 = 건물 쪽), stalls = [[za, zb], ...] 칸, gap = [za, zb] 사람 다니는 길, dad = 아빠 차 칸 번호
-export function buildParking(parent, nav, { x0, x1, groundY, stalls, gap, walk, dad, seed = 7 }) {
+export function buildParking(parent, nav, { x0, x1, groundY, stalls, gap, walk, dad, empty = [], seed = 7 }) {
   const G = new THREE.Group(); parent.add(G);
   const Y = groundY;
   const flat = (xa, za, xb, zb, color, dy) => {
@@ -335,13 +447,13 @@ export function buildParking(parent, nav, { x0, x1, groundY, stalls, gap, walk, 
   // 칸마다 차 (빈칸도 조금), 차 앞 바퀴 멈춤턱
   let s = seed; const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const COLORS = ['#e9ecef', '#212529', '#868e96', '#ced4da', '#1c3d6e', '#495057', '#f8f9fa', '#7b2d26', '#2f4858'];
-  const TYPES = ['sedan', 'suv', 'hatch', 'sedan', 'suv'];
+  const TYPES = FLEET_TYPES.filter(t => t !== 'truck');
   const cars = []; let dadCar = null, dadRect = null;
   stalls.forEach(([za, zb], i) => {
     const zc = (za + zb) / 2;
     const stop = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 1.4), SM('stop', () => L('#f1f3f5'))); stop.position.set(x0 + 0.35, Y + 0.05, zc); G.add(stop);
     const isDad = i === dad;
-    if (!isDad && R() < 0.22) return;   // 빈칸
+    if (!isDad && (R() < 0.22 || empty.includes(i))) return;   // 빈칸 (empty: 엄마가 차 오른쪽 문으로 타러 가는 칸)
     const type = isDad ? 'pilot' : TYPES[Math.floor(R() * TYPES.length)], car = makeCar(type, isDad ? '#f8f9fa' : COLORS[Math.floor(R() * COLORS.length)]);
     const cx = x0 + 0.5 + car.length / 2;
     car.root.position.set(cx, Y, zc); car.root.rotation.y = 0;   // 후면주차: 뒤가 건물 쪽, 앞이 길 쪽(+x)
@@ -374,7 +486,7 @@ export function planParking({ exclude = [], seed = 11 } = {}) {
   const CXd = COMPLEX, bd = CXd.boundary;
   const solids = [...CXd.buildings, ...CXd.others].map(b => b.pts);
   const areas = CXd.areas.filter(a => a.kind === 'playground' || a.kind === 'pitch').map(a => a.pts);
-  const roads = CXd.roads.filter(r => !r.tunnel && r.w >= 4 && r.pts.filter(p => inPoly(p[0], p[1], bd)).length / r.pts.length > 0.5);
+  const roads = CXd.roads.filter(r => !r.tunnel && r.w >= 5 && r.pts.filter(p => inPoly(p[0], p[1], bd)).length / r.pts.length > 0.5);
   const allRoads = CXd.roads.filter(r => !r.tunnel);
   const segs = []; allRoads.forEach((r, ri) => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w, ri, i }); });
   const inEx = (x, z) => exclude.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
@@ -429,13 +541,37 @@ export function planParking({ exclude = [], seed = 11 } = {}) {
   });
   // 너무 많으면 고르게 줄여 460칸
   while (stalls.length > GROUND_STALLS) stalls.splice(Math.floor(R() * stalls.length), 1);
+  // 보도: 단지 안 찻길 양옆. 주차 칸이 있으면 칸 바깥(차 뒤)에, 없으면 길 바로 옆에 폭 1.6m
+  const WALK_W = 1.6, walks = [];
+  segs.filter(sg => roads.includes(allRoads[sg.ri])).forEach(sg => {
+    const L = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]); if (L < 2) return;
+    const u = [(sg.b[0] - sg.a[0]) / L, (sg.b[1] - sg.a[1]) / L], n = [-u[1], u[0]];
+    const mine = stalls.filter(o => o.sg === sg);
+    const n2 = Math.max(1, Math.round(L / STALL_W)), step = L / n2;
+    for (let i = 0; i < n2; i++) for (const side of [-1, 1]) {
+      const s = step * (i + 0.5), m = [sg.a[0] + u[0] * s, sg.a[1] + u[1] * s];
+      const behind = mine.some(o => o.side === side && Math.abs((o.x - sg.a[0]) * u[0] + (o.z - sg.a[1]) * u[1] - s) < STALL_W * 0.75);
+      const base = sg.w / 2 + (behind ? 0.3 + STALL_D + 0.05 : 0.05), d = base + WALK_W / 2;
+      const cx = m[0] + n[0] * side * d, cz = m[1] + n[1] * side * d;
+      const cs = rect(cx, cz, u, n, step / 2 + 0.05, WALK_W / 2);
+      let ok = true;
+      for (const [x, z] of [...cs, [cx, cz]]) {
+        if (!inPoly(x, z, bd) || inEx(x, z)) { ok = false; break; }
+        if (solids.some(sp => polyDist(x, z, sp) < 0.2)) { ok = false; break; }
+        if (segs.some(o => o !== sg && segDist(x, z, o.a, o.b) < o.w / 2 - 0.05)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      if (rampRects.some(rr => inPoly(cx, cz, rr))) continue;
+      if (stalls.some(o => Math.abs(o.x - cx) < 4 && Math.abs(o.z - cz) < 4 && (inPoly(cx, cz, o.corners) || cs.some(([x, z]) => inPoly(x, z, o.corners))))) continue;
+      walks.push(cs);
+    }
+  });
   const COLORS = [['#f1f3f5', 30], ['#f8f9fa', 8], ['#212529', 22], ['#868e96', 14], ['#ced4da', 10], ['#495057', 6], ['#1c3d6e', 4], ['#7b2d26', 3], ['#2f4858', 2], ['#a5d8ff', 1]];
   const tot = COLORS.reduce((a, c) => a + c[1], 0);
   const pick = () => { let r = R() * tot; for (const [c, w] of COLORS) { if ((r -= w) < 0) return c; } return COLORS[0][0]; };
-  const TYPES = ['sedan', 'suv', 'suv', 'hatch', 'sedan', 'suv'];
-  stalls.forEach(st => { if (R() < 0.82) { st.car = { type: TYPES[Math.floor(R() * TYPES.length)], color: pick() }; } });
-  const boxes = [...stalls.map(s => bboxOf2(s.corners)), ...rampRects.map(bboxOf2)];
-  return { stalls, ramps, boxes };
+  stalls.forEach(st => { if (R() < 0.82) { const type = FLEET_TYPES[Math.floor(R() * FLEET_TYPES.length)]; st.car = { type, color: type === 'truck' && R() < 0.6 ? '#e9ecef' : pick() }; } });
+  const boxes = [...stalls.map(s => bboxOf2(s.corners)), ...rampRects.map(bboxOf2), ...walks.map(bboxOf2)];
+  return { stalls, ramps, boxes, walks };
 }
 function rng2(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const bboxOf2 = (pts) => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
@@ -478,6 +614,14 @@ export function buildFleet(parent, nav, plan, groundY) {
   const flatMesh = (arr, color, dy) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); m.position.y = Y + dy; m.receiveShadow = true; G.add(m); return m; };
   if (pave.length) flatMesh(pave, '#8f959d', 0.011);
   if (line.length) flatMesh(line, '#ffffff', 0.015);
+  // 보도 (보도블럭 무늬는 땅 좌표 그대로)
+  if (plan.walks && plan.walks.length) {
+    const wp = []; plan.walks.forEach(c => quad(wp, c));
+    const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+    const uv = []; for (let i = 0; i < wp.length; i += 3) uv.push(wp[i] / PAVE_M, wp[i + 2] / PAVE_M);
+    gw.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gw.computeVertexNormals();
+    const mw = new THREE.Mesh(gw, paveMat()); mw.position.y = Y + 0.008; mw.receiveShadow = true; G.add(mw);
+  }
   // 차: 종류별 InstancedMesh
   const byType = {};
   plan.stalls.forEach(st => { if (st.car) (byType[st.car.type] = byType[st.car.type] || []).push(st); });
@@ -548,7 +692,7 @@ export function buildRamps(parent, nav, plan, groundY) {
     if (!mover && t > nextT) {
       const rp = list.map(r => ({ r, d: Math.hypot(r.root.position.x - px, r.root.position.z - pz) })).sort((a, b) => a.d - b.d)[0];
       if (rp.d < 45) {
-        const types = ['sedan', 'suv', 'hatch'], car = makeCar(types[Math.floor(Math.random() * 3)], ['#f1f3f5', '#212529', '#868e96', '#1c3d6e'][Math.floor(Math.random() * 4)]);
+        const types = FLEET_TYPES.filter(t => t !== 'truck'), car = makeCar(types[Math.floor(Math.random() * types.length)], ['#f1f3f5', '#212529', '#868e96', '#1c3d6e'][Math.floor(Math.random() * 4)]);
         rp.r.root.add(car.root); car.root.position.set(-4, 0, 0); mover = { car, r: rp.r, x: -4 };
       }
       nextT = t + 25;
@@ -600,4 +744,227 @@ export function nutThumbs() {
     r.dispose(); r.forceContextLoss();
   } catch { /* 그림 없이 */ }
   return NUT_THUMBS;
+}
+
+// ─────────────────────────────── 상가 · 어린이집 · 관리사무소 · 정문 차단기 ───────────────────────────────
+// OpenStreetMap 건물(주소)로 찾음: 번영로 330 = 정문 옆 상가(세븐일레븐), 344 = 관리사무소, 346 = 한라어린이집(관리사무소 옆)
+// 상가 가게 이름은 세븐일레븐만 실제, 나머지는 지어낸 동네 가게
+export const LANDMARKS = { shop: [76.4, 113.8], office: [5.3, 227.3], daycare: [-12.9, 236.7] };
+// 정문(상가 앞, 단지 안 길 z=100 이 동쪽 큰길 x=94 와 만나는 곳): 나가는 길 1칸(상가 쪽, 남쪽 +z) · 들어오는 길 2칸(상가 반대쪽)
+// 우리나라는 오른쪽 통행: 동쪽(+x)으로 나가는 차는 남쪽, 서쪽(-x)으로 들어오는 차는 북쪽 차로
+export const GATE = {
+  x: 87.0,
+  lanes: [{ id: 'out', z0: 100.75, z1: 103.65, dir: 1, unit: 103.95 }, { id: 'inA', z0: 97.3, z1: 100.05, dir: -1, unit: 100.4 }, { id: 'inB', z0: 93.9, z1: 96.85, dir: -1, unit: 97.08 }],
+  islands: [[85.7, 100.05, 89.3, 100.75], [86.2, 96.85, 88.4, 97.3]],
+  pad: [[76, 97.5], [82, 93.4], [92.6, 93.4], [92.6, 104.25], [82, 104.25], [76, 102.5]],
+  clear: [74, 91.5, 93.5, 105.4]   // 주차 칸 · 나무를 두지 않는 곳
+};
+function canvasT(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const rr = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const SHOPS = [
+  { name: '세븐일레븐', brand: '7eleven', bg: '#ffffff', fg: '#008061', awn: null },
+  { name: '한라 부동산', bg: '#1c4f9c', fg: '#ffffff', awn: '#4dabf7' },
+  { name: '미소 미용실', bg: '#f783ac', fg: '#ffffff', awn: '#fcc2d7' },
+  { name: '튼튼 태권도', bg: '#e03131', fg: '#ffffff', awn: '#ffe066' },
+  { name: '도레미 피아노', bg: '#5f3dc4', fg: '#ffffff', awn: '#b197fc' },
+  { name: '반짝 세탁소', bg: '#1098ad', fg: '#ffffff', awn: '#99e9f2' },
+  { name: '동네 빵집', bg: '#a0522d', fg: '#fff4e6', awn: '#ffd8a8' },
+  { name: '행복 약국', bg: '#2f9e44', fg: '#ffffff', awn: '#b2f2bb' },
+  { name: '바삭 치킨', bg: '#f59f00', fg: '#3d2600', awn: '#e03131' },
+  { name: '새싹 문구', bg: '#74b816', fg: '#ffffff', awn: '#d8f5a2' }
+];
+// 세븐일레븐 실제 간판: 흰 바탕 + 왼쪽 7-ELEVEn 로고(주황·빨강·초록 띠 위에 초록 7, 빨간 ELEVEn) + 아래로 이어지는 주황·빨강·초록 띠
+function draw711(c, x, y, s) {   // 로고 한 변 s 의 정사각형
+  c.fillStyle = '#ffffff'; rr(c, x, y, s, s, s * 0.08); c.fill();
+  const bh = s * 0.2, by = y + s * 0.2;
+  [['#f58220', 0], ['#ee1c25', 1], ['#008061', 2]].forEach(([col, i]) => { c.fillStyle = col; c.fillRect(x + s * 0.04, by + i * bh, s * 0.92, bh); });
+  // 큰 7 (초록, 흰 테두리)
+  c.save(); c.translate(x + s * 0.5, y + s * 0.5);
+  c.beginPath(); c.moveTo(-s * 0.3, -s * 0.42); c.lineTo(s * 0.3, -s * 0.42); c.lineTo(s * 0.3, -s * 0.28); c.lineTo(-s * 0.02, s * 0.44); c.lineTo(-s * 0.2, s * 0.44); c.lineTo(s * 0.1, -s * 0.26); c.lineTo(-s * 0.3, -s * 0.26); c.closePath();
+  c.lineJoin = 'round'; c.lineWidth = s * 0.07; c.strokeStyle = '#ffffff'; c.stroke(); c.fillStyle = '#008061'; c.fill();
+  c.restore();
+  // ELEVEn (빨강, 흰 테두리): 마지막 n 만 소문자
+  c.font = `900 ${Math.round(s * 0.2)}px Arial Black, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = s * 0.06; c.strokeStyle = '#ffffff'; c.strokeText('ELEVEn', x + s * 0.5, y + s * 0.52); c.fillStyle = '#ee1c25'; c.fillText('ELEVEn', x + s * 0.5, y + s * 0.52);
+}
+function shopTex(sp) {
+  if (sp.brand === '7eleven') return canvasT(256, 192, (c) => {
+    c.fillStyle = '#e9e2d6'; c.fillRect(0, 0, 256, 192);
+    c.fillStyle = '#ffffff'; c.fillRect(4, 4, 248, 56);
+    draw711(c, 8, 6, 52);
+    c.fillStyle = '#008061'; c.font = "bold 30px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('세븐일레븐', 160, 30);
+    [['#f58220', 0], ['#ee1c25', 1], ['#008061', 2]].forEach(([col, i]) => { c.fillStyle = col; c.fillRect(4, 60 + i * 5, 248, 5); });
+    const gy = 80;
+    c.fillStyle = '#9cc3e0'; c.fillRect(10, gy, 236, 192 - gy - 6);
+    c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.moveTo(20, gy + 8); c.lineTo(60, gy + 8); c.lineTo(30, 180); c.lineTo(20, 180); c.fill();
+    c.strokeStyle = '#495057'; c.lineWidth = 5; c.strokeRect(10, gy, 236, 192 - gy - 6);
+    c.fillStyle = '#7ba7c7'; c.fillRect(150, gy + 4, 60, 192 - gy - 12); c.strokeRect(150, gy + 4, 60, 192 - gy - 12);
+    c.fillStyle = '#adb5bd'; c.fillRect(155, gy + 50, 6, 26);
+    draw711(c, 40, gy + 22, 44);   // 유리창 로고 스티커
+    c.fillStyle = '#008061'; c.font = "bold 16px 'Jua', Arial, sans-serif"; c.fillText('24시간', 62, gy + 82);
+  });
+  return canvasT(256, 192, (c) => {
+    c.fillStyle = '#e9e2d6'; c.fillRect(0, 0, 256, 192);
+    // 간판
+    c.fillStyle = sp.bg; c.fillRect(4, 6, 248, 44);
+    if (sp.stripes) sp.stripes.forEach((col, i) => { c.fillStyle = col; c.fillRect(4, 40 + i * 4, 248, 4); });
+    c.fillStyle = sp.fg; c.font = "bold 30px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(sp.name, 128, sp.stripes ? 25 : 29);
+    // 차양
+    if (sp.awn) for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : sp.awn; c.beginPath(); c.moveTo(4 + i * 31, 54); c.lineTo(35 + i * 31, 54); c.lineTo(35 + i * 31, 70); c.arc(19.5 + i * 31, 70, 15.5, 0, Math.PI); c.closePath(); c.fill(); }
+    // 유리창 + 문
+    const gy = sp.awn ? 84 : 64;
+    c.fillStyle = '#9cc3e0'; c.fillRect(10, gy, 236, 192 - gy - 6);
+    c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.moveTo(20, gy + 8); c.lineTo(60, gy + 8); c.lineTo(30, 180); c.lineTo(20, 180); c.fill();
+    c.strokeStyle = '#495057'; c.lineWidth = 5; c.strokeRect(10, gy, 236, 192 - gy - 6);
+    c.fillStyle = '#7ba7c7'; c.fillRect(150, gy + 4, 60, 192 - gy - 12); c.strokeRect(150, gy + 4, 60, 192 - gy - 12);
+    c.fillStyle = '#adb5bd'; c.fillRect(155, gy + 50, 6, 26);
+    if (sp.sub) { c.fillStyle = '#0b7a3b'; c.font = "bold 18px 'Jua', Arial, sans-serif"; c.fillText(sp.sub, 78, gy + 22); }
+  });
+}
+function signTex(text, bg, fg, rainbow) {
+  return canvasT(512, 128, (c) => {
+    rr(c, 4, 4, 504, 120, 30); c.fillStyle = bg; c.fill();
+    if (rainbow) ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'].forEach((col, i) => { c.fillStyle = col; c.fillRect(30 + i * 75, 104, 75, 12); });
+    c.fillStyle = fg; c.font = "bold 66px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 256, rainbow ? 56 : 66);
+  });
+}
+// 건물 둘레 벽: 바깥쪽 법선(nx, nz)과 길이
+function wallsOf(pts) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) continue;
+    let n = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (inPoly(m[0] + n[0] * 0.3, m[1] + n[1] * 0.3, pts)) n = [-n[0], -n[1]];
+    out.push({ a, b, L, n, m, u: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] });
+  }
+  return out;
+}
+export function buildLandmarks(parent, OUT, groundY) {
+  const Y = groundY, taps = [];
+  const find = (c) => OUT.buildings.filter(b => !b.name || !/동$/.test(b.name)).map(b => ({ b, d: Math.hypot(b.c[0] - c[0], b.c[1] - c[1]) })).sort((p, q) => p.d - q.d)[0];
+  const addFacade = (rec, w, h, y, wl, along, tex, off = 0.07) => {
+    const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: true }); m.userData.label = true; rec.mats.push(m);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    mesh.position.set(wl.a[0] + wl.u[0] * along + wl.n[0] * off, Y + y, wl.a[1] + wl.u[1] * along + wl.n[1] * off);
+    mesh.rotation.y = Math.atan2(wl.n[0], wl.n[1]); parent.add(mesh); rec.extra.push(mesh); return mesh;
+  };
+  const tint = (rec, col) => rec.mats.slice(0, 3).forEach(m => m.color.set(col));
+  // 상가: 1층 벽마다 가게 (길 쪽 동쪽 끝이 세븐일레븐)
+  const S = find(LANDMARKS.shop);
+  if (S && S.d < 8) {
+    const rec = S.b; tint(rec, '#fff4e0');
+    const walls = wallsOf(rec.pts).filter(w => w.L >= 3.2);
+    const units = [];
+    walls.forEach(wl => { const n = Math.max(1, Math.floor(wl.L / 4.2)), uw = wl.L / n; for (let i = 0; i < n; i++) units.push({ wl, along: uw * (i + 0.5), w: uw - 0.35 }); });
+    // 세븐일레븐: 길(북쪽, -z)을 보는 벽 중 정문에 가장 가까운 칸
+    const road = units.filter(u => u.wl.n[1] < -0.7).sort((p, q) => (q.wl.a[0] + q.wl.u[0] * q.along) - (p.wl.a[0] + p.wl.u[0] * p.along));
+    const first = road[0] || units[0];
+    let k = 1;
+    units.forEach(u => { const sp = u === first ? SHOPS[0] : SHOPS[1 + ((k++ - 1) % (SHOPS.length - 1))]; addFacade(rec, u.w, u.w * 0.75 > 3.1 ? 3.1 : u.w * 0.75, Math.min(3.1, u.w * 0.75) / 2 + 0.05, u.wl, u.along, shopTex(sp)); });
+    // 지붕 위 큰 간판 (하늘에서 보임)
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: signTex('🏪 한라 상가', '#ffffff', '#e8590c'), transparent: true }));
+    top.material.userData.label = true; rec.mats.push(top.material);
+    top.position.set(rec.c[0], rec.top + 0.08, rec.c[1]); parent.add(top); rec.extra.push(top);
+    const fp = [first.wl.a[0] + first.wl.u[0] * first.along, first.wl.a[1] + first.wl.u[1] * first.along];
+    taps.push({ kind: 'shop', rec, objs: [rec.mesh, ...rec.extra], c: rec.c, show: fp, stand: [first.wl.a[0] + first.wl.u[0] * first.along + first.wl.n[0] * 1.6, first.wl.a[1] + first.wl.u[1] * first.along + first.wl.n[1] * 1.6] });
+  }
+  // 관리사무소 · 한라어린이집
+  [['office', '관리사무소', '#1c4f9c', '#ffffff', false, '#eef3f8'], ['daycare', '한라어린이집', '#fff9db', '#e8590c', true, '#fff0f6']].forEach(([kind, text, bg, fg, rainbow, wall]) => {
+    const F = find(LANDMARKS[kind]); if (!F || F.d > 8) return;
+    const rec = F.b; tint(rec, wall);
+    const tex = signTex(text, bg, fg, rainbow);
+    wallsOf(rec.pts).filter(w => w.L >= 6).forEach(wl => addFacade(rec, Math.min(6, wl.L * 0.7), Math.min(6, wl.L * 0.7) / 4, 3.4, wl, wl.L / 2, tex));
+    if (rainbow) {   // 어린이집: 벽을 두르는 무지개 띠
+      const band = canvasT(256, 32, (c) => ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'].forEach((col, i) => { c.fillStyle = col; c.fillRect(0, i * 5.4, 256, 5.4); }));
+      wallsOf(rec.pts).forEach(wl => addFacade(rec, wl.L, 0.5, 2.7, wl, wl.L / 2, band, 0.05));
+    }
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    top.material.userData.label = true; rec.mats.push(top.material);
+    top.position.set(rec.c[0], rec.top + 0.08, rec.c[1]); parent.add(top); rec.extra.push(top);
+    taps.push({ kind, rec, objs: [rec.mesh, ...rec.extra], c: rec.c, stand: null });
+  });
+  return taps;
+}
+
+// 정문 차단기: 차로마다 노란 기둥 + 빨강·흰 줄 막대. 차가 맞는 방향으로 다가가면 올라가고, 지나가면 내려간다
+export function buildGate(parent, nav, groundY) {
+  const G = new THREE.Group(); parent.add(G);
+  const Y = groundY, X = GATE.x;
+  { const sh = new THREE.Shape(GATE.pad.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6f757d' })); m.position.y = Y + 0.009; m.receiveShadow = true; G.add(m); }
+  const white = new THREE.MeshBasicMaterial({ color: '#ffffff' }), yellow = new THREE.MeshBasicMaterial({ color: '#fcc419' });
+  const flat = (x0, z0, x1, z1, mat, dy = 0.013) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), mat); m.position.set((x0 + x1) / 2, Y + dy, (z0 + z1) / 2); G.add(m); return m; };
+  // 차로 선: 들어오는 두 차로 사이 흰 점선, 나가고 들어오는 사이 노란 실선, 정지선
+  for (let x = 82.5; x < 92.3; x += 1.6) if (x < 86 || x > 88.6) flat(x, 96.98, x + 0.9, 97.16, white);
+  flat(82.3, 100.3, 85.7, 100.5, yellow); flat(89.3, 100.3, 92.5, 100.5, yellow);
+  GATE.lanes.forEach(l => flat(X - l.dir * 1.2 - 0.12, l.z0 + 0.1, X - l.dir * 1.2 + 0.12, l.z1 - 0.1, white));
+  // 바닥 화살표 (가는 방향)
+  const arrowTex = canvasT(128, 64, (c) => { c.fillStyle = '#ffffff'; c.fillRect(8, 24, 76, 16); c.beginPath(); c.moveTo(78, 6); c.lineTo(122, 32); c.lineTo(78, 58); c.closePath(); c.fill(); });
+  const arrowM = new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false });
+  GATE.lanes.forEach(l => [-3.6, 3.4].forEach(dx => {   // 막대 앞 · 뒤에 하나씩
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1).rotateX(-Math.PI / 2), arrowM);
+    a.position.set(X + l.dir * dx, Y + 0.014, (l.z0 + l.z1) / 2); a.rotation.y = l.dir > 0 ? 0 : Math.PI; G.add(a);
+  }));
+  // 가운데 섬 (연석)
+  const curbM = L('#ced4da'), unitM = L('#fcc419'), darkM = L('#343a40');
+  GATE.islands.forEach(([x0, z0, x1, z1]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.16, z1 - z0), curbM); m.position.set((x0 + x1) / 2, Y + 0.08, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; G.add(m); nav.blockRect([x0, z0, x1, z1]); });
+  const stripeTex = canvasT(256, 16, (c) => { for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#e03131'; c.fillRect(i * 25.6, 0, 25.6, 16); } });
+  const armM = new THREE.MeshLambertMaterial({ map: stripeTex });
+  const signIn = signTex('들어오는 길 ←', '#1c7ed6', '#ffffff'), signOut = signTex('나가는 길 →', '#2f9e44', '#ffffff');
+  const tapList = [];
+  const arms = GATE.lanes.map(l => {
+    const ux = X + 0.05, uz = l.unit;
+    const u = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.0, 0.34), unitM); u.position.set(ux, Y + 0.66, uz); u.castShadow = true; G.add(u);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.36), darkM); cap.position.set(ux, Y + 1.19, uz); G.add(cap);
+    nav.blockCircle(ux, uz, 0.25);
+    const pivot = new THREE.Group(); pivot.position.set(ux, Y + 1.0, uz - 0.18); G.add(pivot);
+    const len = uz - 0.18 - l.z0 + 0.1;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, len), armM); arm.position.set(0, 0, -len / 2); arm.castShadow = true; pivot.add(arm);
+    // 번호 인식 카메라 기둥 (차가 오는 쪽) + 차로 표지판
+    const cx = X - l.dir * 1.6, cz = l.unit;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8), L('#868e96')); pole.position.set(cx, Y + 0.85 + 0.16, cz); G.add(pole);
+    const cam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.16), L('#f1f3f5')); cam.position.set(cx - l.dir * 0.1, Y + 1.8, cz); G.add(cam);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.33), new THREE.MeshBasicMaterial({ map: l.dir > 0 ? signOut : signIn, side: THREE.DoubleSide })); sg.position.set(cx, Y + 1.45, cz); sg.rotation.y = -l.dir * Math.PI / 2; G.add(sg);
+    nav.blockCircle(cx, cz, 0.12);
+    tapList.push(u, cap, arm, pole, cam, sg);
+    return { l, pivot, open: 0, target: 0, holdUntil: 0 };
+  });
+  // 차: {x, z, h} (h = 차 방향, 앞 = (cos h, -sin h)) · t = 지금 시각
+  const update = (dt, t, car) => {
+    arms.forEach(a => {
+      let want = t < a.holdUntil ? 1 : 0;
+      if (car) {
+        const fx = Math.cos(car.h), inLane = car.z > a.l.z0 - 0.5 && car.z < a.l.z1 + 0.5;
+        const ahead = (X - car.x) * a.l.dir;   // 차 앞쪽(가는 방향)에 막대가 있으면 +
+        if (inLane && fx * a.l.dir > 0.35 && ahead > -4 && ahead < 8) want = 1;
+        if (inLane && Math.abs(car.x - X) < 3.2 && a.open > 0.5) want = 1;   // 지나가는 중에는 안 내림
+      }
+      if (want !== a.target) a.target = want;
+      a.open += Math.max(-dt / 1.1, Math.min(dt / 1.1, a.target - a.open));
+      a.pivot.rotation.x = a.open * 1.45;
+    });
+  };
+  // 이 점에 차가 있으면 안 되는가: 섬 · 기둥 · 내려간 막대
+  const blocks = (x, z) => {
+    for (const [x0, z0, x1, z1] of GATE.islands) if (x > x0 - 0.1 && x < x1 + 0.1 && z > z0 - 0.1 && z < z1 + 0.1) return 'island';
+    for (const a of arms) if (a.open < 0.6 && Math.abs(x - X) < 0.3 && z > a.l.z0 - 0.1 && z < a.l.z1 + 0.2) return a.l.dir > 0 ? 'barOut' : 'barIn';
+    return null;
+  };
+  const lift = (t) => arms.forEach(a => { a.holdUntil = t + 3.5; });
+  return { group: G, update, blocks, lift, arms, tapObjs: tapList, stand: [X - 3.5, 104.8], look: [X, 99] };
+}
+
+// 차가 다닐 수 있는 곳: 찻길(폭 5m 이상, 땅속 길 제외) · 정문 앞 넓은 곳 · rects(아빠 차 칸에서 길로 나가는 곳)
+// tol = 길 가장자리에서 조금 밖까지 봐줌 (꺾을 때 모서리)
+export function makeRoadCheck(rects = [], tol = 0.35) {
+  const segs = [];
+  COMPLEX.roads.filter(r => !r.tunnel && r.w >= 5).forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w }); });
+  return (x, z) => {
+    if (rects.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) return true;
+    if (inPoly(x, z, GATE.pad)) return true;
+    for (const s of segs) if (segDist(x, z, s.a, s.b) < s.w / 2 + tol) return true;
+    return false;
+  };
 }
