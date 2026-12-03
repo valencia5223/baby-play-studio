@@ -145,8 +145,21 @@ function makePilot() {
   const paint = L('#fbfcfe'), gloss = L('#101316', { side: THREE.DoubleSide }), black = SM('black', () => L('#1d2228', { side: THREE.DoubleSide }));
   const glass = L('#1b2229', { side: THREE.DoubleSide }), chrome = L('#d5d9de'), dgray = L('#4a4f56'), skid = L('#8d939a');
   const head = L('#e7f5ff', { emissive: '#000000' }), tail = L('#8f1018', { emissive: '#000000' }), tailLed = L('#ff3b3b', { emissive: '#000000' });
-  const ext = (pts, depth, bev, mat) => {
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: depth - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: 0.04, bevelSegments: 3, curveSegments: 4 });
+  // 옆모습 모서리를 둥글게 (꼭짓점마다 반지름 rs[i])
+  const rounded = (pts, rs) => {
+    const sh = new THREE.Shape(), n = pts.length;
+    pts.forEach((p, i) => {
+      const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+      const k = Math.min(rs[i] || 0, la * 0.45, lb * 0.45);
+      const p1 = [p[0] + (a[0] - p[0]) / la * k, p[1] + (a[1] - p[1]) / la * k], p2 = [p[0] + (b[0] - p[0]) / lb * k, p[1] + (b[1] - p[1]) / lb * k];
+      if (i === 0) sh.moveTo(p1[0], p1[1]); else sh.lineTo(p1[0], p1[1]);
+      sh.quadraticCurveTo(p[0], p[1], p2[0], p2[1]);
+    });
+    sh.closePath(); return sh;
+  };
+  // 밀어 만든 몸통: 옆 모서리도 둥글게 (bevelOffset 으로 크기는 그대로)
+  const ext = (pts, depth, bev, mat, rs, bs) => {
+    const g = new THREE.ExtrudeGeometry(rs ? rounded(pts, rs) : new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: depth - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bs || 0.04, bevelOffset: bs ? -bs : 0, bevelSegments: bs ? 6 : 3, curveSegments: 6 });
     g.translate(0, 0, -(depth - bev * 2) / 2); const m = mk(root, g, mat, 0, 0, 0); m.receiveShadow = true; return m;
   };
   const box = (w, h, d, mat, x, y, z, o) => mk(root, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { cast: false, ...o });
@@ -154,8 +167,8 @@ function makePilot() {
   const sideShape = (pts, mat, z) => mk(root, new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))), mat, 0, 0, z, { cast: false });
   const face = (pts, mat, x, back) => { const m = mk(root, new THREE.ShapeGeometry(new THREE.Shape(pts.map(([zz, y]) => new THREE.Vector2(zz, y)))), mat, x, 0, 0, { cast: false }); m.rotation.y = back ? -Math.PI / 2 : Math.PI / 2; return m; };
   // 몸통: 높은 보닛(앞 끝 1.14m) · 허리선 1.22m, 위 유리 부분은 안쪽으로 좁게
-  ext([[-2.5, 0.33], [2.45, 0.33], [2.535, 0.46], [2.545, 1.1], [2.45, 1.15], [1.22, 1.21], [-2.4, 1.23], [-2.525, 1.15], [-2.535, 0.55]], W, 0.07, paint);
-  ext([[1.28, 1.16], [0.28, 1.77], [0.05, 1.8], [-2.12, 1.77], [-2.43, 1.74], [-2.47, 1.62], [-2.5, 1.16]], GW, 0.09, paint);
+  ext([[-2.5, 0.33], [2.45, 0.33], [2.535, 0.46], [2.545, 1.1], [2.45, 1.15], [1.22, 1.21], [-2.4, 1.23], [-2.525, 1.15], [-2.535, 0.55]], W, 0.18, paint, [0.04, 0.1, 0.12, 0.14, 0.16, 0.3, 0.14, 0.12, 0.1], 0.12);
+  ext([[1.28, 1.16], [0.28, 1.77], [0.05, 1.8], [-2.12, 1.77], [-2.43, 1.74], [-2.47, 1.62], [-2.5, 1.16]], GW, 0.1, paint, [0.02, 0.2, 0.3, 0.2, 0.16, 0.1, 0.02], 0.06);
   // ── 옆 ──
   both(k => {
     const zs = k * (HW + 0.004), zg = k * (GW / 2 + 0.005);
@@ -236,7 +249,7 @@ function makePilot() {
   // 사이드미러 (흰 몸체 + 검은 받침)
   both(k => {
     box(0.18, 0.05, 0.12, black, 1.02, 1.24, k * (HW + 0.02));
-    box(0.17, 0.14, 0.18, paint, 0.98, 1.33, k * (HW + 0.1), { cast: true });
+    mk(root, new THREE.SphereGeometry(0.1, 16, 12), paint, 0.98, 1.33, k * (HW + 0.1), { s: [0.85, 0.72, 1.0] });   // 둥근 거울 몸체
   });
   // 바퀴: 20인치, 5쌍(10개) 스포크 — 윗면은 은색 깎은 면, 옆은 짙은 회색, 가운데 짙은 회색 캡 + H
   const tire = SM('tire', () => L('#202326')), well = SM('well', () => new THREE.MeshBasicMaterial({ color: '#15181b', side: THREE.DoubleSide }));
@@ -1097,4 +1110,290 @@ export function buildDestParking(parent, groundY) {
     car.root.position.set(x, groundY, z); car.root.rotation.y = h; G.add(car.root);
   }
   return G;
+}
+
+// ─────────────── 아빠 차 실내: 혼다 파일럿 4세대(2023 엘리트, 검정 가죽) — 카시트에 앉은 유나 눈으로 본다 ───────────────
+//  차 기준 좌표(makePilot 과 같음): x 앞(+) · y 위 · z 오른쪽(+). 운전석 = 왼쪽(-z)
+//  생김새: 대시보드를 가로지르는 벌집 무늬 메시 띠(송풍구를 숨김) · 대시 위에 따로 선 9인치 화면 · 10.2인치 디지털 계기판(차양) ·
+//  3스포크 핸들(H 엠블럼) · 버튼식 변속(P R N D) · 무선 충전 받침 · 높은 가운데 콘솔 · 2열 캡틴 시트 · 파노라마 선루프 · 검정 가죽 + 회색 스티치
+//  makePilotCabin() → { root, setPeople({fl, fr, rl, rr, tl, tr}), setPet(kind), eye(seat), update(dt, t, o) }
+function hexTex() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 32; const c = cv.getContext('2d');
+  c.fillStyle = '#16191c'; c.fillRect(0, 0, 512, 32);
+  c.strokeStyle = '#5c636b'; c.lineWidth = 1.6;
+  const r = 4.2, w = r * Math.sqrt(3);
+  for (let row = 0, y = 2; y < 36; y += r * 1.5, row++) for (let x = (row % 2) * w / 2; x < 520; x += w) {
+    c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function btnTex(text, on) {
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const c = cv.getContext('2d');
+  c.fillStyle = '#1b1e22'; c.fillRect(0, 0, 64, 64); c.fillStyle = on ? '#ff6b6b' : '#e9ecef'; c.font = 'bold 40px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 32, 35);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const UPV = new THREE.Vector3(0, 1, 0);
+function limb(m, a, b) {   // 원기둥(길이 1, 세로)을 a → b 로
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length() || 0.001;
+  m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(UPV, d.multiplyScalar(1 / len));
+}
+// 앉은 사람 (원점 = 엉덩이, 앞 = +x). 뒤에서 보면 머리카락 · 어깨, 옆에서 보면 얼굴 옆모습
+function cabinPerson(who) {
+  const gm = who === 'grandma', gp = who === 'grandpa', mom = who === 'mom' || gm, dad = who === 'dad' || gp;
+  const hairC = gm || gp ? '#c8c8c8' : dad ? '#2b2622' : '#4a3426';
+  const shirt = gm ? '#b197fc' : gp ? '#a9744f' : dad ? '#4dabf7' : '#ff8fab';
+  const G = new THREE.Group(), skin = L('#ffe0c7'), hair = L(hairC), cloth = L(shirt), pants = L(dad ? '#495057' : '#5c7cfa');
+  const o = { cast: false };
+  // 몸통 (살짝 뒤로 기댐) · 허벅지
+  const torso = new THREE.Group(); torso.position.set(-0.06, 0.05, 0); torso.rotation.z = 0.16; G.add(torso);
+  mk(torso, new THREE.CapsuleGeometry(0.15, 0.26, 4, 12), cloth, 0, 0.3, 0, { ...o, s: [0.75, 1, 1.25] });
+  mk(torso, new THREE.CylinderGeometry(0.045, 0.05, 0.08, 10), skin, 0, 0.58, 0, o);   // 목
+  const head = new THREE.Group(); head.position.set(0.01, 0.7, 0); torso.add(head);
+  mk(head, new THREE.SphereGeometry(0.1, 18, 14), skin, 0, 0, 0, o);
+  const cap = mk(head, new THREE.SphereGeometry(0.108, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), hair, -0.006, 0.006, 0, o); cap.rotation.z = 0.85;   // 머리카락: 위 · 뒤
+  if (mom) mk(head, new THREE.CapsuleGeometry(0.075, 0.12, 4, 10), hair, -0.06, -0.08, 0, { ...o, s: [0.8, 1, 1.5] });   // 긴 머리
+  if (gm) mk(head, new THREE.SphereGeometry(0.05, 10, 8), hair, -0.09, 0.07, 0, o);   // 쪽진 머리
+  [-1, 1].forEach(k => {
+    mk(head, new THREE.SphereGeometry(0.012, 8, 6), L('#2b1d16'), 0.092, 0.012, k * 0.035, o);   // 눈
+    mk(head, new THREE.SphereGeometry(0.018, 8, 6), L('#ffb3c1'), 0.08, -0.025, k * 0.06, { ...o, s: [0.5, 0.7, 1] });   // 볼
+    mk(head, new THREE.SphereGeometry(0.024, 8, 6), skin, -0.005, 0, k * 0.1, { ...o, s: [0.6, 1, 0.5] });   // 귀
+    if (gp) mk(head, new THREE.TorusGeometry(0.022, 0.004, 6, 14), L('#343a40'), 0.1, 0.012, k * 0.036, { ...o, r: [0, Math.PI / 2, 0] });   // 안경
+  });
+  mk(head, new THREE.SphereGeometry(0.016, 8, 6), L('#e8a798'), 0.1, -0.01, 0, o);   // 코
+  [-1, 1].forEach(k => mk(G, new THREE.CapsuleGeometry(0.07, 0.3, 4, 8), pants, 0.2, 0.04, k * 0.1, { ...o, r: [0, 0, Math.PI / 2 - 0.08] }));   // 허벅지
+  // 팔: 어깨 → 팔꿈치 → 손 (update 에서 손 자리를 정함)
+  const arms = [-1, 1].map(k => {
+    const up = mk(G, new THREE.CylinderGeometry(0.045, 0.042, 1, 8), cloth, 0, 0, 0, o), lo = mk(G, new THREE.CylinderGeometry(0.038, 0.034, 1, 8), cloth, 0, 0, 0, o);
+    const hand = mk(G, new THREE.SphereGeometry(0.038, 8, 6), skin, 0, 0, 0, o);
+    return { k, up, lo, hand };
+  });
+  return { root: G, torso, head, arms, who };
+}
+export function makePilotCabin() {
+  const root = new THREE.Group();
+  const o = { cast: false };
+  const box = (w, h, d, mat, x, y, z, r) => mk(root, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { ...o, r });
+  const both = (fn) => [-1, 1].forEach(fn);
+  const DS = THREE.DoubleSide;
+  const trim = L('#383c42', { side: DS }), dash = L('#26292d', { side: DS }), soft = L('#474c54'), leather = L('#303439'), insert = L('#3e434a'), stitch = L('#8a9098');
+  const carpet = L('#1a1c1f'), head = L('#5b5f66', { side: DS }), piano = L('#0d0f11'), silver = L('#9ea4ab'), chromeM = L('#c9ced4');
+  // 바닥 · 천장(파노라마 선루프 구멍) · 뒤 벽
+  box(4.9, 0.04, 1.78, carpet, -0.6, 0.38, 0);
+  [[-2.0, -1.4], [0.15, 0.35]].forEach(([a, b]) => box(b - a, 0.03, 1.78, head, (a + b) / 2, 1.745, 0));
+  box(1.55, 0.03, 0.29, head, -0.62, 1.745, -0.745); box(1.55, 0.03, 0.29, head, -0.62, 1.745, 0.745);
+  box(0.1, 0.035, 1.25, head, -0.62, 1.74, 0);   // 선루프 가운데 살
+  mk(root, new THREE.PlaneGeometry(1.55, 1.2), new THREE.MeshBasicMaterial({ color: '#9ec5fe', transparent: true, opacity: 0.18, depthWrite: false, side: DS }), -0.62, 1.77, 0, { ...o, r: [Math.PI / 2, 0, 0] });
+  box(0.04, 0.38, 1.6, trim, -2.42, 1.0, 0);    // 트렁크 쪽 (3열 등받이 뒤)
+  // 옆 벽: 창 구멍(앞문 · 뒷문 · 3열 쪽창)이 뚫린 판
+  const winHoles = [[[1.1, 1.25], [0.37, 1.7], [-0.14, 1.7], [-0.14, 1.25]], [[-0.26, 1.25], [-0.26, 1.7], [-1.3, 1.7], [-1.3, 1.25]], [[-1.52, 1.27], [-1.52, 1.66], [-1.98, 1.64], [-2.08, 1.5], [-2.1, 1.27]]];
+  both(k => {
+    const sh = new THREE.Shape([[1.3, 0.38], [1.3, 1.16], [0.3, 1.76], [-2.45, 1.76], [-2.45, 0.38]].map(([x, y]) => new THREE.Vector2(x, y)));
+    winHoles.forEach(h => sh.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y)).reverse())));
+    mk(root, new THREE.ShapeGeometry(sh), trim, 0, 0, k * 0.88, o);
+    // 문 안쪽: 허리 가죽 띠 · 팔걸이 · 손잡이 · 스피커 · 창문 스위치 · 문 주머니
+    [[1.1, -0.2], [-0.2, -1.32]].forEach(([x1, x0]) => {
+      const cx = (x0 + x1) / 2, Ld = x1 - x0;
+      box(Ld - 0.06, 0.06, 0.03, soft, cx, 1.19, k * 0.86);
+      box(Ld - 0.06, 0.006, 0.032, stitch, cx, 1.165, k * 0.86);
+      box(Ld * 0.55, 0.05, 0.1, soft, cx - Ld * 0.05, 0.93, k * 0.82);   // 팔걸이
+      box(0.1, 0.03, 0.03, chromeM, cx + Ld * 0.28, 1.07, k * 0.855);     // 안쪽 손잡이
+      box(0.06, 0.02, 0.06, piano, cx - Ld * 0.1, 0.965, k * 0.8);         // 창문 스위치
+      mk(root, new THREE.CircleGeometry(0.075, 16), L('#3f444a'), cx + Ld * 0.15, 0.6, k * 0.855, { ...o, r: [0, k < 0 ? 0 : Math.PI, 0] });   // 스피커
+      box(Ld * 0.6, 0.12, 0.06, dash, cx, 0.5, k * 0.84);                  // 문 주머니
+    });
+    // 기둥: A(앞유리 옆, 비스듬히) · B · C · D
+    { const a = [1.24, 1.15], b = [0.3, 1.75], len = Math.hypot(b[0] - a[0], b[1] - a[1]); const m = box(len, 0.09, 0.1, trim, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, k * 0.82); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); }
+    box(0.14, 0.52, 0.08, trim, -0.2, 1.48, k * 0.84);
+    box(0.24, 0.5, 0.08, trim, -1.41, 1.48, k * 0.84);
+    box(0.36, 0.5, 0.08, trim, -2.27, 1.48, k * 0.84);
+    // 해가리개 · 손잡이
+    box(0.2, 0.02, 0.4, head, 0.38, 1.71, k * 0.42, [0, 0, 0.25]);
+  });
+  // 앞유리 (아주 옅게)
+  { const a = [1.24, 1.15], b = [0.3, 1.75], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const m = mk(root, new THREE.PlaneGeometry(len, 1.62), new THREE.MeshBasicMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.07, depthWrite: false, side: DS }), (a[0] + b[0]) / 2 + 0.01, (a[1] + b[1]) / 2, 0, o);
+    m.rotation.order = 'ZXY'; m.rotation.set(Math.PI / 2, 0, Math.atan2(b[1] - a[1], b[0] - a[0])); }
+  // ── 대시보드 ──
+  { const sh = new THREE.Shape([[0.62, 0.62], [1.3, 0.62], [1.3, 1.13], [1.12, 1.17], [0.82, 1.15], [0.66, 1.09], [0.6, 0.98], [0.62, 0.86]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 1.74, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); g.translate(0, 0, -0.87);
+    mk(root, g, dash, 0, 0, 0, o); }
+  box(0.08, 0.05, 1.72, soft, 0.63, 0.92, 0);           // 가죽 띠 (벌집 메시 아래)
+  box(0.002, 0.004, 1.7, stitch, 0.594, 0.905, 0);
+  { const ht = hexTex(); ht.wrapS = THREE.RepeatWrapping; ht.repeat.set(2, 1);
+    const m = mk(root, new THREE.PlaneGeometry(1.7, 0.07), new THREE.MeshBasicMaterial({ map: ht }), 0.592, 1.0, 0, o); m.rotation.y = -Math.PI / 2;   // 벌집 메시 띠 (대시 전체)
+    box(0.012, 0.006, 1.7, silver, 0.594, 1.038, 0); box(0.012, 0.006, 1.7, silver, 0.594, 0.963, 0); }
+  // 송풍구 손잡이 (메시 뒤 날개를 움직이는 작은 탭) 4개
+  [-0.72, -0.12, 0.12, 0.72].forEach(z => box(0.02, 0.02, 0.05, silver, 0.585, 1.0, z));
+  // 계기판 10.2인치 (운전석 앞, 차양 아래)
+  const clCv = document.createElement('canvas'); clCv.width = 320; clCv.height = 128; const clTex = new THREE.CanvasTexture(clCv); clTex.colorSpace = THREE.SRGBColorSpace;
+  { const m = mk(root, new THREE.PlaneGeometry(0.27, 0.105), new THREE.MeshBasicMaterial({ map: clTex }), 0.71, 1.1, -0.42, o); m.rotation.set(0, -Math.PI / 2, 0); m.rotateX(-0.25);
+    box(0.16, 0.025, 0.32, dash, 0.69, 1.17, -0.42, [0, 0, -0.15]); }
+  // 가운데 9인치 화면 (대시 위에 따로 섬) + 왼쪽 볼륨 손잡이
+  const scCv = document.createElement('canvas'); scCv.width = 384; scCv.height = 224; const scTex = new THREE.CanvasTexture(scCv); scTex.colorSpace = THREE.SRGBColorSpace;
+  { box(0.03, 0.15, 0.26, piano, 0.76, 1.235, 0, [0, 0, -0.12]);
+    const m = mk(root, new THREE.PlaneGeometry(0.23, 0.13), new THREE.MeshBasicMaterial({ map: scTex }), 0.744, 1.237, 0, o); m.rotation.set(0, -Math.PI / 2, 0); m.rotateX(-0.12);
+    mk(root, new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), silver, 0.74, 1.21, -0.145, { ...o, r: [0, 0, Math.PI / 2] }); }
+  // 공조 패널: 온도 손잡이 2개 + 버튼 줄
+  box(0.03, 0.07, 0.42, piano, 0.6, 0.83, 0);
+  [-0.17, 0.17].forEach(z => mk(root, new THREE.CylinderGeometry(0.026, 0.026, 0.03, 16), silver, 0.585, 0.83, z, { ...o, r: [0, 0, Math.PI / 2] }));
+  for (let i = 0; i < 5; i++) box(0.01, 0.018, 0.04, L('#4a5058'), 0.585, 0.83, -0.1 + i * 0.05);
+  // 아래: 무선 충전 받침 · 버튼식 변속 · 가운데 콘솔 · 컵홀더 · 팔걸이
+  box(0.16, 0.012, 0.22, piano, 0.5, 0.72, 0, [0, 0, -0.35]);
+  box(0.62, 0.32, 0.28, dash, 0.15, 0.6, 0);
+  box(0.6, 0.02, 0.27, soft, 0.15, 0.77, 0);
+  [['P', 0.36], ['R', 0.3], ['N', 0.24], ['D', 0.18]].forEach(([s, x], i) => { const b = mk(root, new THREE.BoxGeometry(0.04, 0.016, 0.045), [silver, silver, new THREE.MeshBasicMaterial({ map: btnTex(s, i === 3) }), silver, silver, silver], x, 0.785, 0.07, o); b.rotation.y = -Math.PI / 2; });
+  [0.0, 0.08].forEach(x => mk(root, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14), piano, x - 0.02, 0.785, -0.06, o));
+  box(0.42, 0.1, 0.28, soft, -0.32, 0.78, 0); box(0.42, 0.005, 0.005, stitch, -0.32, 0.832, 0.13); box(0.42, 0.005, 0.005, stitch, -0.32, 0.832, -0.13);
+  box(0.5, 0.36, 0.26, dash, -0.32, 0.56, 0);
+  // 룸미러 · 천장 콘솔
+  box(0.04, 0.03, 0.03, dash, 0.62, 1.69, 0); box(0.03, 0.07, 0.26, dash, 0.6, 1.63, 0);
+  mk(root, new THREE.PlaneGeometry(0.24, 0.06), L('#c5d3e0'), 0.583, 1.63, 0, { ...o, r: [0, -Math.PI / 2, 0] });
+  box(0.24, 0.035, 0.3, dash, 0.32, 1.72, 0);
+  // ── 핸들: 3스포크 + 가운데 H (spin 이 돈다) ──
+  const swBase = new THREE.Group(); swBase.position.set(0.47, 0.99, -0.42); swBase.rotation.z = 0.42; root.add(swBase);
+  mk(swBase, new THREE.CylinderGeometry(0.035, 0.045, 0.22, 10), dash, 0.1, 0, 0, { ...o, r: [0, 0, Math.PI / 2] });   // 기둥
+  const spin = new THREE.Group(); swBase.add(spin);
+  mk(spin, new THREE.TorusGeometry(0.18, 0.024, 10, 36), leather, 0, 0, 0, { ...o, r: [0, Math.PI / 2, 0] });
+  mk(spin, new THREE.CylinderGeometry(0.06, 0.065, 0.05, 18), dash, 0.01, -0.01, 0, { ...o, r: [0, 0, Math.PI / 2] });
+  { const em = mk(spin, new THREE.PlaneGeometry(0.05, 0.04), new THREE.MeshBasicMaterial({ map: emblemTex(), transparent: true }), -0.017, -0.005, 0, o); em.rotation.y = -Math.PI / 2; }
+  both(k => { mk(spin, new THREE.BoxGeometry(0.03, 0.04, 0.12), dash, 0, -0.01, k * 0.11, o); mk(spin, new THREE.BoxGeometry(0.012, 0.03, 0.05), silver, -0.016, -0.008, k * 0.1, o); });
+  mk(spin, new THREE.BoxGeometry(0.03, 0.12, 0.05), dash, 0, -0.11, 0, o);
+  // ── 좌석 ──
+  const seatMeshes = {};
+  const seat = (id, x, z, front, bench) => {
+    const S = new THREE.Group(); S.position.set(x, 0, z); root.add(S);
+    const sm = (geo, mat, px, py, pz, r) => mk(S, geo, mat, px, py, pz, { ...o, r });
+    const cy = front ? 0.66 : bench ? 0.7 : 0.68;
+    sm(new THREE.BoxGeometry(0.5, 0.12, 0.52), leather, 0.04, cy, 0);                  // 방석
+    sm(new THREE.BoxGeometry(0.42, 0.02, 0.3), insert, 0.06, cy + 0.065, 0);
+    const back = new THREE.Group(); back.position.set(-0.2, cy + 0.04, 0); back.rotation.z = 0.2; S.add(back);
+    mk(back, new THREE.BoxGeometry(0.12, 0.62, 0.52), leather, 0, 0.31, 0, o);
+    mk(back, new THREE.BoxGeometry(0.02, 0.48, 0.3), insert, 0.06, 0.3, 0, o);
+    mk(back, new THREE.BoxGeometry(0.004, 0.5, 0.004), stitch, 0.071, 0.3, 0.15, o); mk(back, new THREE.BoxGeometry(0.004, 0.5, 0.004), stitch, 0.071, 0.3, -0.15, o);
+    [-1, 1].forEach(k => mk(back, new THREE.BoxGeometry(0.14, 0.5, 0.06), leather, 0.03, 0.3, k * 0.25, o));   // 옆 날개
+    if (front) mk(back, new THREE.BoxGeometry(0.02, 0.26, 0.36), dash, -0.07, 0.3, 0, o);   // 등받이 뒤 주머니
+    [-1, 1].forEach(k => mk(back, new THREE.CylinderGeometry(0.007, 0.007, 0.06), silver, -0.01, 0.64, k * 0.07, o));
+    mk(back, new THREE.BoxGeometry(0.09, 0.13, 0.24), leather, 0.0, 0.7, 0, o);      // 머리 받침 (머리 뒤, 머리 위쪽은 보임)
+    if (!front && !bench) [-1, 1].forEach(k => mk(S, new THREE.BoxGeometry(0.3, 0.04, 0.06), leather, -0.04, cy + 0.26, k * 0.27, o));   // 캡틴 시트 팔걸이
+    seatMeshes[id] = { S, cy };
+    return S;
+  };
+  seat('fl', 0.02, -0.42, true); seat('fr', 0.02, 0.42, true);
+  seat('rl', -0.88, -0.42, false); seat('rr', -0.88, 0.42, false);
+  seat('tl', -1.85, -0.42, false, true); seat('tr', -1.85, 0.42, false, true);
+  // ── 유나 카시트: 360° 회전형(스핀) ISOFIX — 둥근 회전 받침 · 깊은 머리 날개 · 옆 충격 흡수 패드 · 5점식 벨트 (차콜 그레이) ──
+  const kidSeat = new THREE.Group(); root.add(kidSeat);
+  { const shell = L('#3b3f45'), fab = L('#5f666f'), fab2 = L('#868e96'), baseM = L('#202327'), ks = (geo, mat, x, y, z, r) => mk(kidSeat, geo, mat, x, y, z, { ...o, r });
+    ks(new THREE.CylinderGeometry(0.2, 0.22, 0.07, 28), baseM, 0.0, 0.77, 0);            // 회전 받침
+    ks(new THREE.TorusGeometry(0.2, 0.008, 6, 32), L('#adb5bd'), 0.0, 0.805, 0, [Math.PI / 2, 0, 0]);
+    ks(new THREE.BoxGeometry(0.36, 0.08, 0.36), shell, 0.02, 0.85, 0);                     // 엉덩이 자리
+    ks(new THREE.BoxGeometry(0.3, 0.03, 0.28), fab, 0.03, 0.9, 0);
+    ks(new THREE.BoxGeometry(0.07, 0.62, 0.42), shell, -0.17, 1.13, 0, [0, 0, 0.1]);       // 등받이 껍데기
+    ks(new THREE.BoxGeometry(0.03, 0.5, 0.3), fab, -0.13, 1.12, 0, [0, 0, 0.1]);
+    [-1, 1].forEach(k => {
+      ks(new THREE.BoxGeometry(0.3, 0.36, 0.05), shell, -0.04, 1.06, k * 0.21);            // 몸 옆 날개
+      ks(new THREE.BoxGeometry(0.26, 0.3, 0.012), fab, -0.03, 1.07, k * 0.183);
+      const hw = ks(new THREE.BoxGeometry(0.26, 0.26, 0.05), shell, 0.0, 1.43, k * 0.21, [0, -k * 0.3, 0]);   // 머리 날개 (앞이 바깥으로 벌어짐)
+      ks(new THREE.BoxGeometry(0.22, 0.22, 0.012), fab2, 0.0, 1.43, k * 0.186, [0, -k * 0.3, 0]);
+      hw.userData.k = k;
+    });
+    ks(new THREE.BoxGeometry(0.08, 0.28, 0.38), shell, -0.12, 1.44, 0);                    // 머리 받침 뒤
+    ks(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 18), L('#2b2f34'), 0.02, 1.2, -0.25, [Math.PI / 2, 0, 0]);   // 옆 충격 흡수 패드 (문 쪽)
+    // 유나 몸 · 다리 (노래하면 콩콩) · 5점식 벨트 + 가슴 클립
+    ks(new THREE.CapsuleGeometry(0.1, 0.12, 4, 10), L('#ffd43b'), -0.03, 1.03, 0, null).scale.set(0.8, 1, 1.1);
+    const legs = new THREE.Group(); legs.position.set(0.06, 0.94, 0); kidSeat.add(legs);
+    [-1, 1].forEach(k => { const lg = new THREE.Group(); lg.position.z = k * 0.06; legs.add(lg);
+      mk(lg, new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), L('#ffa8c5'), 0.13, 0, 0, { ...o, r: [0, 0, Math.PI / 2 - 0.25] });
+      mk(lg, new THREE.SphereGeometry(0.05, 10, 8), L('#ffffff'), 0.27, -0.04, 0, { ...o, s: [1.4, 0.8, 1] });
+      lg.userData.k = k; });
+    kidSeat.userData.legs = legs;
+    const strapM = L('#2b2f34'), strap = (a, b2) => { const m = mk(kidSeat, new THREE.BoxGeometry(0.035, 1, 0.012), strapM, 0, 0, 0, o); limb(m, new THREE.Vector3(...a), new THREE.Vector3(...b2)); };
+    [-1, 1].forEach(k => { strap([-0.08, 1.24, k * 0.07], [0.06, 1.0, k * 0.045]); strap([0.06, 1.0, k * 0.045], [0.1, 0.93, 0]); strap([0.0, 0.92, k * 0.12], [0.1, 0.93, 0]); });
+    ks(new THREE.BoxGeometry(0.03, 0.035, 0.09), L('#e03131'), 0.05, 1.07, 0);            // 가슴 클립
+    ks(new THREE.BoxGeometry(0.04, 0.05, 0.06), L('#ced4da'), 0.11, 0.94, 0);             // 버클
+  }
+  // ── 사람 · 산책 친구 ──
+  const people = {};
+  const setPeople = (map) => {
+    Object.keys(seatMeshes).forEach(id => {
+      const who = map[id] || null, cur = people[id];
+      if (cur && cur.who === who) return;
+      if (cur) { root.remove(cur.root); people[id] = null; }
+      if (!who || who === 'yuna') return;
+      const P = cabinPerson(who), sm = seatMeshes[id]; P.root.position.set(sm.S.position.x + 0.02, sm.cy + 0.06, sm.S.position.z); root.add(P.root); P.seat = id; people[id] = P;
+    });
+    const ys = map.tl === 'yuna' ? 'tl' : 'rl', sm = seatMeshes[ys];
+    kidSeat.position.set(sm.S.position.x, 0, eye(ys).p[2]); kidSeat.userData.seat = ys;   // 카시트 가운데 = 유나 눈
+  };
+  let pet = null;
+  const setPet = (kind) => {
+    if (pet && pet.kind === kind) return; if (pet) { root.remove(pet.root); pet = null; } if (!kind) return;
+    pet = makePet(kind); pet.root.traverse(m => { m.castShadow = false; }); pet.root.scale.setScalar(1.2); pet.root.position.set(-0.85, 0.4, 0.02); pet.root.rotation.y = Math.PI / 2; root.add(pet.root);
+  };
+  // 유나 눈 자리 (차 기준): 카시트 위 · 앞을 조금 오른쪽(가운데)으로 바라봄
+  const eye = (seatId) => seatId === 'tl' ? { p: [-1.83, 1.36, -0.26], look: [1.9, 0.95, 0.3] } : { p: [-0.9, 1.4, -0.27], look: [1.9, 0.95, 0.3] };
+  // ── 화면 그리기 ──
+  let lastDraw = -1, lastKey = '';
+  const draw = (t, op) => {
+    const kmh = Math.round(Math.abs(op.v || 0) * 3.6);
+    { const c = clCv.getContext('2d'), Wc = 320, Hc = 128;
+      c.fillStyle = '#05070a'; c.fillRect(0, 0, Wc, Hc);
+      const ring = (cx, val, col) => { c.lineWidth = 8; c.strokeStyle = '#1f2937'; c.beginPath(); c.arc(cx, 70, 46, Math.PI * 0.75, Math.PI * 2.25); c.stroke(); c.strokeStyle = col; c.beginPath(); c.arc(cx, 70, 46, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * Math.min(1, val)); c.stroke(); };
+      ring(62, kmh / 120, '#4dabf7'); ring(258, 0.18 + Math.min(0.6, kmh / 140), '#e9ecef');
+      c.fillStyle = '#ffffff'; c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(kmh), 62, 68);
+      c.font = '13px Arial'; c.fillStyle = '#adb5bd'; c.fillText('km/h', 62, 96); c.fillText('POWER', 258, 96);
+      c.fillStyle = '#e9ecef'; c.font = 'bold 22px Arial'; c.fillText('D', 160, 30);
+      c.fillStyle = '#69db7c'; c.font = '15px Arial'; c.fillText('ECON', 160, 108);
+      c.fillStyle = '#f8f9fa'; c.beginPath(); c.moveTo(160, 52); c.lineTo(176, 88); c.lineTo(160, 80); c.lineTo(144, 88); c.closePath(); c.fill();
+      clTex.needsUpdate = true; }
+    { const c = scCv.getContext('2d'), Wc = 384, Hc = 224;
+      if (op.title) {
+        const gr = c.createLinearGradient(0, 0, Wc, Hc); gr.addColorStop(0, '#3b1f5c'); gr.addColorStop(1, '#0b3b5c'); c.fillStyle = gr; c.fillRect(0, 0, Wc, Hc);
+        c.fillStyle = '#ffd43b'; c.font = '54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎵', 70, 92);
+        c.fillStyle = '#ffffff'; c.font = "bold 30px 'Jua', sans-serif"; c.textAlign = 'left';
+        let tt = op.title; while (c.measureText(tt).width > 250 && tt.length > 2) tt = tt.slice(0, -2) + '…';
+        c.fillText(tt, 118, 80); c.font = "20px 'Jua', sans-serif"; c.fillStyle = '#ced4da'; c.fillText('아빠 차 노래', 118, 114);
+        for (let i = 0; i < 16; i++) { const h = 10 + Math.abs(Math.sin(t * 5 + i * 0.9) * Math.cos(t * 3.1 + i * 1.7)) * 46; c.fillStyle = `hsl(${(i * 22 + t * 40) % 360},80%,65%)`; c.fillRect(30 + i * 21, 205 - h, 14, h); }
+      } else {   // 지도: 길 · 파란 경로 · 내 차 화살표
+        c.fillStyle = '#e9ecef'; c.fillRect(0, 0, Wc, Hc);
+        c.save(); c.translate(Wc / 2, Hc * 0.66); c.rotate(-(op.h || 0) + Math.PI / 2);
+        c.strokeStyle = '#ffffff'; c.lineWidth = 14; const off = ((op.x || 0) * 3) % 80, offz = ((op.z || 0) * 3) % 80;
+        for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(i * 80 - off, -300); c.lineTo(i * 80 - off, 300); c.stroke(); c.beginPath(); c.moveTo(-300, i * 80 - offz); c.lineTo(300, i * 80 - offz); c.stroke(); }
+        c.fillStyle = '#b2f2bb'; c.fillRect(30 - off, 20 - offz, 40, 40); c.fillRect(-130 - off, -60 - offz, 40, 40);
+        c.restore();
+        if (op.route) { c.strokeStyle = '#339af0'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(Wc / 2, Hc * 0.66); c.lineTo(Wc / 2, 26); c.stroke(); }
+        c.fillStyle = '#1c7ed6'; c.beginPath(); c.moveTo(Wc / 2, Hc * 0.66 - 16); c.lineTo(Wc / 2 + 12, Hc * 0.66 + 12); c.lineTo(Wc / 2, Hc * 0.66 + 5); c.lineTo(Wc / 2 - 12, Hc * 0.66 + 12); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.94)'; c.fillRect(0, 0, Wc, 34); c.fillStyle = '#212529'; c.font = "bold 20px 'Jua', sans-serif"; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillText(op.route ? `🧭 ${op.route}` : '🚗 아빠가 운전해요', 12, 18);
+      }
+      scTex.needsUpdate = true; }
+  };
+  // 매 프레임: 핸들 돌리기 · 아빠 손 · 노래하면 고개 까딱 · 유나 발 콩콩 · 화면
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vE = new THREE.Vector3(), hands = [new THREE.Object3D(), new THREE.Object3D()];
+  hands[0].position.set(-0.01, 0.06, -0.17); hands[1].position.set(-0.01, 0.06, 0.17); hands.forEach(h => spin.add(h));
+  const update = (dt, t, op) => {
+    spin.rotation.x += ((op.steer || 0) * -2.6 - spin.rotation.x) * Math.min(1, dt * 6);
+    const music = !!op.title;
+    root.updateMatrixWorld(true);
+    Object.values(people).forEach((P, n) => {
+      if (!P) return;
+      const bob = music ? Math.sin(t * 5.2 + n * 1.3) : 0;
+      P.head.rotation.z = bob * 0.12; P.head.rotation.x = (music ? Math.sin(t * 2.6 + n) * 0.1 : 0);
+      if (P.who === 'mom' && !music) P.head.rotation.y = Math.max(0, Math.sin(t * 0.35)) * -0.6 * (P.seat[1] === 'r' ? -1 : 1);   // 엄마는 가끔 유나 쪽을 봄
+      P.arms.forEach((A, i) => {
+        // 어깨 (사람 기준)
+        vA.set(-0.08, 0.5, A.k * 0.19); P.torso.localToWorld(vA); P.root.worldToLocal(vA);
+        if (P.seat === 'fl') { hands[i].getWorldPosition(vE); P.root.worldToLocal(vE); }
+        else vE.set(0.28 + (music && P.seat[0] !== 'f' ? Math.max(0, Math.sin(t * 5.2 + i * Math.PI)) * 0.06 : 0), 0.18 + (music ? Math.max(0, Math.sin(t * 5.2 + i * Math.PI)) * 0.12 : 0), A.k * 0.13);
+        vB.copy(vA).lerp(vE, 0.5); vB.y -= 0.1; vB.z += A.k * 0.05;
+        limb(A.up, vA, vB); limb(A.lo, vB, vE); A.hand.position.copy(vE);
+      });
+    });
+    const legs = kidSeat.userData.legs; legs.children.forEach(lg => { lg.rotation.z = music ? Math.max(0, Math.sin(t * 5.2 + lg.userData.k * 1.6)) * 0.35 : Math.sin(t * 0.8 + lg.userData.k) * 0.05; });
+    if (pet) pet.root.position.y = 0.4 + (music ? Math.abs(Math.sin(t * 5.2)) * 0.05 : 0);
+    const key = `${op.title}|${op.route}`;
+    if (t - lastDraw > (music ? 0.12 : 0.3) || key !== lastKey) { lastDraw = t; lastKey = key; draw(t, op); }
+  };
+  root.visible = false;
+  return { root, setPeople, setPet, eye, update };
 }

@@ -403,6 +403,7 @@ export const VOICE = {
   advGrandIn: () => '할아버지는 아빠 옆자리, 할머니는 그 뒷자리! 다 같이 출발해요!',
   advHomeGo: () => '우리 집으로 가요! 부릉부릉.',
   advGrandBig: () => '차가 크니까 할머니, 할아버지를 모시고 어디든 갈 수 있어요!',
+  advSongAsk: () => '그래, 좋아! 무슨 노래 들을까?',
   advRedLight: () => '빨간불이에요! 멈춰서 기다려요.',
   advGreenGo: () => '초록불이에요! 출발!',
   advSkip: () => '슝~ 빨리 가 볼까요?',
@@ -607,7 +608,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     ...['엄마', '아빠'].flatMap(p => [VOICE.advSwing(p), VOICE.advSeesaw(p)]), ...['clear', 'partly', 'cloudy', 'rain', 'snow', 'snowy', 'fog', 'night'].map(k => VOICE.advWeather(k)), ...['spring', 'summer', 'autumn', 'winter'].map(k => VOICE.advSeason(k)),
     VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(),
     VOICE.advSnowStart(), VOICE.advSnowDone(), VOICE.advSnowHug(), VOICE.advCold(), VOICE.advHot(), VOICE.advTreasure(), VOICE.advTreasureEmpty(),
-    VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advGrandBig(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
+    VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advGrandBig(), VOICE.advSongAsk(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
     VOICE.advRedLight(), VOICE.advGreenGo(), VOICE.advSkip(), VOICE.advSkipGrand(), VOICE.advSkipHome(), VOICE.advSkipThere());
   lines.push(VOICE.radishWelcome(), VOICE.radishGrab(), VOICE.radishGiantGrab(), VOICE.radishChorus(), VOICE.radishWiggle(), VOICE.radishAlmost(),
     VOICE.radishClean(), VOICE.radishCleanDone(), VOICE.radishGiantDone(), VOICE.radishAllDone(), VOICE.radishNewField());

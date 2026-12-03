@@ -4598,7 +4598,7 @@ export default function App() {
               <button onClick={() => { audioEngine.interruptVoice(); setActiveTab('cards'); audioEngine.playFreq(440, 'sine', 0.12); }} style={{
                 border: 'none', background: '#f6efe7', color: '#5c5248', borderRadius: '24px', minHeight: '52px',
                 padding: '0 20px', fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.1rem', cursor: 'pointer', touchAction: 'manipulation'
-              }}>⬅️ 처음으로</button>
+              }}>🏠 처음으로</button>
               {CARD_CATEGORIES.map(cat => {
                 const on = activeTab === cat.id;
                 return (
@@ -4834,7 +4834,7 @@ export default function App() {
           {/* ===== 🏥 병원 놀이: 아기·어린이·동물 친구 치료하기 (HospitalGame.jsx) ===== */}
           {activeTab === 'hospital' && <HospitalGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'bath' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🛁</div>}><BathGame audio={audioEngine} speak={speakNaturalKorean} animals={REAL_ANIMALS} /></React.Suspense>}
-          {activeTab === 'adventure' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏡</div>}><AdventureGame audio={audioEngine} speak={speakNaturalKorean} /></React.Suspense>}
+          {activeTab === 'adventure' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏡</div>}><AdventureGame audio={audioEngine} speak={speakNaturalKorean} songs={LOCAL_NURSERY_SONGS} playSong={playSelectedSong} stopSong={stopSongPlayer} nowSong={isSongPlaying ? LOCAL_NURSERY_SONGS[currentSongIdx]?.title : null} /></React.Suspense>}
           {/* ===== 🛒 동물 마을 가게 (ShopGame.jsx) ===== */}
           {activeTab === 'shop' && <ShopGame audio={audioEngine} speak={speakNaturalKorean} />}
           {/* ===== 🚗 우리 동네 군포 (TownGame.jsx) ===== */}
