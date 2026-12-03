@@ -218,9 +218,10 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   const bd = CX.boundary, [bx0, bz0, bx1, bz1] = bboxOf(bd);
 
   // ── 땅: 먼 곳까지 잔디, 단지 안은 밝은 잔디 ──
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: '#b5d98f' })); m.rotation.x = -Math.PI / 2; m.position.set((bx0 + bx1) / 2, Y - 0.05, (bz0 + bz1) / 2); m.receiveShadow = true; G.add(m); }
-  flatPoly(bd, flatMat('#a6d87c'), Y - 0.02, G);
-  flatPoly(TRIP.dest.boundary, flatMat('#a6d87c'), Y - 0.02, G);   // 할머니 댁 단지
+  const grassMats = [new THREE.MeshLambertMaterial({ color: '#b5d98f' }), flatMat('#a6d87c')];   // 계절 · 눈에 따라 색을 바꿈 (AdventureWalk.js)
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), grassMats[0]); m.rotation.x = -Math.PI / 2; m.position.set((bx0 + bx1) / 2, Y - 0.05, (bz0 + bz1) / 2); m.receiveShadow = true; G.add(m); }
+  flatPoly(bd, grassMats[1], Y - 0.02, G);
+  flatPoly(TRIP.dest.boundary, grassMats[1], Y - 0.02, G);   // 할머니 댁 단지
   const AREA = { playground: '#ffe8a3', pitch: '#8fd18a', school: '#ece6da', residential: '#d4e4bf', park: '#9fd884' };
   CX.areas.forEach((a, i) => flatPoly(a.pts, flatMat(AREA[a.kind] || '#d4e4bf'), Y - 0.015 + i * 0.0003, G));
 
@@ -393,5 +394,5 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   };
 
   const wide = { cx: (bx0 + bx1) / 2, cz: (bz0 + bz1) / 2, size: Math.max(bx1 - bx0, bz1 - bz0) };
-  return { group: G, nav, buildings, homeRec, trees, wide, fadeBuildings, hideTreesNear, showAllTrees, inside: (x, z) => inPoly(x, z, bd) };
+  return { group: G, nav, buildings, homeRec, trees, crownMeshes: [crowns], grassMats, wide, fadeBuildings, hideTreesNear, showAllTrees, inside: (x, z) => inPoly(x, z, bd) };
 }

@@ -7,6 +7,8 @@ import { ADV_FLOORS, ADV_DONGS, ADV_HOME_DONG } from './adventureData.js';
 import { BASKET_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
 import { TOWN_LIST, busSpoken, TRANSFERS, SPOT_BY_ID, lineName } from './townData.js';
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
+import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
+const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -376,7 +378,7 @@ export const VOICE = {
   advPetWith: (k) => (k === 'cat' ? '고양이랑 같이 산책해요!' : '강아지랑 같이 산책해요!'),
   advDadCar: () => '우와, 아빠 차다! 하얀색 아빠 차예요!',
   advDadCarBeep: () => '빵빵! 아빠 차가 인사해요!',
-  advPick: (k) => (k === 'chestnut' ? '유나가 밤을 주웠어요! 주머니에 쏙 넣었어요.' : '유나가 도토리를 주웠어요! 주머니에 쏙 넣었어요.'),
+  advPick: (k) => (k === 'cicada' ? '유나가 매미 허물을 찾았어요! 매미가 벗어 놓은 옷이에요. 주머니에 쏙 넣었어요.' : `유나가 ${FIND_INFO[k].name}${FIND_INFO[k].obj} 주웠어요! 주머니에 쏙 넣었어요.`),
   advGarage: () => '여기는 지하주차장 입구예요! 차들이 땅속 주차장으로 들어가요.',
   advEngine: () => '부릉부릉! 아빠 차 시동이 걸렸어요. 다 같이 타러 가요!',
   advJoin: (k) => (k === 'mom' ? '엄마도 왔어요! 다 같이 아빠 차 타요.' : '아빠도 왔어요! 다 같이 아빠 차 타요.'),
@@ -406,6 +408,52 @@ export const VOICE = {
   advSkipGrand: () => '할머니 댁에 거의 다 왔어요!',
   advSkipHome: () => '우리 집에 거의 다 왔어요!',
   advSkipThere: () => '거의 다 왔어요!',
+  // 🛝 단지 산책 (AdventureWalk.js)
+  advPlayground: () => '와, 놀이터다! 미끄럼틀, 그네, 시소, 모래놀이터가 있어요. 타고 싶은 것을 콕 눌러 보세요!',
+  advSlideUp: () => '미끄럼틀 계단을 영차영차 올라가요!',
+  advSlideDown: () => '슝! 미끄럼틀을 타고 내려왔어요. 신난다!',
+  advSwing: (p) => `그네를 타요! 그네를 콕콕 누르면 ${p}가 더 높이 밀어 줘요.`,
+  advSwingHigh: () => '우와, 높이 높이 올라가요! 줄을 꼭 잡아요.',
+  advSeesaw: (p) => `${p}랑 시소를 타요! 쿵덕쿵덕, 올라갔다 내려갔다!`,
+  advSand: () => '모래놀이를 해요! 모래를 콕콕 눌러서 모래성을 쌓아 봐요.',
+  advSandDone: () => '우와! 멋진 모래성을 만들었어요!',
+  advSandBoom: () => '와르르! 모래성이 무너졌어요. 다시 쌓아 볼까요?',
+  advFlower: (id) => {
+    const f = FLOWERS[id];
+    if (id === 'nandina') return '빨간 열매가 조롱조롱 달린 남천이에요! 추운 겨울에도 예쁘지요? 열매는 먹으면 안 돼요.';
+    return `음, 좋은 냄새! 이건 ${f.color} ${f.name}${hasBatchim(f.name) ? '이에요' : '예요'}. 꽃은 꺾지 않고 눈으로만 봐요.`;
+  },
+  advHello: (id) => ({
+    guard: '유나가 배꼽 인사를 했어요. 경비 아저씨, 안녕하세요! 아저씨도 그래, 유나 안녕! 하고 웃어 주셨어요.',
+    granny: '할머니, 안녕하세요! 할머니가 아이고, 인사도 잘하네! 하고 칭찬해 주셨어요.',
+    parcel: '택배 아저씨, 안녕하세요! 수고하세요! 아저씨가 고마워, 유나야! 하셨어요.'
+  })[id],
+  advSquirrelHungry: () => '다람쥐다! 다람쥐가 배고픈가 봐요. 도토리나 밤, 솔방울을 주워서 줘 볼까요?',
+  advFeed: (k) => `다람쥐에게 ${FIND_INFO[k].name}${FIND_INFO[k].obj} 줬어요. 냠냠, 맛있게 먹어요!`,
+  advPuddle: () => '첨벙첨벙! 물웅덩이에서 신나게 뛰었어요!',
+  advSnowStart: () => '눈사람을 만들어요! 콕콕 눌러서 눈을 굴려 봐요.',
+  advSnowDone: () => '우와, 눈사람 완성! 눈사람이 웃고 있어요.',
+  advSnowHug: () => '눈사람을 꼭 안아 줬어요. 아이 차가워!',
+  advWeather: (k) => ({
+    clear: '오늘은 해님이 반짝반짝, 맑은 날이에요!',
+    partly: '오늘은 하늘에 구름이 둥실둥실 떠 있어요!',
+    cloudy: '오늘은 하늘이 흐려요. 구름이 해님을 가렸어요.',
+    rain: '비가 주룩주룩 와요! 우산을 쓰고 걸어요. 물웅덩이도 생겼어요!',
+    snow: '하얀 눈이 펑펑 와요! 눈 위를 걸으면 발자국이 생겨요.',
+    snowy: '밤새 하얀 눈이 쌓였어요! 눈사람을 만들어 볼까요?',
+    fog: '안개가 자욱해요. 멀리가 잘 안 보여요.',
+    night: '깜깜한 밤이에요. 하늘에 달님이 떴어요!'
+  })[k] || '오늘은 해님이 반짝반짝, 맑은 날이에요!',
+  advCold: () => '날이 추워요! 털모자를 쓰고 따뜻하게 다녀요.',
+  advHot: () => '날이 더워요! 물을 많이 마셔요.',
+  advSeason: (s) => ({
+    spring: '봄이 왔어요! 벚나무 밑에 떨어진 벚꽃잎을 주워 봐요.',
+    summer: '여름이에요! 맴맴, 나무에 붙은 매미 허물을 찾아봐요.',
+    autumn: '가을이에요! 나무 밑에서 도토리랑 밤, 빨간 단풍잎을 주워 봐요.',
+    winter: '겨울이에요! 나무 밑에서 솔방울을 주워 봐요.'
+  })[s],
+  advTreasure: () => '유나가 밖에서 주워 온 보물들이에요! 바구니에 예쁘게 모아 두었어요.',
+  advTreasureEmpty: () => '보물 바구니가 비어 있어요. 밖에 나가서 보물을 주워 와요!',
 
   // 📸 동물 · 탈것 · 바다생물 소리 / 🍎 과일
   itemSound: (item) => `${item.name}! ${item.soundText}`,
@@ -554,6 +602,10 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   lines.push(VOICE.advComplex(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)), VOICE.advPetAsk(), VOICE.advPetWith('dog'), VOICE.advPetWith('cat'), VOICE.advDadCar(), VOICE.advDadCarBeep(), VOICE.advGarage(), VOICE.advPick('acorn'), VOICE.advPick('chestnut'),
     VOICE.advEngine(), VOICE.advJoin('mom'), VOICE.advJoin('dad'), VOICE.advSeat(), VOICE.advFamilyIn(), VOICE.advDrive(), VOICE.advRoadOnly(), VOICE.advGateWrong(), VOICE.advGateIn(),
     VOICE.advGateOpen(), VOICE.advGate(), VOICE.advCarOut(), VOICE.advShop(), VOICE.advDaycare(), VOICE.advOffice(), VOICE.advAutoDrive(), VOICE.advArrived(),
+    ...Object.keys(FIND_INFO).map(k => VOICE.advPick(k)), ...['acorn', 'chestnut', 'pinecone'].map(k => VOICE.advFeed(k)), ...Object.keys(FLOWERS).map(k => VOICE.advFlower(k)), ...Object.keys(NEIGHBORS).map(k => VOICE.advHello(k)),
+    ...['엄마', '아빠'].flatMap(p => [VOICE.advSwing(p), VOICE.advSeesaw(p)]), ...['clear', 'partly', 'cloudy', 'rain', 'snow', 'snowy', 'fog', 'night'].map(k => VOICE.advWeather(k)), ...['spring', 'summer', 'autumn', 'winter'].map(k => VOICE.advSeason(k)),
+    VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(),
+    VOICE.advSnowStart(), VOICE.advSnowDone(), VOICE.advSnowHug(), VOICE.advCold(), VOICE.advHot(), VOICE.advTreasure(), VOICE.advTreasureEmpty(),
     VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
     VOICE.advRedLight(), VOICE.advGreenGo(), VOICE.advSkip(), VOICE.advSkipGrand(), VOICE.advSkipHome(), VOICE.advSkipThere());
   lines.push(VOICE.radishWelcome(), VOICE.radishGrab(), VOICE.radishGiantGrab(), VOICE.radishChorus(), VOICE.radishWiggle(), VOICE.radishAlmost(),
