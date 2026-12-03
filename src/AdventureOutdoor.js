@@ -329,7 +329,7 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
     tripRoads.filter(r => r.w >= 7).forEach(r => {
       for (let i = 0; i + 1 < r.pts.length; i++) {
         const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
-        const ux = (bx - ax) / L, uz = (bz - az) / L, off = r.w / 2 + 1.6;
+        const ux = (bx - ax) / L, uz = (bz - az) / L, off = r.w / 2 + 2.8;   // 보도 바깥 (오른쪽 차로를 따라가는 카메라에 가리지 않게)
         for (let s2 = 6; s2 < L - 4; s2 += 13) [-1, 1].forEach(k => {
           const x = ax + ux * s2 - uz * off * k, z = az + uz * s2 + ux * off * k;
           if (allRoads.some(o => { for (let j = 0; j + 1 < o.pts.length; j++) if (segDist(x, z, o.pts[j], o.pts[j + 1]) < o.w / 2 + 1) return true; return false; })) return;

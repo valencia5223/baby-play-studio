@@ -1010,7 +1010,14 @@ export function makeRoadCheck(rects = [], tol = 0.35) {
 export function makeRoadGraph() {
   const nodes = [], adj = [];
   const nodeAt = (p) => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) < 1.2) return i; nodes.push([p[0], p[1]]); adj.push([]); return nodes.length - 1; };
-  const link = (i, j) => { if (i === j) return; const d = Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]); adj[i].push([j, d]); adj[j].push([i, d]); };
+  // 단지 안팎을 오가는 길은 정문(세븐일레븐 앞)만 쓴다: 경계를 넘는 다른 길은 잇지 않음
+  const BD = COMPLEX.boundary, atGate = (x, z) => x > 78 && x < 100 && z > 90 && z < 110;
+  const link = (i, j) => {
+    if (i === j) return;
+    const [ax, az] = nodes[i], [bx, bz] = nodes[j];
+    if (inPoly(ax, az, BD) !== inPoly(bx, bz, BD) && !atGate((ax + bx) / 2, (az + bz) / 2)) return;
+    const d = Math.hypot(bx - ax, bz - az); adj[i].push([j, d]); adj[j].push([i, d]);
+  };
   const roads = DRIVE_ROADS();
   const segs = [];
   roads.forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w, ia: nodeAt(r.pts[i]), ib: nodeAt(r.pts[i + 1]), extra: [] }); });

@@ -841,7 +841,26 @@ export default function AdventureGame(props) {
 }
 
 function AdventureScene({ audio, speak, onRestart }) {
-  const wrapRef = useRef(null), canvasRef = useRef(null), apiRef = useRef({});
+  const wrapRef = useRef(null), canvasRef = useRef(null), apiRef = useRef({}), rootRef = useRef(null);
+  // ── 전체화면: 진짜 전체화면(Fullscreen API, 아이패드 Safari 는 webkit 접두사)을 먼저 시도하고, 안 되는 기기(아이폰 등)는 화면에 꽉 채움 ──
+  const [full, setFull] = useState(false);
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const toggleFull = () => {
+    const el = rootRef.current;
+    if (!full) {
+      setFull(true);
+      const req = el && (el.requestFullscreen || el.webkitRequestFullscreen);
+      if (req) { try { const r = req.call(el); if (r && r.catch) r.catch(() => { }); } catch { /* 꽉 채우기로 대신 */ } }
+    } else {
+      setFull(false);
+      if (fsElement()) { const exit = document.exitFullscreen || document.webkitExitFullscreen; try { const r = exit.call(document); if (r && r.catch) r.catch(() => { }); } catch { /* 무시 */ } }
+    }
+  };
+  useEffect(() => {   // 기기 쪽에서 전체화면을 끄면(Esc, 아래로 쓸기) 같이 작게
+    const onChange = () => { if (!fsElement()) setFull(false); };
+    document.addEventListener('fullscreenchange', onChange); document.addEventListener('webkitfullscreenchange', onChange);
+    return () => { document.removeEventListener('fullscreenchange', onChange); document.removeEventListener('webkitfullscreenchange', onChange); if (fsElement() === rootRef.current) { const exit = document.exitFullscreen || document.webkitExitFullscreen; try { exit.call(document); } catch { /* 무시 */ } } };
+  }, []);
   const [shoePick, setShoePick] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [petPick, setPetPick] = useState(false);   // 산책 친구 고르기 창
@@ -1104,8 +1123,20 @@ function AdventureScene({ audio, speak, onRestart }) {
     const ctl = { up: false, down: false, left: false, right: false, ax: 0, ay: 0 };   // ax·ay: 화면 스틱 (-1~1, 위 = -1)
     const honk = () => { if (g.mode !== 'drive') return; audio.playFreq(415, 'square', 0.3, 0.2); audio.playFreq(330, 'square', 0.3, 0.16); g.carFlashUntil = g.t + 0.6; pop('📯', C.x, -DROP + 2.4, C.z); };
     // 바닥을 누른 곳까지 찻길로 자동 운전 (스틱·화살표를 움직이면 직접 운전으로)
+    // 우측통행: 폭 7m 이상 길은 가는 방향 오른쪽 차로 가운데(길 폭의 1/4)로. 정문 차로 점은 그대로
+    const laneOff = (ax, az, bx, bz) => { const nr = onRoad.near((ax + bx) / 2, (az + bz) / 2); return nr && nr.w >= 7 ? nr.w / 4 : 0; };
+    const keepRight = (pts) => pts.map((p, i) => {
+      if (p[2]) return p;
+      let ox = 0, oz = 0, n = 0;
+      [[pts[i - 1], p], [p, pts[i + 1]]].forEach(([a, b]) => {
+        if (!a || !b) return; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.01) return;
+        const k = laneOff(a[0], a[1], b[0], b[1]); ox += -dz / L * k; oz += dx / L * k; n++;
+      });
+      return n ? [p[0] + ox / n, p[1] + oz / n] : p;
+    });
     const driveTo = (x, z, quiet) => {
-      const pts = ROADS.route(C.x, C.z, x, z); if (!pts || pts.length < 2) return;
+      let pts = ROADS.route(C.x, C.z, x, z); if (!pts || pts.length < 2) return;
+      pts = keepRight(pts);
       g.auto = { pts, i: 0, stuck: 0, ph: null, phUntil: 0, best: 1e9, bestT: g.t };
       if (quiet) g.autoSaidT = g.t;
       marker.position.set(pts[pts.length - 1][0], -DROP + 0.03, pts[pts.length - 1][1]); marker.scale.setScalar(4); g.markerT = g.t;
@@ -1387,6 +1418,27 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
+    // 자동 운전 경로: 길 위에 분홍 화살표 띠 (지나간 곳은 지우고, 화살표가 가는 쪽으로 흐름)
+    const routeTex = (() => {
+      const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 64; const x = c2.getContext('2d');
+      x.fillStyle = 'rgba(255,111,165,0.55)'; x.fillRect(0, 0, 64, 64);
+      x.strokeStyle = '#ffffff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(22, 12); x.lineTo(42, 32); x.lineTo(22, 52); x.stroke();
+      const tx = new THREE.CanvasTexture(c2); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; return tx;
+    })();
+    const routeMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: routeTex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    routeMesh.renderOrder = 2; routeMesh.visible = false; W.scene.add(routeMesh);
+    const drawRoute = (pts) => {
+      const pos = [], uv = [], RW = 0.7; let run = 0;   // 띠 반폭 0.7m, 화살표 하나 = 1.6m
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
+        const nx = -(bz - az) / L * RW, nz = (bx - ax) / L * RW, u0 = run / 1.6, u1 = (run + L) / 1.6; run += L;
+        const A = [ax + nx, az + nz], B = [bx + nx, bz + nz], Cc = [bx - nx, bz - nz], D = [ax - nx, az - nz];
+        [[A, u0, 0], [B, u1, 0], [Cc, u1, 1], [A, u0, 0], [Cc, u1, 1], [D, u0, 1]].forEach(([p, u, v]) => { pos.push(p[0], 0, p[1]); uv.push(u, v); });
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      routeMesh.geometry.dispose(); routeMesh.geometry = geo; routeMesh.position.y = -DROP + 0.03;
+    };
     if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST };
 
     // ── 매 프레임 ──
@@ -1508,7 +1560,8 @@ function AdventureScene({ audio, speak, onRestart }) {
         if (C.v > 0.3 && !g.auto) {
           const fx0 = Math.cos(C.h), fz0 = -Math.sin(C.h), nr = onRoad.near(C.x + fx0 * 3.5, C.z + fz0 * 3.5);
           if (nr) {
-            const sg = nr.ux * fx0 + nr.uz * fz0 >= 0 ? 1 : -1, ax = nr.px + nr.ux * sg * 3, az = nr.pz + nr.uz * sg * 3;
+            const sg = nr.ux * fx0 + nr.uz * fz0 >= 0 ? 1 : -1, lo = nr.w >= 7 ? nr.w / 4 : 0;   // 넓은 길은 오른쪽 차로 가운데로 (우측통행)
+            const ax = nr.px + nr.ux * sg * 3 - nr.uz * sg * lo, az = nr.pz + nr.uz * sg * 3 + nr.ux * sg * lo;
             roadH = Math.atan2(-(az - C.z), ax - C.x);
             const assist = Math.max(0, 1 - Math.abs(str) * 2.5);
             if (assist > 0) C.h += wrapA(roadH - C.h) * Math.min(1, dt * 1.6) * assist;
@@ -1537,6 +1590,14 @@ function AdventureScene({ audio, speak, onRestart }) {
         DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h;
         g.x = C.x; g.z = C.z; g.y = -DROP;   // 카메라 · 해 · 건물 흐리기가 차를 따라간다
       }
+      // 자동 운전 경로 띠: 차 앞부터 남은 경로만 (0.3초마다 다시 그림)
+      if (g.mode === 'drive' && g.auto) {
+        if (t > (g.routeT || 0) || g.routeI !== g.auto.i || g.routeA !== g.auto) {
+          g.routeT = t + 0.3; g.routeI = g.auto.i; g.routeA = g.auto;
+          const [fx, fz] = carW(2.8, 0); drawRoute([[fx, fz], ...g.auto.pts.slice(g.auto.i)]);
+        }
+        routeMesh.visible = true; routeTex.offset.x = -t * 1.2;
+      } else routeMesh.visible = false;
       // 정문 차단기 (운전 중인 아빠 차가 맞는 차로로 다가가면 올라감)
       GT.update(dt, t, g.mode === 'drive' ? C : null);
       if (g.mode === 'drive') GT.arms.forEach(a => { if (a.target === 1 && !a.saidUp && t > a.holdUntil) { a.saidUp = true; audio.playFreq(988, 'square', 0.1, 0.12); if (t - (g.gateSaidT ?? -99) > 15) { g.gateSaidT = t; say(VOICE.advGateOpen()); } } if (a.target === 0) a.saidUp = false; });
@@ -1780,7 +1841,7 @@ function AdventureScene({ audio, speak, onRestart }) {
   const hint = ui.hint === 'text' ? ui.hintText : HINTS[ui.hint];
   const floors = Array.from({ length: ADV_FLOORS }, (_, i) => ADV_FLOORS - i);
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+    <div ref={rootRef} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem', ...(full ? { position: 'fixed', inset: 0, zIndex: 1000, background: '#ffffff', padding: '8px', boxSizing: 'border-box', height: '100dvh' } : {}) }}>
       <style>{'@keyframes advFound { 0% { transform: scale(0.3); opacity: 0; } 12% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 78% { transform: scale(1) translate(0, 0); opacity: 1; } 100% { transform: scale(0.15) translate(-260%, 260%); opacity: 0; } }'}</style>
       <style>{'@keyframes advPop { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 20% { transform: translateY(-14px) scale(1.2); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -1789,6 +1850,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         {ui.done && ui.mode === 'lobby'
           ? <button onClick={() => apiRef.current.toggleWide()} style={btn(ui.wide ? '#4dabf7' : '#e7f5ff', ui.wide ? '#ffffff' : '#1c7ed6')}>{ui.wide ? '🚶 유나 보기' : '🔭 단지 전체'}</button>
           : <div style={{ width: '120px' }} />}
+        <button onClick={toggleFull} aria-label={full ? '작게 보기' : '전체화면'} style={btn('#e7f5ff', '#1c7ed6')}>{full ? '↙️ 작게' : '⛶ 전체화면'}</button>
       </div>
       <div ref={wrapRef} style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: '26px', overflow: 'hidden', boxShadow: '0 16px 30px -18px rgba(43,108,176,0.55)', background: '#cdeafd' }}>
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', cursor: 'pointer' }} />
