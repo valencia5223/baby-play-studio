@@ -7,6 +7,8 @@
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
 import { STORIES, STORY_SHELF_LINE, STORY_END_LINE, STORY_LIMIT_LINE } from './storyData.js';
+import { PICTURE_BOOKS } from './pictureBookData.js';
+import PictureBook from './PictureBook.jsx';   // 📖 그림 동화책 (그림 한 장 + 글)
 import { drawFish, lookOf } from './AquariumGame.jsx';
 import { drawAnimal } from './FarmGame.jsx';
 import { FISH_BY_ID, isNightTime } from './aquariumData.js';
@@ -709,6 +711,8 @@ export default function StoryBook({ audio, playLine, stopLine, lullabyUrl }) {
   const [speaking, setSpeaking] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [lullabyLeft, setLullabyLeft] = useState(0);   // 자장가 남은 초
+  const [shelfTab, setShelfTab] = useState(() => { try { return localStorage.getItem('bps_story_shelf') === 'book' ? 'book' : 'anim'; } catch { return 'anim'; } });   // 🎬 움직이는 그림책 / 📖 동화책
+  const [pbook, setPbook] = useState(null);           // 읽고 있는 동화책
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const tapRef = useRef(null);
@@ -886,6 +890,12 @@ export default function StoryBook({ audio, playLine, stopLine, lullabyUrl }) {
     background: 'rgba(255,255,255,0.92)', boxShadow: '0 8px 20px -8px rgba(30,27,75,0.5)', fontSize: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', ...extra
   });
 
+  // ── 📖 동화책 읽기 ──
+  if (view === 'shelf' && pbook) {
+    return <PictureBook book={pbook} audio={audio} playLine={playLine} stopLine={stopLine} onClose={() => { stopLine(); setPbook(null); }} />;
+  }
+  const pickShelf = (t) => { setShelfTab(t); audio.playFreq(t === 'book' ? 600 : 500, 'sine', 0.1, 0.2); try { localStorage.setItem('bps_story_shelf', t); } catch { /* 괜찮음 */ } };
+
   // ── 책장 ──
   if (view === 'shelf') {
     const settingsChip = (label, on, onClick) => (
@@ -895,7 +905,14 @@ export default function StoryBook({ audio, playLine, stopLine, lullabyUrl }) {
       <div style={{ flex: 1, minHeight: 0, borderRadius: '28px', background: shelfBg, padding: '1.2rem 1.4rem', display: 'flex', flexDirection: 'column', gap: '1rem', position: 'relative', overflow: 'hidden' }}>
         {night && <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: 'radial-gradient(2px 2px at 10% 20%, #fff, transparent), radial-gradient(2px 2px at 30% 70%, #fff, transparent), radial-gradient(1.5px 1.5px at 60% 30%, #fff, transparent), radial-gradient(2px 2px at 85% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 75% 80%, #fff, transparent), radial-gradient(1.5px 1.5px at 45% 50%, #fff, transparent)', opacity: 0.7 }} />}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
-          <h2 style={{ margin: 0, fontFamily: JUA, fontWeight: 400, fontSize: '2rem', color: night ? '#fef9c3' : '#4c1d95' }}>📚 그림책</h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <h2 style={{ margin: 0, fontFamily: JUA, fontWeight: 400, fontSize: '2rem', color: night ? '#fef9c3' : '#4c1d95' }}>📚 그림책</h2>
+            <div style={{ display: 'flex', gap: '4px', padding: '4px', borderRadius: '22px', background: night ? 'rgba(255,255,255,0.12)' : '#ede9fe' }}>
+              {[['anim', '🎬 움직이는 그림책'], ['book', '📖 동화책']].map(([k, l]) => (
+                <button key={k} onClick={() => pickShelf(k)} style={{ border: 'none', borderRadius: '18px', padding: '0 16px', height: '44px', cursor: 'pointer', fontFamily: JUA, fontSize: '1.05rem', touchAction: 'manipulation', background: shelfTab === k ? '#ffffff' : 'transparent', color: shelfTab === k ? '#4c1d95' : (night ? '#e0e7ff' : '#6d28d9'), boxShadow: shelfTab === k ? '0 4px 10px -6px rgba(76,29,149,0.5)' : 'none' }}>{l}</button>
+              ))}
+            </div>
+          </div>
           <button onClick={() => setShowSettings(v => !v)} title="부모 설정" style={{ border: 'none', borderRadius: '16px', padding: '6px 12px', cursor: 'pointer', fontWeight: 800, fontSize: '0.8rem', background: night ? 'rgba(255,255,255,0.15)' : '#ede9fe', color: night ? '#e0e7ff' : '#5b21b6' }}>⚙︎ 부모 설정</button>
         </div>
         {showSettings && (
@@ -912,7 +929,16 @@ export default function StoryBook({ audio, playLine, stopLine, lullabyUrl }) {
           </div>
         )}
         <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.1rem', position: 'relative', alignContent: 'center' }}>
-          {STORIES.map((s, i) => (
+          {shelfTab === 'book' && PICTURE_BOOKS.map(b => (
+            <button key={b.id} onClick={() => { audio.playFreq(520, 'sine', 0.15); stopLullaby(); stopLine(); setPbook(b); }} style={{
+              border: 'none', borderRadius: '8px 22px 22px 8px', padding: '10px 10px 0 18px', cursor: 'pointer', overflow: 'hidden', background: b.color, touchAction: 'manipulation',
+              boxShadow: `inset 10px 0 0 ${b.ink}, 0 16px 30px -18px ${b.ink}`, display: 'flex', flexDirection: 'column', minHeight: '240px', maxWidth: '420px'
+            }}>
+              <img src={b.dir + b.pages[0].img} alt="" style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', borderRadius: '6px' }} />
+              <div style={{ padding: '10px 8px 14px', fontFamily: JUA, fontSize: '1.4rem', color: b.ink, textAlign: 'center' }}>{b.title}</div>
+            </button>
+          ))}
+          {shelfTab === 'anim' && STORIES.map((s, i) => (
             <button key={s.id} onClick={() => openStory(i)} style={{
               border: 'none', borderRadius: '28px', padding: 0, cursor: 'pointer', overflow: 'hidden', background: s.color, touchAction: 'manipulation',
               boxShadow: `0 16px 30px -18px ${s.ink}`, display: 'flex', flexDirection: 'column', minHeight: '240px'

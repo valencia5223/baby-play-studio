@@ -1,3 +1,4 @@
+import { collectPictureBookLines } from './pictureBookData.js';
 // 🌙 잠자리 그림책 이야기 (StoryBook.jsx 가 그리고, scripts/generate-story-voices.mjs 가 여성 목소리 MP3 를 만든다)
 // 쪽마다: text(읽는 문장) · bg(배경 종류와 시간) · actors(등장인물) · props(소품)
 //   위치 x·y 는 그림 칸 안의 비율(0~1), s 는 그림 칸 짧은 변에 대한 크기 비율
@@ -309,5 +310,5 @@ export const STORIES = [
 export function collectStoryLines() {
   const lines = [STORY_SHELF_LINE, STORY_END_LINE, STORY_LIMIT_LINE];
   STORIES.forEach(s => { lines.push(s.title); if (s.endLine) lines.push(s.endLine); s.pages.forEach(p => lines.push(p.text)); });
-  return lines;
+  return [...lines, ...collectPictureBookLines()];   // 📖 동화책 글도 같은 목소리로
 }
