@@ -30,3 +30,11 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
 | `src/adventureComplex.json` (유나의 모험 아파트 단지 배치, `scripts/update-complex.mjs` 로 만듦) | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0 |
+
+## 유나의 모험 · 산책 친구 고르기 (`public/adventure/`, 정사각형으로 잘라 줄임)
+
+| 파일 | 사진 | 작가 | 라이선스 |
+|---|---|---|---|
+| `pet-dog.jpg` | [Two Yellow Labrador Retriever Puppies](https://www.pexels.com/photo/1108099/) | Chevanon Photography | Pexels License |
+| `pet-cat.jpg` | [An Orange Tabby Kitten](https://www.pexels.com/photo/an-orange-tabby-kitten-11132156/) | qiana zhang | Pexels License |
+| `pet-none.jpg` | [A Cute Baby Walking on a Pavement and Smiling](https://www.pexels.com/photo/a-cute-baby-walking-on-a-pavement-and-smiling-17853189/) | Mochi Mochi | Pexels License |

@@ -47,6 +47,8 @@ const PK_STALLS = [[-6.0, -3.5], [-3.5, -1.0], [-1.0, 1.5], [1.5, 4.0], [4.0, 6.
 // 산책 친구 소리 (생생 카드의 강아지·고양이와 같은 녹음)
 const PET_SOUND = { dog: { id: 'dog', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' }, cat: { id: 'cat', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' } };
 const PET_NAMES = { dog: '강아지', cat: '고양이' };
+// 산책 친구 고르기 사진 (Pexels, IMAGE_CREDITS.md)
+const PET_PHOTOS = { dog: '/adventure/pet-dog.jpg', cat: '/adventure/pet-cat.jpg', none: '/adventure/pet-none.jpg' };
 const POCKET_KEY = 'bps_adv_pocket_v1';   // 주머니: 주운 것 { acorn: 개수, chestnut: 개수 }
 const loadPocket = () => { try { return JSON.parse(localStorage.getItem(POCKET_KEY) || '{}') || {}; } catch { return {}; } };
 function heightAt1(x, z) {
@@ -1994,7 +1996,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         )}
         {ui.done && ui.mode === 'lobby' && !petPick && (
           <button onClick={() => apiRef.current.openPet()} style={{ ...btn('rgba(255,255,255,0.92)', '#1e3a5f'), position: 'absolute', left: '12px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
-            {ui.pet === 'dog' ? '🐶' : ui.pet === 'cat' ? '🐱' : '🐾'} 산책 친구
+            <img src={PET_PHOTOS[ui.pet === 'dog' || ui.pet === 'cat' ? ui.pet : 'dog']} alt="" style={{ width: '30px', height: '30px', borderRadius: '15px', objectFit: 'cover', verticalAlign: 'middle', marginRight: '6px' }} />산책 친구
           </button>
         )}
         {ui.done && ui.mode === 'lobby' && !petPick && (
@@ -2040,9 +2042,9 @@ function AdventureScene({ audio, speak, onRestart }) {
               <button onClick={() => apiRef.current.closePet()} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#f1e7da', color: '#5c5248', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
               <div style={{ textAlign: 'center', fontFamily: JUA, fontSize: '1.5rem', color: '#2b6cb0', marginBottom: '14px' }}>🐾 누구랑 같이 산책할까요?</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-                {[['dog', '🐶', '#f97316'], ['cat', '🐱', '#ec4899'], ['none', '🙋', '#94a3b8']].map(([k, em, c]) => (
+                {[['dog', '#f97316'], ['cat', '#ec4899'], ['none', '#94a3b8']].map(([k, c]) => (
                   <button key={k} onClick={() => apiRef.current.pickPet(k)} style={{ border: `4px solid ${c}`, borderRadius: '22px', background: ui.pet === k ? '#fff3bf' : '#ffffff', padding: '12px 6px', cursor: 'pointer', touchAction: 'manipulation', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '3.4rem', lineHeight: 1 }}>{em}</span>
+                    <img src={PET_PHOTOS[k]} alt={k === 'none' ? '혼자 걷는 아이' : PET_NAMES[k]} draggable={false} style={{ width: '100%', maxWidth: '150px', aspectRatio: '1', objectFit: 'cover', borderRadius: '16px', display: 'block' }} />
                     <span style={{ fontFamily: JUA, fontSize: '1.15rem', color: '#374151' }}>{k === 'none' ? '혼자 걸을래요' : PET_NAMES[k]}</span>
                   </button>
                 ))}
