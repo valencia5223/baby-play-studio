@@ -805,6 +805,32 @@ const HINTS = {
   outside: '🌳 우리 단지예요! 가고 싶은 곳이나 아파트 동을 콕!'
 };
 
+// 운전 스틱 (플레이스테이션 패드 왼쪽 스틱처럼): 동그라미 안 손잡이를 밀면 민 방향·거리만큼 (-1~1), 놓으면 가운데로
+const STICK_R = 62;
+function DriveStick({ onMove }) {
+  const baseRef = useRef(null), knobRef = useRef(null), idRef = useRef(null);
+  const set = (x, y) => { if (knobRef.current) knobRef.current.style.transform = `translate(${x * STICK_R}px, ${y * STICK_R}px)`; onMove(x, y); };
+  const move = (e) => {
+    const r = baseRef.current.getBoundingClientRect();
+    let x = (e.clientX - (r.left + r.width / 2)) / STICK_R, y = (e.clientY - (r.top + r.height / 2)) / STICK_R;
+    const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    set(x, y);
+  };
+  const end = (e) => { if (idRef.current !== e.pointerId) return; idRef.current = null; set(0, 0); };
+  useEffect(() => () => onMove(0, 0), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div ref={baseRef} onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => { e.preventDefault(); idRef.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 못 잡아도 됨 */ } move(e); }}
+      onPointerMove={(e) => { if (idRef.current === e.pointerId) move(e); }}
+      onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
+      style={{ position: 'absolute', left: '18px', bottom: '18px', width: `${STICK_R * 2 + 44}px`, height: `${STICK_R * 2 + 44}px`, borderRadius: '50%', background: 'radial-gradient(circle, rgba(30,41,59,0.55) 0%, rgba(30,41,59,0.35) 70%)', border: '4px solid rgba(255,255,255,0.75)', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -10px rgba(0,0,0,0.6)' }}>
+      {[['▲', { top: '4px' }], ['▼', { bottom: '4px' }], ['◀', { left: '8px' }], ['▶', { right: '8px' }]].map(([a, pos]) => (
+        <span key={a} style={{ position: 'absolute', ...pos, color: 'rgba(255,255,255,0.8)', fontSize: '1rem', pointerEvents: 'none' }}>{a}</span>))}
+      <div ref={knobRef} style={{ width: '74px', height: '74px', borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #5c6b7a, #2b3440 70%)', border: '4px solid rgba(255,255,255,0.9)', boxShadow: '0 6px 12px -4px rgba(0,0,0,0.6), inset 0 -4px 8px rgba(0,0,0,0.35)', pointerEvents: 'none' }} />
+    </div>
+  );
+}
+
 export default function AdventureGame(props) {
   const [run, setRun] = useState(0);
   return <AdventureScene key={run} {...props} onRestart={() => setRun(r => r + 1)} />;
@@ -1058,7 +1084,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       }
       return null;
     };
-    const ctl = { up: false, down: false, left: false, right: false };
+    const ctl = { up: false, down: false, left: false, right: false, ax: 0, ay: 0 };   // ax·ay: 화면 스틱 (-1~1, 위 = -1)
     const honk = () => { if (g.mode !== 'drive') return; audio.playFreq(415, 'square', 0.3, 0.2); audio.playFreq(330, 'square', 0.3, 0.16); g.carFlashUntil = g.t + 0.6; pop('📯', C.x, -DROP + 2.4, C.z); };
     const parkCar = () => {
       if (g.mode !== 'drive' && g.mode !== 'board') return;
@@ -1210,7 +1236,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
     apiRef.current = { openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
-      ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, honk, parkCar };
+      ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar };
     // 키보드로도 운전 (화살표 · WASD · 스페이스 빵빵)
     const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
     const onKey = (e) => {
@@ -1347,8 +1373,18 @@ function AdventureScene({ audio, speak, onRestart }) {
       }
       if (DC) Object.entries(DOOR).forEach(([id, d]) => { if (d.v !== d.t) { d.v += clamp(d.t - d.v, -dt / 0.55, dt / 0.55); DC.setDoor(id, d.v); } });
       if (g.mode === 'drive') {
-        const thr = (ctl.up ? 1 : 0) - (ctl.down ? 1 : 0), str = (ctl.left ? 1 : 0) - (ctl.right ? 1 : 0);
-        if (thr) C.v += thr * (C.v * thr < 0 ? 8 : 2.6) * dt; else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 3.5 * dt);
+        // 게임패드(플레이스테이션 패드 등): 왼쪽 스틱 = 핸들·앞뒤, R2 = 앞으로, L2 = 뒤로, X(첫 버튼) = 빵빵
+        let pax = 0, pay = 0, pr2 = 0, pl2 = 0;
+        { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const gp of pads) { if (!gp) continue;
+          const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);
+          pax = dz(gp.axes[0] || 0); pay = dz(gp.axes[1] || 0); pr2 = gp.buttons[7]?.value || 0; pl2 = gp.buttons[6]?.value || 0;
+          const hb = !!gp.buttons[0]?.pressed; if (hb && !g.padHorn) honk(); g.padHorn = hb; break; } }
+        // 앞뒤(thr)·핸들(str) 모두 -1~1: 화살표 키 + 화면 스틱 + 패드
+        const thr = clamp((ctl.up ? 1 : 0) - (ctl.down ? 1 : 0) - ctl.ay - pay + pr2 - pl2, -1, 1), str = clamp((ctl.left ? 1 : 0) - (ctl.right ? 1 : 0) - ctl.ax - pax, -1, 1);
+        if (Math.abs(thr) > 0.05) {   // 스틱을 민 만큼의 속도로 다가감 (반대로 밀면 세게 멈춤)
+          const want = thr > 0 ? thr * 6.5 : thr * 2.5, acc = C.v * thr < 0 ? 8 : 2.6 + Math.abs(thr);
+          C.v += clamp(want - C.v, -acc * dt, acc * dt);
+        } else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 3.5 * dt);
         C.v = clamp(C.v, -2.5, 6.5);
         C.steer += (str * 0.6 - C.steer) * Math.min(1, dt * 5);
         if (Math.abs(C.v) > 0.005) {
@@ -1374,7 +1410,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         const pf = puffs[g.puffI = ((g.puffI || 0) + 1) % puffs.length], [px, pz] = carW(-2.75, g.puffI % 2 ? 0.7 : -0.7);
         pf.position.set(px, -DROP + 0.42, pz); pf.userData.t0 = t; pf.visible = true;
       }
-      puffs.forEach(pf => { if (!pf.visible) return; const k = (t - pf.userData.t0) / 1.3; if (k > 1) { pf.visible = false; return; } pf.position.y += dt * 0.5; pf.scale.setScalar(0.12 + k * 0.45); pf.material.opacity = 0.5 * (1 - k); });
+      puffs.forEach(pf => { if (!pf.visible) return; const k = (t - pf.userData.t0) / 1.3; if (k > 1) { pf.visible = false; return; } pf.position.y += dt * 0.5; pf.scale.setScalar(0.1 + k * 0.28); pf.material.opacity = 0.38 * (1 - k); });
       // 처음 가 본 곳 안내
       // 현관 밖으로 나가면 자동으로 손잡기, 집 안으로 들어오면 놓기
       if (g.mode === 'home') {
@@ -1580,7 +1616,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       let hint = 'home', hintText = '';
       if (g.mode === 'lobby' || g.mode === 'exit') hint = g.outside ? 'outside' : 'lobby';
       else if (g.mode === 'board') { hint = 'text'; hintText = g.yunaIn ? '🚗 아빠는 운전석, 엄마는 뒷자리에 타요' : '🚗 다 같이 아빠 차에 타요!'; }
-      else if (g.mode === 'drive') { hint = 'text'; hintText = t < (g.blockUntil || 0) ? (g.blockWhy === 'barIn' ? '🚧 들어오는 길이에요! 나가는 길은 상가 쪽' : g.blockWhy === 'barOut' ? '🚧 나가는 길이에요! 들어오는 길은 반대쪽' : g.blockWhy === 'island' ? '🚧 가운데 섬이에요' : '🚧 차는 찻길로만 다녀요!') : '🚗 ▲ 앞으로 · ▼ 뒤로 · ◀ ▶ 핸들'; }
+      else if (g.mode === 'drive') { hint = 'text'; hintText = t < (g.blockUntil || 0) ? (g.blockWhy === 'barIn' ? '🚧 들어오는 길이에요! 나가는 길은 상가 쪽' : g.blockWhy === 'barOut' ? '🚧 나가는 길이에요! 들어오는 길은 반대쪽' : g.blockWhy === 'island' ? '🚧 가운데 섬이에요' : '🚧 차는 찻길로만 다녀요!') : '🕹️ 스틱을 밀어서 운전해요 · 위 = 앞으로, 아래 = 뒤로'; }
       else if (g.mode === 'ride') { if (st === 'open') hint = 'pick'; else { hint = 'text'; hintText = st === 'moving' ? `🛗 슝~ ${n}층` : '🛗 문이 움직여요'; } }
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';
@@ -1713,23 +1749,10 @@ function AdventureScene({ audio, speak, onRestart }) {
           </div>
         )}
         {ui.mode === 'drive' && (() => {
-          const hold = (k) => ({
-            onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); apiRef.current.ctl(k, true); },
-            onPointerUp: () => apiRef.current.ctl(k, false), onPointerCancel: () => apiRef.current.ctl(k, false), onLostPointerCapture: () => apiRef.current.ctl(k, false),
-            onContextMenu: (e) => e.preventDefault()
-          });
-          const pad = (bg) => ({ width: '78px', height: '78px', borderRadius: '39px', border: '4px solid rgba(255,255,255,0.9)', background: bg, color: '#ffffff', fontSize: '2rem', fontFamily: JUA, cursor: 'pointer', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', boxShadow: '0 8px 16px -8px rgba(0,0,0,0.5)', padding: 0 });
           return <>
-            <div style={{ position: 'absolute', left: '14px', bottom: '16px', display: 'flex', gap: '14px' }}>
-              <button {...hold('left')} aria-label="왼쪽으로" style={pad('rgba(28,126,214,0.88)')}>◀</button>
-              <button {...hold('right')} aria-label="오른쪽으로" style={pad('rgba(28,126,214,0.88)')}>▶</button>
-            </div>
-            <div style={{ position: 'absolute', right: '14px', bottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <button {...hold('up')} aria-label="앞으로" style={pad('rgba(47,158,68,0.9)')}>▲</button>
-              <button {...hold('down')} aria-label="뒤로" style={pad('rgba(134,142,150,0.9)')}>▼</button>
-            </div>
+            <DriveStick onMove={(x, y) => apiRef.current.stick?.(x, y)} />
+            <button onClick={() => apiRef.current.honk()} aria-label="빵빵" style={{ position: 'absolute', right: '18px', bottom: '22px', width: '96px', height: '96px', borderRadius: '48px', border: '5px solid rgba(255,255,255,0.9)', background: 'rgba(232,89,12,0.9)', color: '#fff', fontSize: '2.4rem', cursor: 'pointer', touchAction: 'manipulation', boxShadow: '0 8px 16px -8px rgba(0,0,0,0.5)', padding: 0 }}>📯</button>
             <div style={{ position: 'absolute', right: '12px', top: '60px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <button onClick={() => apiRef.current.honk()} style={{ ...btn('rgba(255,255,255,0.92)', '#e8590c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>📯 빵빵</button>
               <button onClick={() => apiRef.current.parkCar()} style={{ ...btn('rgba(255,255,255,0.92)', '#1c4f9c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>🅿️ 주차하고 내리기</button>
             </div>
           </>;
