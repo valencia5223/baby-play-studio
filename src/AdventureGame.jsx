@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
 import { buildComplex } from './AdventureOutdoor.js';
-import { makePet, buildParking, planParking, buildFleet, buildRamps, makeNut, nutThumbs, NUT_INFO, buildLandmarks, buildGate, GATE, makeRoadCheck } from './AdventureExtras.js';
+import { makePet, buildParking, planParking, buildFleet, buildRamps, makeNut, nutThumbs, NUT_INFO, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph } from './AdventureExtras.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
@@ -871,6 +871,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const LMK = buildLandmarks(W.lobbyG, OUT, -DROP), GT = buildGate(W.lobbyG, nav1, -DROP);
     // 차가 다닐 수 있는 곳: 찻길 + 아빠 차 칸에서 길(x≈19)로 나가는 곳
     const onRoad = makeRoadCheck([[PK_X0, PK_GAP[1] - 1.5, 21.5, PK_STALLS[0][1] + 1.5]]);
+    const ROADS = makeRoadGraph();   // 바닥을 누르면 찻길을 따라 그곳으로 (자동 운전)
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2500);
     const yuna = makeYuna(); W.scene.add(yuna.root);
     // 엄마 또는 아빠 (무작위): 현관문이 열리면 복도에 나타나 기다리고, 유나가 나가면 자동으로 손을 잡고 옆에서 같이 걷는다. 집 안에서는 유나 혼자
@@ -1074,20 +1075,29 @@ function AdventureScene({ audio, speak, onRestart }) {
       ]];
     };
     // 운전: 차의 몇 곳이 모두 찻길 위여야 움직인다 (정문은 섬·내려간 막대도 막음)
+    // 찻길은 차 가운데 줄(앞 · 가운데 · 뒤)만 보고 모서리는 조금 나가도 됨 (좁은 길에서도 돌 수 있게). 정문 섬·차단기는 차 전체로
     const CAR_PTS = [[2.45, 0], [2.45, -0.9], [2.45, 0.9], [-2.45, 0], [-2.45, -0.9], [-2.45, 0.9], [0, -0.95], [0, 0.95]];
+    const ROAD_PTS = [[2.0, 0], [0, 0], [-2.0, 0]];
     const carBlocked = (x, z, h) => {
       const c = Math.cos(h), s2 = Math.sin(h);
-      for (const [lx, lz] of CAR_PTS) {
-        const px = x + lx * c + lz * s2, pz = z - lx * s2 + lz * c;
-        const gb = GT.blocks(px, pz); if (gb) return gb;
-        if (!onRoad(px, pz)) return 'road';
-      }
+      for (const [lx, lz] of CAR_PTS) { const gb = GT.blocks(x + lx * c + lz * s2, z - lx * s2 + lz * c); if (gb && !(gb === 'island' && g.auto)) return gb; }   // 자동 운전은 섬 모서리를 스쳐도 지나감
+      for (const [lx, lz] of ROAD_PTS) if (!onRoad(x + lx * c, z - lx * s2, 0.35)) return 'road';
       return null;
     };
+    const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
     const ctl = { up: false, down: false, left: false, right: false, ax: 0, ay: 0 };   // ax·ay: 화면 스틱 (-1~1, 위 = -1)
     const honk = () => { if (g.mode !== 'drive') return; audio.playFreq(415, 'square', 0.3, 0.2); audio.playFreq(330, 'square', 0.3, 0.16); g.carFlashUntil = g.t + 0.6; pop('📯', C.x, -DROP + 2.4, C.z); };
+    // 바닥을 누른 곳까지 찻길로 자동 운전 (스틱·화살표를 움직이면 직접 운전으로)
+    const driveTo = (x, z) => {
+      const pts = ROADS.route(C.x, C.z, x, z); if (!pts || pts.length < 2) return;
+      g.auto = { pts, i: 0, stuck: 0, ph: null, phUntil: 0, best: 1e9, bestT: g.t };
+      marker.position.set(pts[pts.length - 1][0], -DROP + 0.03, pts[pts.length - 1][1]); marker.scale.setScalar(4); g.markerT = g.t;
+      audio.playFreq(660, 'sine', 0.06, 0.15);
+      if (g.t - (g.autoSaidT ?? -99) > 20) { g.autoSaidT = g.t; say(VOICE.advAutoDrive()); }
+    };
     const parkCar = () => {
       if (g.mode !== 'drive' && g.mode !== 'board') return;
+      g.auto = null;
       Object.assign(C, { x: CAR0.x, z: CAR0.z, h: 0, v: 0, steer: 0 });
       DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = 0;
       Object.keys(DOOR).forEach(id => { DOOR[id].v = DOOR[id].t = 0; DC.setDoor(id, 0); DC.setSeat(id, null); });
@@ -1300,10 +1310,11 @@ function AdventureScene({ audio, speak, onRestart }) {
     // ── 터치 ──
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
     const onDown = (e) => {
-      if (g.mode !== 'home' && g.mode !== 'lobby') return;
+      if (g.mode !== 'home' && g.mode !== 'lobby' && g.mode !== 'drive') return;
       const r = cv.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
       ray.setFromCamera(ndc, camera);
+      if (g.mode === 'drive') { plane.constant = DROP; if (ray.ray.intersectPlane(plane, hit)) driveTo(hit.x, hit.z); return; }
       const shown = (o) => { for (; o; o = o.parent) if (o.visible === false) return false; return true; };   // 숨긴 것(신고 간 신발 등)은 못 누름
       const hs = ray.intersectObjects(tapObjs, true).filter(h => shown(h.object) && !(h.object.userData.bRec?.fade < 0.5));   // 흐려진 동은 못 누름 (그 뒤 땅을 누른 것)
       if (g.mode === 'lobby') g.tourUntil = 0;
@@ -1316,7 +1327,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
-    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2 };
+    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -1380,21 +1391,63 @@ function AdventureScene({ audio, speak, onRestart }) {
           pax = dz(gp.axes[0] || 0); pay = dz(gp.axes[1] || 0); pr2 = gp.buttons[7]?.value || 0; pl2 = gp.buttons[6]?.value || 0;
           const hb = !!gp.buttons[0]?.pressed; if (hb && !g.padHorn) honk(); g.padHorn = hb; break; } }
         // 앞뒤(thr)·핸들(str) 모두 -1~1: 화살표 키 + 화면 스틱 + 패드
-        const thr = clamp((ctl.up ? 1 : 0) - (ctl.down ? 1 : 0) - ctl.ay - pay + pr2 - pl2, -1, 1), str = clamp((ctl.left ? 1 : 0) - (ctl.right ? 1 : 0) - ctl.ax - pax, -1, 1);
+        let thr = clamp((ctl.up ? 1 : 0) - (ctl.down ? 1 : 0) - ctl.ay - pay + pr2 - pl2, -1, 1), str = clamp((ctl.left ? 1 : 0) - (ctl.right ? 1 : 0) - ctl.ax - pax, -1, 1);
+        if (g.auto && (Math.abs(thr) > 0.2 || Math.abs(str) > 0.2)) g.auto = null;   // 직접 운전하면 자동 운전 끝
+        if (g.auto) {   // 자동 운전: 앞쪽 경로점을 따라가고, 막히거나 뒤에 있으면 후진하며 돌린다
+          const A = g.auto, P = A.pts, last = P[P.length - 1];
+          const passed = (q) => { const d = Math.hypot(q[0] - C.x, q[1] - C.z); return q[2] ? d < 1.8 || ((C.x - q[0]) * q[2] > 0 && Math.abs(C.z - q[1]) < 1) : d < 4; };   // 정문 차로 점은 꼭 거친다
+          while (A.i < P.length - 1 && passed(P[A.i])) A.i++;
+          const [tx, tz] = P[A.i], dEnd = Math.hypot(last[0] - C.x, last[1] - C.z);
+          const diff = wrapA(Math.atan2(-(tz - C.z), tx - C.x) - C.h);
+          if (dEnd < 2.6 && A.i === P.length - 1) { g.auto = null; thr = 0; str = 0; audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.15, 0.2), 120); say(VOICE.advArrived()); }
+          else {
+            A.diff = diff;
+            if (dEnd < A.best - 1) { A.best = dEnd; A.bestT = t; }
+            if (t - A.bestT > 25) g.auto = null;   // 오래 가까워지지 않으면 포기 (스틱으로 직접)
+            // 방향 바꾸기: 앞으로 크게 꺾기 ↔ 막히면 반대로 꺾으며 후진 (좁은 길 세 번 꺾어 돌기)
+            if (A.ph && (t > A.phUntil || (A.ph === 'fwd' && Math.abs(diff) < 0.5))) A.ph = null;
+            if (!A.ph && Math.abs(diff) > 1.9) { A.ph = 'fwd'; A.phUntil = t + 2.5; }
+            if (A.ph === 'rev') { thr = -0.6; str = -Math.sign(diff); }
+            else if (A.ph === 'fwd') { thr = 0.45; str = Math.sign(diff); }
+            else { str = clamp(diff * 1.8, -1, 1); thr = clamp(dEnd / 8, 0.35, 0.8) * (Math.abs(diff) > 0.7 ? 0.5 : 1); }
+          }
+        }
         if (Math.abs(thr) > 0.05) {   // 스틱을 민 만큼의 속도로 다가감 (반대로 밀면 세게 멈춤)
           const want = thr > 0 ? thr * 6.5 : thr * 2.5, acc = C.v * thr < 0 ? 8 : 2.6 + Math.abs(thr);
           C.v += clamp(want - C.v, -acc * dt, acc * dt);
         } else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 3.5 * dt);
         C.v = clamp(C.v, -2.5, 6.5);
-        C.steer += (str * 0.6 - C.steer) * Math.min(1, dt * 5);
+        const maxSteer = Math.abs(C.v) < 3 ? 0.78 : 0.6;   // 천천히 갈 때는 더 많이 꺾임
+        C.steer += (str * maxSteer - C.steer) * Math.min(1, dt * 5);
+        // 차선 도우미: 핸들을 거의 안 꺾으면 앞에 있는 찻길 가운데를 향해 천천히 방향을 맞춘다
+        let roadH = null;
+        if (C.v > 0.3 && !g.auto) {
+          const fx0 = Math.cos(C.h), fz0 = -Math.sin(C.h), nr = onRoad.near(C.x + fx0 * 3.5, C.z + fz0 * 3.5);
+          if (nr) {
+            const sg = nr.ux * fx0 + nr.uz * fz0 >= 0 ? 1 : -1, ax = nr.px + nr.ux * sg * 3, az = nr.pz + nr.uz * sg * 3;
+            roadH = Math.atan2(-(az - C.z), ax - C.x);
+            const assist = Math.max(0, 1 - Math.abs(str) * 2.5);
+            if (assist > 0) C.h += wrapA(roadH - C.h) * Math.min(1, dt * 1.6) * assist;
+          }
+        }
         if (Math.abs(C.v) > 0.005) {
-          const nh = C.h + C.v / 2.89 * Math.tan(C.steer) * dt, nx = C.x + Math.cos(nh) * C.v * dt, nz = C.z - Math.sin(nh) * C.v * dt;
-          const why = carBlocked(nx, nz, nh);
-          if (!why) { C.x = nx; C.z = nz; C.h = nh; }
+          const tryMove = (h) => { const nh = h + C.v / 2.89 * Math.tan(C.steer) * dt; return { nh, nx: C.x + Math.cos(nh) * C.v * dt, nz: C.z - Math.sin(nh) * C.v * dt }; };
+          let mv = tryMove(C.h), why = carBlocked(mv.nx, mv.nz, mv.nh);
+          // 가장자리에 닿으면 멈추지 말고 길 방향으로 조금씩 돌려 미끄러지듯 간다
+          if (why === 'road') {
+            const base = roadH != null ? roadH : C.h, dir = Math.sign(wrapA(base - C.h)) || 1;
+            for (const da of [0.12, 0.25, 0.4, -0.12, -0.25]) {
+              const h2 = C.h + dir * da, m2 = tryMove(h2);
+              if (!carBlocked(m2.nx, m2.nz, m2.nh)) { mv = m2; why = null; C.v *= 0.96; break; }
+            }
+          }
+          if (!why) { C.x = mv.nx; C.z = mv.nz; C.h = mv.nh; }
           else {   // 찻길 밖 · 섬 · 내려간 차단기: 멈춤
             if (Math.abs(C.v) > 1.2) { audio.playNoise(0.12, 0.35, 220, 0.9); }
-            C.v = 0; g.blockUntil = t + 2.2; g.blockWhy = why;
-            if (t - (g.blockSaidT ?? -99) > 7) { g.blockSaidT = t; say(why === 'barIn' ? VOICE.advGateWrong() : why === 'barOut' ? VOICE.advGateIn() : VOICE.advRoadOnly()); }
+            C.v = 0;
+            if (g.auto) { const A = g.auto; A.stuck += dt; if (A.stuck > 0.2) { A.stuck = 0; A.ph = A.ph === 'rev' ? 'fwd' : 'rev'; A.phUntil = t + (A.ph === 'rev' ? 1.6 : 2.5); } }
+            else { g.blockUntil = t + 2.2; g.blockWhy = why; }
+            if (!g.auto && t - (g.blockSaidT ?? -99) > 7) { g.blockSaidT = t; say(why === 'barIn' ? VOICE.advGateWrong() : why === 'barOut' ? VOICE.advGateIn() : VOICE.advRoadOnly()); }
           }
         }
         DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h;
@@ -1616,7 +1669,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       let hint = 'home', hintText = '';
       if (g.mode === 'lobby' || g.mode === 'exit') hint = g.outside ? 'outside' : 'lobby';
       else if (g.mode === 'board') { hint = 'text'; hintText = g.yunaIn ? '🚗 아빠는 운전석, 엄마는 뒷자리에 타요' : '🚗 다 같이 아빠 차에 타요!'; }
-      else if (g.mode === 'drive') { hint = 'text'; hintText = t < (g.blockUntil || 0) ? (g.blockWhy === 'barIn' ? '🚧 들어오는 길이에요! 나가는 길은 상가 쪽' : g.blockWhy === 'barOut' ? '🚧 나가는 길이에요! 들어오는 길은 반대쪽' : g.blockWhy === 'island' ? '🚧 가운데 섬이에요' : '🚧 차는 찻길로만 다녀요!') : '🕹️ 스틱을 밀어서 운전해요 · 위 = 앞으로, 아래 = 뒤로'; }
+      else if (g.mode === 'drive') { hint = 'text'; hintText = t < (g.blockUntil || 0) ? (g.blockWhy === 'barIn' ? '🚧 들어오는 길이에요! 나가는 길은 상가 쪽' : g.blockWhy === 'barOut' ? '🚧 나가는 길이에요! 들어오는 길은 반대쪽' : g.blockWhy === 'island' ? '🚧 가운데 섬이에요' : '🚧 차는 찻길로만 다녀요!') : (g.auto ? '🚗 콕 누른 곳으로 가요! 스틱을 밀면 직접 운전' : '🕹️ 스틱으로 운전하거나, 가고 싶은 곳을 콕!'); }
       else if (g.mode === 'ride') { if (st === 'open') hint = 'pick'; else { hint = 'text'; hintText = st === 'moving' ? `🛗 슝~ ${n}층` : '🛗 문이 움직여요'; } }
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';

@@ -961,10 +961,81 @@ export function buildGate(parent, nav, groundY) {
 export function makeRoadCheck(rects = [], tol = 0.35) {
   const segs = [];
   COMPLEX.roads.filter(r => !r.tunnel && r.w >= 5).forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w }); });
-  return (x, z) => {
+  const check = (x, z, extra = 0) => {
     if (rects.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) return true;
     if (inPoly(x, z, GATE.pad)) return true;
-    for (const s of segs) if (segDist(x, z, s.a, s.b) < s.w / 2 + tol) return true;
+    for (const s of segs) if (segDist(x, z, s.a, s.b) < s.w / 2 + tol + extra) return true;
     return false;
   };
+  // 가장 가까운 찻길: 가운데 선 위의 점과 방향 (차선 도우미가 씀)
+  check.near = (x, z) => {
+    let best = null;
+    for (const s of segs) {
+      const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], l2 = dx * dx + dz * dz; if (!l2) continue;
+      const t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / l2)), px = s.a[0] + dx * t, pz = s.a[1] + dz * t, d = Math.hypot(x - px, z - pz);
+      if (!best || d - s.w / 2 < best.d - best.w / 2) { const l = Math.sqrt(l2); best = { d, w: s.w, px, pz, ux: dx / l, uz: dz / l }; }
+    }
+    return best;
+  };
+  return check;
+}
+
+// 찻길 길찾기 (바닥을 누르면 아빠 차가 찻길을 따라 거기로): 찻길 점들을 이은 그래프 + 다익스트라
+//  끝점이 다른 길 중간에 붙은 곳(T자 길)도 이어 준다. 정문을 지날 때는 가는 방향의 차로(들어올 때 북쪽 2칸 중 하나, 나갈 때 상가 쪽)로
+export function makeRoadGraph() {
+  const nodes = [], adj = [];
+  const nodeAt = (p) => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) < 1.2) return i; nodes.push([p[0], p[1]]); adj.push([]); return nodes.length - 1; };
+  const link = (i, j) => { if (i === j) return; const d = Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]); adj[i].push([j, d]); adj[j].push([i, d]); };
+  const roads = COMPLEX.roads.filter(r => !r.tunnel && r.w >= 5);
+  const segs = [];
+  roads.forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w, ia: nodeAt(r.pts[i]), ib: nodeAt(r.pts[i + 1]), extra: [] }); });
+  const proj = (s, x, z) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / l2)); return { t, x: s.a[0] + dx * t, z: s.a[1] + dz * t }; };
+  // T자 길: 길 끝점이 다른 길 가운데 가까이 있으면 그 자리에 점을 만들어 잇는다
+  roads.forEach(r => [r.pts[0], r.pts[r.pts.length - 1]].forEach(p => {
+    const ip = nodeAt(p);
+    segs.forEach(s => {
+      if (s.ia === ip || s.ib === ip) return;
+      const q = proj(s, p[0], p[1]);
+      if (q.t > 0.02 && q.t < 0.98 && Math.hypot(q.x - p[0], q.z - p[1]) < s.w / 2 + 2.5) { const iq = nodeAt([q.x, q.z]); s.extra.push({ t: q.t, i: iq }); link(ip, iq); }
+    });
+  }));
+  segs.forEach(s => { s.chain = [{ t: 0, i: s.ia }, ...s.extra.sort((p, q) => p.t - q.t), { t: 1, i: s.ib }]; for (let k = 0; k + 1 < s.chain.length; k++) link(s.chain[k].i, s.chain[k + 1].i); });
+  const nearest = (x, z) => { let best = null; segs.forEach(s => { const q = proj(s, x, z), d = Math.hypot(q.x - x, q.z - z) - s.w / 2; if (!best || d < best.d) best = { s, q, d }; }); return best; };
+  const nbrs = (n) => { const c = n.s.chain; let k = 0; while (k + 1 < c.length && c[k + 1].t < n.q.t) k++; return [c[k], c[Math.min(k + 1, c.length - 1)]]; };
+  const route = (sx, sz, tx, tz) => {
+    const A = nearest(sx, sz), B = nearest(tx, tz); if (!A || !B) return null;
+    const P = (n) => [n.q.x, n.q.z];
+    let pts;
+    if (A.s === B.s) pts = [P(A), P(B)];
+    else {
+      const N = nodes.length, dist = new Array(N).fill(Infinity), prev = new Array(N).fill(-1), done = new Array(N).fill(false);
+      nbrs(A).forEach(c => { const d = Math.hypot(nodes[c.i][0] - A.q.x, nodes[c.i][1] - A.q.z); if (d < dist[c.i]) dist[c.i] = d; });
+      const goal = new Map(nbrs(B).map(c => [c.i, Math.hypot(nodes[c.i][0] - B.q.x, nodes[c.i][1] - B.q.z)]));
+      let bestEnd = -1, bestLen = Infinity;
+      for (;;) {
+        let u = -1; for (let i = 0; i < N; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+        if (u < 0 || dist[u] >= bestLen) break;
+        done[u] = true;
+        if (goal.has(u) && dist[u] + goal.get(u) < bestLen) { bestLen = dist[u] + goal.get(u); bestEnd = u; }
+        adj[u].forEach(([v, w]) => { if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; } });
+      }
+      if (bestEnd < 0) return null;
+      const mid = []; for (let u = bestEnd; u >= 0; u = prev[u]) mid.unshift(nodes[u]);
+      pts = [P(A), ...mid, P(B)];
+    }
+    // 정문: 가로지르면 방향에 맞는 차로 가운데로
+    const out = [pts[0]];
+    for (let k = 1; k < pts.length; k++) {
+      const p = pts[k - 1], q = pts[k];
+      if ((p[0] - GATE.x) * (q[0] - GATE.x) < 0 && Math.abs((p[1] + q[1]) / 2 - 100) < 6) {
+        const east = q[0] > p[0], lz = east ? (GATE.lanes[0].z0 + GATE.lanes[0].z1) / 2 : (GATE.lanes[1].z0 + GATE.lanes[1].z1) / 2;
+        // 세 번째 값 = 가는 방향(+1 동쪽, -1 서쪽): 차로 점은 지나치기 전까지 꼭 거친다
+        const d = east ? 1 : -1, w0 = east ? GATE.x - 5.5 : 91.6, w1 = east ? 91.6 : GATE.x - 5.5;
+        out.push([w0, lz, d], [w1, lz, d]);
+      }
+      out.push(q);
+    }
+    return out;
+  };
+  return { route, nodes };
 }
