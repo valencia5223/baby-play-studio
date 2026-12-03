@@ -24,8 +24,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
-import { buildComplex } from './AdventureOutdoor.js';
-import { makePet, buildParking, planParking, buildFleet, buildRamps, makeNut, nutThumbs, NUT_INFO, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph } from './AdventureExtras.js';
+import { buildComplex, TRIP } from './AdventureOutdoor.js';
+import { makePet, buildParking, planParking, buildFleet, buildRamps, makeNut, nutThumbs, NUT_INFO, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph, buildDestParking } from './AdventureExtras.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
@@ -217,8 +217,9 @@ function makeShoe(kind, color) {
 export function makeParent(kind) {
   const root = new THREE.Group();
   const L = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const mom = kind === 'mom';
-  const skin = L('#ffe0c7'), hair = L(mom ? '#4a3426' : '#2b2622'), top = L(mom ? '#ff8fab' : '#4dabf7'), pants = L(mom ? '#8db4e2' : '#5c636e'), shoe = L(mom ? '#ffffff' : '#343a40');
+  // kind: mom · dad · grandma(할머니) · grandpa(할아버지)
+  const gm = kind === 'grandma', gp = kind === 'grandpa', mom = kind === 'mom' || gm;
+  const skin = L('#ffe0c7'), hair = L(gm || gp ? '#c8c8c8' : mom ? '#4a3426' : '#2b2622'), top = L(gm ? '#b197fc' : gp ? '#a9744f' : mom ? '#ff8fab' : '#4dabf7'), pants = L(gm ? '#868e96' : gp ? '#495057' : mom ? '#8db4e2' : '#5c636e'), shoe = L(mom && !gm ? '#ffffff' : '#343a40');
   const add = (parent, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const legs = [-1, 1].map(k => {
     const p = new THREE.Group(); p.position.set(k * 0.085, 0.82, 0); root.add(p);
@@ -239,7 +240,10 @@ export function makeParent(kind) {
   });
   const head = new THREE.Group(); head.position.set(0, 1.65, 0); root.add(head);
   add(head, new THREE.SphereGeometry(0.135, 20, 14), skin, 0, 0, 0);
-  if (mom) {
+  if (gm) {   // 짧은 파마머리 + 뒤에 쪽
+    add(head, new THREE.SphereGeometry(0.152, 20, 14), hair, 0, 0.03, -0.02).scale.set(1.05, 0.95, 1);
+    add(head, new THREE.SphereGeometry(0.07, 12, 10), hair, 0, 0.1, -0.13);
+  } else if (mom) {
     add(head, new THREE.SphereGeometry(0.145, 20, 14), hair, 0, 0.025, -0.025);
     add(head, new THREE.CylinderGeometry(0.13, 0.15, 0.32, 16), hair, 0, -0.12, -0.05).scale.set(1, 1, 0.75);   // 긴 머리
     add(head, new THREE.SphereGeometry(0.03, 8, 6), L('#ffd43b'), 0.1, 0.07, -0.06);                            // 머리핀
@@ -981,7 +985,19 @@ function AdventureScene({ audio, speak, onRestart }) {
     const actor = (mdl, S, kind) => ({ mdl, S, kind, path: [], phase: 0, reach: 0, face: null, seated: false, moving: false });
     const A1 = actor(par, P, PK), A2 = actor(par2, P2, PK2);
     const AD = PK === 'dad' ? A1 : A2, AM = PK === 'mom' ? A1 : A2;
+    // 할머니 · 할아버지: 삼익소월아파트 382동 앞 주차장에 나와 계신다 (누르면 아빠 차에 타심)
+    const DEST = TRIP.dest, GPA = makeParent('grandpa'), GMA = makeParent('grandma'); W.scene.add(GPA.root, GMA.root);
+    buildDestParking(W.scene, -DROP);
+    const AGP = actor(GPA, { x: 0, z: 0, rot: 0 }, 'grandpa'), AGM = actor(GMA, { x: 0, z: 0, rot: 0 }, 'grandma');
+    const resetGrand = () => {
+      const dx = DEST.stand[0] - DEST.park[0], dz = DEST.stand[1] - DEST.park[1], l = Math.hypot(dx, dz) || 1, px = -dz / l, pz = dx / l, rot = Math.atan2(-dx, -dz);
+      [[AGP, 0.55], [AGM, -0.55]].forEach(([A, k]) => { Object.assign(A, { seated: false, path: [], reach: 0, lift: 0, face: rot }); A.S.x = DEST.stand[0] + px * k; A.S.z = DEST.stand[1] + pz * k; A.S.rot = rot; A.mdl.root.scale.setScalar(1); });
+      g.grandIn = false;
+    };
+    resetGrand();
+    const nearGrand = (r = 9) => Math.hypot(C.x - DEST.park[0], C.z - DEST.park[1]) < r;
     const walkTo = (A, x, z) => { let p = nav1.find(A.S.x, A.S.z, x, z); if (!p.length || Math.hypot(p[p.length - 1].x - x, p[p.length - 1].z - z) > 0.5) p = [...p, { x, z }]; A.path = p; A.face = null; };
+    const walkPts = (A, pts) => { A.path = pts.map(([x, z]) => ({ x, z })); A.face = null; };   // 곧장 걷기 (할머니 댁 주차장은 길찾기 밖)
     const stepActor = (A, dt) => {
       A.moving = false;
       if (A.path.length) {
@@ -1088,16 +1104,57 @@ function AdventureScene({ audio, speak, onRestart }) {
     const ctl = { up: false, down: false, left: false, right: false, ax: 0, ay: 0 };   // ax·ay: 화면 스틱 (-1~1, 위 = -1)
     const honk = () => { if (g.mode !== 'drive') return; audio.playFreq(415, 'square', 0.3, 0.2); audio.playFreq(330, 'square', 0.3, 0.16); g.carFlashUntil = g.t + 0.6; pop('📯', C.x, -DROP + 2.4, C.z); };
     // 바닥을 누른 곳까지 찻길로 자동 운전 (스틱·화살표를 움직이면 직접 운전으로)
-    const driveTo = (x, z) => {
+    const driveTo = (x, z, quiet) => {
       const pts = ROADS.route(C.x, C.z, x, z); if (!pts || pts.length < 2) return;
       g.auto = { pts, i: 0, stuck: 0, ph: null, phUntil: 0, best: 1e9, bestT: g.t };
+      if (quiet) g.autoSaidT = g.t;
       marker.position.set(pts[pts.length - 1][0], -DROP + 0.03, pts[pts.length - 1][1]); marker.scale.setScalar(4); g.markerT = g.t;
       audio.playFreq(660, 'sine', 0.06, 0.15);
-      if (g.t - (g.autoSaidT ?? -99) > 20) { g.autoSaidT = g.t; say(VOICE.advAutoDrive()); }
+      if (!quiet && g.t - (g.autoSaidT ?? -99) > 20) { g.autoSaidT = g.t; say(VOICE.advAutoDrive()); }
+    };
+    // 할머니 · 할아버지 태우기 (g.mode 'pickup'): 유나 · 엄마는 3열로, 할아버지는 조수석, 할머니는 조수석 뒤
+    const startPickup = () => {
+      if (g.mode !== 'drive' || g.grandIn) return;
+      if (!nearGrand() || Math.abs(C.v) > 1) {   // 멀리 있으면 먼저 382동 앞까지 자동 운전
+        driveTo(DEST.park[0], DEST.park[1], true); if (g.auto) g.auto.then = 'pickup'; return;
+      }
+      g.auto = null; C.v = 0; g.mode = 'pickup'; g.tweens = [];
+      const dx = DEST.stand[0] - C.x, dz = DEST.stand[1] - C.z, lz = dx * Math.sin(C.h) + dz * Math.cos(C.h);
+      const around = lz < 0 ? [carW(3.5, -1.8), carW(3.5, 1.8)] : [];   // 차 왼쪽에 계시면 앞으로 돌아서 오른쪽(조수석 쪽)으로
+      const [gx, gz] = carW(0.15, 1.6), [mx, mz] = carW(-0.95, 1.6);
+      say(VOICE.advGrandHello()); g.happyUntil = g.t + 1.5;
+      for (let i = 0; i < 4; i++) later(() => pop(['👵', '👴', '💗'][i % 3], DEST.stand[0] + (Math.random() - 0.5), -DROP + 2.2, DEST.stand[1] + (Math.random() - 0.5)), i * 180);
+      const ding = () => { audio.playFreq(1500, 'square', 0.05, 0.12); later(() => audio.playFreq(1900, 'square', 0.05, 0.12), 90); };
+      g.scripts = [[
+        ['wait', 2.2],
+        ['do', () => doorOpen('rl')], ['wait', 0.8],
+        ['do', () => { DC.setSeat('rl', null, false); DC.setSeat('tl', 'yuna'); ding(); say(VOICE.advSeat3()); const [px, pz] = carW(-1.8, -1); for (let i = 0; i < 3; i++) later(() => pop('💗', px, -DROP + 2, pz), i * 150); }],
+        ['wait', 1.0], ['do', () => doorClose('rl')],
+        ['wait', 0.4], ['do', () => doorOpen('rr')], ['wait', 0.8],
+        ['do', () => { DC.setSeat('rr', null); DC.setSeat('tr', 'mom'); ding(); }],
+        ['wait', 0.5], ['do', () => walkPts(AGM, [...around, [mx, mz]])],
+        ['until', () => !AGM.path.length], ['do', () => enterCar(AGM, 'rr', 0.85)],
+        ['until', () => AGM.seated], ['wait', 0.4], ['do', () => doorClose('rr')],
+        ['until', () => AGP.seated && DOOR.fr.t === 0 && DOOR.fr.v < 0.02 && DOOR.rr.v < 0.02],
+        ['do', () => { g.grandIn = true; say(VOICE.advGrandIn()); g.happyUntil = g.t + 1.5; for (let i = 0; i < 5; i++) later(() => pop(['🎉', '💗', '🚗'][i % 3], C.x + (Math.random() - 0.5) * 2, -DROP + 2.4, C.z + (Math.random() - 0.5) * 2), i * 160); }],
+        ['wait', 4.5],
+        ['do', () => { g.mode = 'drive'; audio.playFreq(330, 'square', 0.18, 0.2); later(() => audio.playFreq(415, 'square', 0.25, 0.2), 200); }]
+      ], [
+        ['wait', 5.2], ['do', () => walkPts(AGP, [...around, [gx, gz]])],   // 할아버지는 조수석으로
+        ['until', () => !AGP.path.length], ['do', () => enterCar(AGP, 'fr', 0.85)],
+        ['until', () => AGP.seated], ['wait', 0.4], ['do', () => doorClose('fr')]
+      ]];
+    };
+    // 화면 버튼: 할머니 댁 가기 / (할머니 할아버지가 타셨으면) 우리 집 가기
+    const goGrand = () => {
+      if (g.mode !== 'drive') return;
+      if (g.grandIn) { driveTo(CAR0.x, CAR0.z, true); say(VOICE.advHomeGo()); }
+      else if (nearGrand(14)) startPickup();
+      else { driveTo(DEST.park[0], DEST.park[1], true); say(VOICE.advGrandGo()); g.autoSaidT = g.t; }
     };
     const parkCar = () => {
       if (g.mode !== 'drive' && g.mode !== 'board') return;
-      g.auto = null;
+      g.auto = null; resetGrand(); DC.setSeat('tl', null); DC.setSeat('tr', null); DC.setSeat('rl', null, true);
       Object.assign(C, { x: CAR0.x, z: CAR0.z, h: 0, v: 0, steer: 0 });
       DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = 0;
       Object.keys(DOOR).forEach(id => { DOOR[id].v = DOOR[id].t = 0; DC.setDoor(id, 0); DC.setSeat(id, null); });
@@ -1246,7 +1303,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
     apiRef.current = { openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
-      ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar };
+      ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand };
     // 키보드로도 운전 (화살표 · WASD · 스페이스 빵빵)
     const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
     const onKey = (e) => {
@@ -1314,7 +1371,10 @@ function AdventureScene({ audio, speak, onRestart }) {
       const r = cv.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
       ray.setFromCamera(ndc, camera);
-      if (g.mode === 'drive') { plane.constant = DROP; if (ray.ray.intersectPlane(plane, hit)) driveTo(hit.x, hit.z); return; }
+      if (g.mode === 'drive') {
+        if (!g.grandIn && ray.intersectObjects([GPA.root, GMA.root], true).length) { startPickup(); return; }   // 할머니 · 할아버지를 누르면 태우러
+        plane.constant = DROP; if (ray.ray.intersectPlane(plane, hit)) driveTo(hit.x, hit.z); return;
+      }
       const shown = (o) => { for (; o; o = o.parent) if (o.visible === false) return false; return true; };   // 숨긴 것(신고 간 신발 등)은 못 누름
       const hs = ray.intersectObjects(tapObjs, true).filter(h => shown(h.object) && !(h.object.userData.bRec?.fade < 0.5));   // 흐려진 동은 못 누름 (그 뒤 땅을 누른 것)
       if (g.mode === 'lobby') g.tourUntil = 0;
@@ -1327,7 +1387,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
-    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS };
+    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -1363,7 +1423,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         }
       }
       // 1층은 계단 높이를 따라간다
-      { const gy = g.mode === 'lobby' || g.mode === 'exit' ? heightAt1(g.x, g.z) : g.mode === 'board' || g.mode === 'drive' ? -DROP : 0; g.y += (gy - g.y) * Math.min(1, dt * 14); }
+      { const gy = g.mode === 'lobby' || g.mode === 'exit' ? heightAt1(g.x, g.z) : g.mode === 'board' || g.mode === 'drive' || g.mode === 'pickup' ? -DROP : 0; g.y += (gy - g.y) * Math.min(1, dt * 14); }
       if (g.mode === 'lobby' && g.y < -0.8 && !g.outside) {
         g.outside = true; audio.playFanfare(); say(VOICE.advOutside()); g.happyUntil = g.t + 3;
         g.tourUntil = g.t + 6.5; later(() => say(VOICE.advComplex()), 4200);   // 하늘로 올라가 단지 전체를 한 번 보여 준다
@@ -1376,11 +1436,21 @@ function AdventureScene({ audio, speak, onRestart }) {
         g.mode = 'ride'; g.path = [{ x: EX1 + 0.3, z: LZ0 - 0.6 }]; g.pending = () => { g.rot = 0; }; say(VOICE.advInside());
       }
       // ── 아빠 차 타기 · 운전 ──
-      const carMode = g.mode === 'board' || g.mode === 'drive';
+      const carMode = g.mode === 'board' || g.mode === 'drive' || g.mode === 'pickup';
       if (carMode) {
         g.scripts.forEach(sc => runScript(sc, dt));
         g.tweens = g.tweens.filter(tw => { const k = Math.min(1, (t - tw.t0) / tw.dur); tw.f(k); if (k >= 1) { if (tw.end) tw.end(); return false; } return true; });
         stepActor(A1, dt); stepActor(A2, dt);
+      }
+      if (g.mode !== 'home' && g.mode !== 'ride') {   // 할머니 · 할아버지 (차가 가까이 오면 손을 흔드심)
+        stepActor(AGP, dt); stepActor(AGM, dt);
+        const wave = !g.grandIn && carMode && Math.hypot(C.x - DEST.stand[0], C.z - DEST.stand[1]) < 40;
+        [AGP, AGM].forEach((A, i) => { if (wave && !A.moving && !A.seated && g.mode !== 'pickup' || (g.mode === 'pickup' && !A.path.length && !A.seated && t < g.happyUntil)) A.mdl.arms[1].rotation.set(0, 0, 2.6 + Math.sin(t * 8 + i) * 0.35); });
+        // 할머니 댁 앞에 오면 한 번 안내
+        if (g.mode === 'drive' && !g.grandIn) {
+          if (nearGrand(14) && !g.grandSaid && Math.abs(C.v) < 3) { g.grandSaid = true; say(VOICE.advGrandArrive()); g.happyUntil = t + 1; }
+          else if (!nearGrand(40)) g.grandSaid = false;
+        }
       }
       if (DC) Object.entries(DOOR).forEach(([id, d]) => { if (d.v !== d.t) { d.v += clamp(d.t - d.v, -dt / 0.55, dt / 0.55); DC.setDoor(id, d.v); } });
       if (g.mode === 'drive') {
@@ -1399,25 +1469,39 @@ function AdventureScene({ audio, speak, onRestart }) {
           while (A.i < P.length - 1 && passed(P[A.i])) A.i++;
           const [tx, tz] = P[A.i], dEnd = Math.hypot(last[0] - C.x, last[1] - C.z);
           const diff = wrapA(Math.atan2(-(tz - C.z), tx - C.x) - C.h);
-          if (dEnd < 2.6 && A.i === P.length - 1) { g.auto = null; thr = 0; str = 0; audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.15, 0.2), 120); say(VOICE.advArrived()); }
+          if (dEnd < 2.6 && A.i === P.length - 1) {
+            g.auto = null; thr = 0; str = 0; audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.15, 0.2), 120);
+            if (A.then === 'pickup') later(() => { C.v = 0; startPickup(); }, 700);
+            else if (!(nearGrand(14) && !g.grandIn)) say(VOICE.advArrived());   // 할머니 댁 앞이면 아래 '왔어요' 안내
+          }
           else {
             A.diff = diff;
-            if (dEnd < A.best - 1) { A.best = dEnd; A.bestT = t; }
+            if (dEnd < A.best - 1 || A.i > (A.bestI || 0)) { A.best = Math.min(A.best, dEnd); A.bestI = A.i; A.bestT = t; }   // 가까워지거나 경로점을 지나면 잘 가는 중
             if (t - A.bestT > 25) g.auto = null;   // 오래 가까워지지 않으면 포기 (스틱으로 직접)
             // 방향 바꾸기: 앞으로 크게 꺾기 ↔ 막히면 반대로 꺾으며 후진 (좁은 길 세 번 꺾어 돌기)
             if (A.ph && (t > A.phUntil || (A.ph === 'fwd' && Math.abs(diff) < 0.5))) A.ph = null;
             if (!A.ph && Math.abs(diff) > 1.9) { A.ph = 'fwd'; A.phUntil = t + 2.5; }
             if (A.ph === 'rev') { thr = -0.6; str = -Math.sign(diff); }
             else if (A.ph === 'fwd') { thr = 0.45; str = Math.sign(diff); }
-            else { str = clamp(diff * 1.8, -1, 1); thr = clamp(dEnd / 8, 0.35, 0.8) * (Math.abs(diff) > 0.7 ? 0.5 : 1); }
+            else {
+              str = clamp(diff * 1.8, -1, 1); thr = clamp(dEnd / 12, 0.3, 1) * (Math.abs(diff) > 0.7 ? 0.5 : 1);
+              // 꺾이는 곳 앞에서는 천천히
+              if (A.i < P.length - 1) {
+                const [nx, nz] = P[A.i + 1], turn = Math.abs(wrapA(Math.atan2(nz - tz, nx - tx) - Math.atan2(tz - C.z, tx - C.x))), dW = Math.hypot(tx - C.x, tz - C.z);
+                if (turn > 0.45 && dW < 6 + C.v * 1.6) thr = Math.min(thr, 5 / g.vmax);
+              }
+            }
           }
         }
+        // 가장 빠른 속도: 큰길(폭 10m+) 16m/s · 보통 길 11 · 단지 안 6.5
+        { const nr0 = onRoad.near(C.x, C.z), vm = nr0 && nr0.d < nr0.w / 2 + 1 ? (nr0.w >= 10 ? 16 : nr0.w >= 7 ? 11 : 6.5) : 6.5; g.vmax = g.vmax ? g.vmax + (vm - g.vmax) * Math.min(1, dt * 1.5) : vm; }
         if (Math.abs(thr) > 0.05) {   // 스틱을 민 만큼의 속도로 다가감 (반대로 밀면 세게 멈춤)
-          const want = thr > 0 ? thr * 6.5 : thr * 2.5, acc = C.v * thr < 0 ? 8 : 2.6 + Math.abs(thr);
+          const want = thr > 0 ? thr * g.vmax : thr * 2.5, acc = C.v * thr < 0 ? 8 : 2.6 + Math.abs(thr) * (g.vmax > 7 ? 2 : 1);
           C.v += clamp(want - C.v, -acc * dt, acc * dt);
         } else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 3.5 * dt);
-        C.v = clamp(C.v, -2.5, 6.5);
-        const maxSteer = Math.abs(C.v) < 3 ? 0.78 : 0.6;   // 천천히 갈 때는 더 많이 꺾임
+        if (C.v > g.vmax) C.v = Math.max(g.vmax, C.v - 6 * dt);
+        C.v = Math.max(C.v, -2.5);
+        const maxSteer = Math.abs(C.v) < 3 ? 0.78 : Math.abs(C.v) < 7 ? 0.6 : 0.4;   // 천천히 갈 때는 더 많이 꺾임
         C.steer += (str * maxSteer - C.steer) * Math.min(1, dt * 5);
         // 차선 도우미: 핸들을 거의 안 꺾으면 앞에 있는 찻길 가운데를 향해 천천히 방향을 맞춘다
         let roadH = null;
@@ -1611,7 +1695,9 @@ function AdventureScene({ audio, speak, onRestart }) {
       const outMode = g.mode === 'lobby' || g.mode === 'exit' || carMode, wideNow = outMode && !carMode && (g.wide || t < g.tourUntil);
       if (outMode) {   // 1층 로비: 위에서 내려다본다 (화면 위 = 북쪽). 단지: 조금 더 높이서 비스듬히. 단지 전체: 하늘 높이
         const inLobby = g.x > F1X0 - ST - 1 && g.x < HB.x1 + 0.5 && g.z > LZ0 - 3 && g.z < F1Z1 + 1 && g.y > -0.85;
-        if (g.mode === 'board') {   // 차 왼쪽(운전석 쪽)을 비스듬히 위에서: 오른쪽 문으로 타는 엄마도 지붕 너머로 보이게
+        if (g.mode === 'pickup') {   // 차 오른쪽(조수석 쪽)을 비스듬히 위에서: 할머니 · 할아버지가 타시는 쪽
+          const [ax, az] = carW(-0.5, 8.5); tmp.set(ax, -DROP + 6.8, az); g.cam.lerp(tmp, 1 - Math.exp(-dt * 2.5)); const [bx, bz] = carW(-0.3, 0); tmp.set(bx, -DROP + 0.7, bz); g.look.lerp(tmp, 1 - Math.exp(-dt * 2.5)); fov = 50;
+        } else if (g.mode === 'board') {   // 차 왼쪽(운전석 쪽)을 비스듬히 위에서: 오른쪽 문으로 타는 엄마도 지붕 너머로 보이게
           const [ax, az] = carW(-0.5, -8.5); tmp.set(ax, -DROP + 6.8, az); g.cam.lerp(tmp, 1 - Math.exp(-dt * 2.5)); const [bx, bz] = carW(-0.3, 0); tmp.set(bx, -DROP + 0.7, bz); g.look.lerp(tmp, 1 - Math.exp(-dt * 2.5)); fov = 50;
         } else if (g.mode === 'drive') {   // 차 뒤 위에서 따라감
           const fx = Math.cos(C.h), fz = -Math.sin(C.h);
@@ -1668,13 +1754,15 @@ function AdventureScene({ audio, speak, onRestart }) {
       const n = Math.round(g.el.floor), st = g.el.state;
       let hint = 'home', hintText = '';
       if (g.mode === 'lobby' || g.mode === 'exit') hint = g.outside ? 'outside' : 'lobby';
+      else if (g.mode === 'pickup') { hint = 'text'; hintText = g.grandIn ? '🎉 다 같이 탔어요!' : '👵👴 할아버지는 조수석, 할머니는 그 뒤에 타세요'; }
+      else if (g.mode === 'drive' && !g.grandIn && nearGrand(30) && t > (g.blockUntil || 0)) { hint = 'text'; hintText = '👵👴 할머니 할아버지를 콕 눌러 보세요!'; }
       else if (g.mode === 'board') { hint = 'text'; hintText = g.yunaIn ? '🚗 아빠는 운전석, 엄마는 뒷자리에 타요' : '🚗 다 같이 아빠 차에 타요!'; }
       else if (g.mode === 'drive') { hint = 'text'; hintText = t < (g.blockUntil || 0) ? (g.blockWhy === 'barIn' ? '🚧 들어오는 길이에요! 나가는 길은 상가 쪽' : g.blockWhy === 'barOut' ? '🚧 나가는 길이에요! 들어오는 길은 반대쪽' : g.blockWhy === 'island' ? '🚧 가운데 섬이에요' : '🚧 차는 찻길로만 다녀요!') : (g.auto ? '🚗 콕 누른 곳으로 가요! 스틱을 밀면 직접 운전' : '🕹️ 스틱으로 운전하거나, 가고 싶은 곳을 콕!'); }
       else if (g.mode === 'ride') { if (st === 'open') hint = 'pick'; else { hint = 'text'; hintText = st === 'moving' ? `🛗 슝~ ${n}층` : '🛗 문이 움직여요'; } }
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';
-      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}`;
-      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
+      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}|${g.grandIn}`;
+      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, grandIn: !!g.grandIn, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
     };
     raf = requestAnimationFrame(loop);
     later(() => say(g.restored && g.mode === 'lobby' ? VOICE.advBack() : VOICE.advStart()), 600);
@@ -1697,7 +1785,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       <style>{'@keyframes advPop { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 20% { transform: translateY(-14px) scale(1.2); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
         <button onClick={() => { apiRef.current.reset?.(); onRestart(); }} style={btn('#f6efe7', '#5c5248')}>🔄 처음부터</button>
-        <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#2b6cb0' }}>🏡 유나의 모험 · {ui.mode === 'home' ? '우리 집' : ui.mode === 'ride' ? `엘리베이터 ${ui.floor}층` : ui.mode === 'board' || ui.mode === 'drive' ? '아빠 차' : ui.done ? '우리 단지' : '1층'}</div>
+        <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#2b6cb0' }}>🏡 유나의 모험 · {ui.mode === 'home' ? '우리 집' : ui.mode === 'ride' ? `엘리베이터 ${ui.floor}층` : ui.mode === 'board' || ui.mode === 'drive' || ui.mode === 'pickup' ? '아빠 차' : ui.done ? '우리 단지' : '1층'}</div>
         {ui.done && ui.mode === 'lobby'
           ? <button onClick={() => apiRef.current.toggleWide()} style={btn(ui.wide ? '#4dabf7' : '#e7f5ff', ui.wide ? '#ffffff' : '#1c7ed6')}>{ui.wide ? '🚶 유나 보기' : '🔭 단지 전체'}</button>
           : <div style={{ width: '120px' }} />}
@@ -1807,6 +1895,7 @@ function AdventureScene({ audio, speak, onRestart }) {
             <button onClick={() => apiRef.current.honk()} aria-label="빵빵" style={{ position: 'absolute', right: '18px', bottom: '22px', width: '96px', height: '96px', borderRadius: '48px', border: '5px solid rgba(255,255,255,0.9)', background: 'rgba(232,89,12,0.9)', color: '#fff', fontSize: '2.4rem', cursor: 'pointer', touchAction: 'manipulation', boxShadow: '0 8px 16px -8px rgba(0,0,0,0.5)', padding: 0 }}>📯</button>
             <div style={{ position: 'absolute', right: '12px', top: '60px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button onClick={() => apiRef.current.parkCar()} style={{ ...btn('rgba(255,255,255,0.92)', '#1c4f9c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>🅿️ 주차하고 내리기</button>
+              <button onClick={() => apiRef.current.goGrand?.()} style={{ ...btn(ui.grandIn ? 'rgba(231,245,255,0.95)' : 'rgba(255,240,246,0.95)', ui.grandIn ? '#1c7ed6' : '#d6336c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>{ui.grandIn ? '🏠 우리 집 가기' : '👵 할머니 댁 가기'}</button>
             </div>
           </>;
         })()}

@@ -7,8 +7,10 @@
 // ═════════════════════════════════════════════════════════════════════════════
 import * as THREE from 'three';
 import CX from './adventureComplex.json';
+import TRIP from './adventureTrip.json';   // 할머니 댁(삼익소월아파트)까지 가는 길 · 둘레 건물 (scripts/update-trip.mjs)
 
 export const COMPLEX = CX;
+export { TRIP };
 const FLOOR = 2.75;   // 다른 동의 층 높이 (m)
 
 // 결정적인 난수 (나무 위치가 매번 같게)
@@ -218,16 +220,19 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   // ── 땅: 먼 곳까지 잔디, 단지 안은 밝은 잔디 ──
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: '#b5d98f' })); m.rotation.x = -Math.PI / 2; m.position.set((bx0 + bx1) / 2, Y - 0.05, (bz0 + bz1) / 2); m.receiveShadow = true; G.add(m); }
   flatPoly(bd, flatMat('#a6d87c'), Y - 0.02, G);
+  flatPoly(TRIP.dest.boundary, flatMat('#a6d87c'), Y - 0.02, G);   // 할머니 댁 단지
   const AREA = { playground: '#ffe8a3', pitch: '#8fd18a', school: '#ece6da', residential: '#d4e4bf', park: '#9fd884' };
   CX.areas.forEach((a, i) => flatPoly(a.pts, flatMat(AREA[a.kind] || '#d4e4bf'), Y - 0.015 + i * 0.0003, G));
 
   // ── 길: 큰길(진한 아스팔트) · 단지 안 찻길(조금 밝은 아스팔트) · 산책길(붉은 보도블럭). 찻길 옆 보도는 주차 칸 바깥에 (AdventureExtras planParking) ──
-  const roads = CX.roads.filter(r => !r.tunnel);
+  const roads = CX.roads.filter(r => !r.tunnel), tripRoads = TRIP.roads;
   const paveM = paveMat();
   const groups = [
-    [roads.filter(r => r.w >= 7), flatMat('#6f757d'), 0.004],
-    [roads.filter(r => r.w >= 5 && r.w < 7), flatMat('#7d838a'), 0.005],
-    [roads.filter(r => r.w < 5), paveM, 0.006]
+    [[...roads, ...tripRoads].filter(r => r.w >= 7), flatMat('#6f757d'), 0.004],
+    [[...roads, ...tripRoads].filter(r => r.w >= 5 && r.w < 7), flatMat('#7d838a'), 0.005],
+    [roads.filter(r => r.w < 5), paveM, 0.006],
+    [tripRoads.filter(r => r.w >= 7).map(r => ({ pts: r.pts, w: r.w + 4.4 })), paveM, 0.002],   // 할머니 댁 가는 큰길 양옆 보도
+    [tripRoads.filter(r => r.w >= 10).map(r => ({ pts: r.pts, w: 0.32 })), flatMat('#f5c842'), 0.007]   // 큰길 가운데 노란 선
   ];
   groups.forEach(([ls, mat, dy]) => { if (!ls.length) return; const m = new THREE.Mesh(stripGeo(ls), mat); m.position.y = Y + dy; m.receiveShadow = true; G.add(m); });
 
@@ -281,6 +286,7 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   };
   CX.buildings.forEach(b => addBuilding(b, true));
   CX.others.forEach(b => addBuilding(b, false));
+  TRIP.buildings.forEach(b => addBuilding(b, false));
   // 우리 동: '유나네 집' 표시 (14층 복도 쪽 = 서쪽 벽, 1404호 자리)
   const homeRec = buildings.find(b => b.home);
   if (homeRec) {
@@ -318,6 +324,29 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
   };
   trees.forEach((t, i) => { setTree(i, true); crowns.setColorAt(i, col.set(['#40c057', '#37b24d', '#51cf66', '#2f9e44'][Math.floor(t.c * 4)])); t.shown = true; nav.blockCircle(t.x, t.z, 0.3 * t.s); });
   trunks.castShadow = crowns.castShadow = true; G.add(trunks, crowns);
+  // 할머니 댁 가는 큰길 가로수 (길찾기 · 숨기기와 상관없이 그냥 서 있음)
+  { const st = [], R2 = rng(382), allRoads = [...roads, ...tripRoads].filter(r => r.w >= 5);
+    tripRoads.filter(r => r.w >= 7).forEach(r => {
+      for (let i = 0; i + 1 < r.pts.length; i++) {
+        const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
+        const ux = (bx - ax) / L, uz = (bz - az) / L, off = r.w / 2 + 1.6;
+        for (let s2 = 6; s2 < L - 4; s2 += 13) [-1, 1].forEach(k => {
+          const x = ax + ux * s2 - uz * off * k, z = az + uz * s2 + ux * off * k;
+          if (allRoads.some(o => { for (let j = 0; j + 1 < o.pts.length; j++) if (segDist(x, z, o.pts[j], o.pts[j + 1]) < o.w / 2 + 1) return true; return false; })) return;
+          if (TRIP.buildings.some(b => polyDist(x, z, b.pts) < 1.5)) return;
+          st.push({ x, z, s: 0.8 + R2() * 0.4, c: R2() });
+        });
+      }
+    });
+    if (st.length) {
+      const tk = new THREE.InstancedMesh(trunkGeo, trunks.material, st.length), cr = new THREE.InstancedMesh(crownGeo, crowns.material, st.length);
+      st.forEach((t, i) => {
+        M.compose(V.set(t.x, Y + 0.8 * t.s, t.z), Q, S.set(t.s, t.s, t.s)); tk.setMatrixAt(i, M);
+        M.compose(V.set(t.x, Y + 2.6 * t.s, t.z), Q, S.set(t.s, t.s * 1.1, t.s)); cr.setMatrixAt(i, M);
+        cr.setColorAt(i, col.set(['#40c057', '#37b24d', '#51cf66', '#2f9e44'][Math.floor(t.c * 4)]));
+      });
+      tk.castShadow = cr.castShadow = true; G.add(tk, cr);
+    } }
 
   // 카메라와 유나 사이를 가리는 나무는 잠깐 숨긴다 (카메라는 유나 남쪽 위)
   const hideTreesNear = (x, z, camX, camZ) => {

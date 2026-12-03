@@ -4,7 +4,7 @@
 //    (혼다 파일럿 4세대 2023 은 makePilot 에서 실제 생김새대로 따로 만든다)
 //  - buildParking: 420동 동쪽(집 창 쪽) 길 사이 주차장 칸 + 차들, 길찾기에서 차 자리를 막는다
 import * as THREE from 'three';
-import { COMPLEX, inPoly, segDist, polyDist, paveMat, PAVE_M } from './AdventureOutdoor.js';
+import { COMPLEX, TRIP, inPoly, segDist, polyDist, paveMat, PAVE_M } from './AdventureOutdoor.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
@@ -290,28 +290,41 @@ function makePilot() {
     const d = doors[id]; d.open = v; d.pivot.rotation.y = d.k * 1.15 * v; d.pivot.visible = v > 0.015;
     seats[id].hole.visible = v > 0.015;
   };
-  const setSeat = (id, who) => { const st = seats[id]; st.who = who; drawSeat(st); st.face.visible = !!who; };
+  // 3열 (트렁크 앞 쪽창): 문은 없고 쪽창에 얼굴만. tl = 3열 왼쪽(운전석 쪽) · tr = 3열 오른쪽
+  [['tl', -1], ['tr', 1]].forEach(([id, k]) => {
+    const fcv = document.createElement('canvas'); fcv.width = 128; fcv.height = 128;
+    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
+    const face = mk(root, new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ map: ftex, transparent: true, opacity: 0.85, depthWrite: false }), -1.8, 1.46, k * (GW / 2 + 0.02), { cast: false });
+    if (k < 0) face.rotation.y = Math.PI; face.visible = false;
+    seats[id] = { cv: null, fcv, ftex, face, front: false, who: null, child: false };
+  });
+  // child: 카시트가 그 자리에 있는지 (유나가 3열로 옮기면 카시트도 같이)
+  const setSeat = (id, who, child) => { const st = seats[id]; st.who = who; if (child != null) st.child = child; drawSeat(st); st.face.visible = !!who; };
   root.scale.x = 5.09 / 5.07;   // 실제 전장 5,090mm (단면은 5.07 기준으로 그림)
   return { root, setLights, length: 5.09, width: W, setDoor, setSeat, doors };
 }
 
 // 차 안 그림: 어두운 실내 + 좌석(운전석은 핸들, 운전석 뒤는 분홍 카시트) + 앉은 사람
 function drawFace(c, who, cx, cy, r) {   // 위에서 아래로: 머리카락 · 얼굴 · 옷
-  const mom = who === 'mom', dad = who === 'dad';
-  c.fillStyle = dad ? '#4dabf7' : mom ? '#ff8fab' : '#ffd43b';   // 옷 (makeParent · makeYuna 와 같은 색)
+  const gm = who === 'grandma', gp = who === 'grandpa', mom = who === 'mom' || gm, dad = who === 'dad' || gp;
+  const hairC = gm || gp ? '#c8c8c8' : dad ? '#2b2622' : mom ? '#4a3426' : '#3b2a20';
+  c.fillStyle = gm ? '#b197fc' : gp ? '#a9744f' : dad ? '#4dabf7' : mom ? '#ff8fab' : '#ffd43b';   // 옷 (makeParent · makeYuna 와 같은 색)
   c.beginPath(); c.ellipse(cx, cy + r * 1.9, r * 1.25, r * 0.95, 0, Math.PI, 0); c.fill();
-  c.fillStyle = dad ? '#2b2622' : mom ? '#4a3426' : '#3b2a20';
-  if (mom) { c.beginPath(); c.ellipse(cx, cy + r * 0.35, r * 1.15, r * 1.35, 0, 0, Math.PI * 2); c.fill(); }
+  c.fillStyle = hairC;
+  if (gm) { c.beginPath(); c.arc(cx, cy - r * 1.05, r * 0.45, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(cx, cy + r * 0.05, r * 1.15, r * 1.05, 0, 0, Math.PI * 2); c.fill(); }   // 쪽진 파마머리
+  else if (mom) { c.beginPath(); c.ellipse(cx, cy + r * 0.35, r * 1.15, r * 1.35, 0, 0, Math.PI * 2); c.fill(); }
   if (!mom && !dad) [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 1.1, cy - r * 0.1, r * 0.42, 0, Math.PI * 2); c.fill(); });   // 양 갈래
   c.fillStyle = '#ffe0c7'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
-  c.fillStyle = dad ? '#2b2622' : mom ? '#4a3426' : '#3b2a20';
+  c.fillStyle = hairC;
   c.beginPath(); c.arc(cx, cy - r * 0.12, r * 1.04, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  if (gp) { c.strokeStyle = '#495057'; c.lineWidth = Math.max(2, r * 0.07); [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.38, cy + r * 0.12, r * 0.24, 0, Math.PI * 2); c.stroke(); }); }   // 할아버지 안경
   c.fillStyle = '#2b1d16'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.36, cy + r * 0.12, r * 0.12, 0, Math.PI * 2); c.fill(); });
   c.fillStyle = 'rgba(251,113,133,0.55)'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.58, cy + r * 0.42, r * 0.17, 0, Math.PI * 2); c.fill(); });
   c.strokeStyle = '#e11d48'; c.lineWidth = Math.max(2, r * 0.08); c.beginPath(); c.arc(cx, cy + r * 0.38, r * 0.26, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
   if (!mom && !dad) { c.fillStyle = '#f472b6'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * r * 0.85, cy - r * 0.55, r * 0.16, 0, Math.PI * 2); c.fill(); }); }
 }
 function drawSeat(st) {
+  if (!st.cv) { drawSeatFace(st); return; }   // 3열: 쪽창 얼굴만
   const c = st.cv.getContext('2d'), W2 = 256;
   c.fillStyle = '#2f3439'; c.fillRect(0, 0, W2, W2);
   c.fillStyle = '#23272b'; c.fillRect(0, 196, W2, 60);                                   // 바닥
@@ -338,6 +351,9 @@ function drawSeat(st) {
     c.strokeStyle = '#111418'; c.lineWidth = 12; c.beginPath(); c.ellipse(84, 112, 22, 40, 0, 0, Math.PI * 2); c.stroke();
   }
   st.tex.needsUpdate = true;
+  drawSeatFace(st);
+}
+function drawSeatFace(st) {
   const f = st.fcv.getContext('2d'); f.clearRect(0, 0, 128, 128);
   if (st.who) { if (st.who === 'yuna') { f.fillStyle = 'rgba(240,101,149,0.8)'; f.fillRect(30, 20, 68, 108); } drawFace(f, st.who, 64, 58, 30); }
   st.ftex.needsUpdate = true;
@@ -958,19 +974,28 @@ export function buildGate(parent, nav, groundY) {
 
 // 차가 다닐 수 있는 곳: 찻길(폭 5m 이상, 땅속 길 제외) · 정문 앞 넓은 곳 · rects(아빠 차 칸에서 길로 나가는 곳)
 // tol = 길 가장자리에서 조금 밖까지 봐줌 (꺾을 때 모서리)
+// 차가 다니는 길: 단지 둘레 찻길 + 할머니 댁 가는 길
+const DRIVE_ROADS = () => [...COMPLEX.roads, ...TRIP.roads].filter(r => !r.tunnel && r.w >= 5);
 export function makeRoadCheck(rects = [], tol = 0.35) {
   const segs = [];
-  COMPLEX.roads.filter(r => !r.tunnel && r.w >= 5).forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w }); });
+  DRIVE_ROADS().forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w }); });
+  // 길이 많아(할머니 댁 가는 길까지) 16m 칸마다 가까운 선분만 본다
+  const CS = 16, grid = new Map(), ck = (i, j) => i * 100003 + j;
+  segs.forEach(s => {
+    const pad = s.w / 2 + 3, i0 = Math.floor((Math.min(s.a[0], s.b[0]) - pad) / CS), i1 = Math.floor((Math.max(s.a[0], s.b[0]) + pad) / CS), j0 = Math.floor((Math.min(s.a[1], s.b[1]) - pad) / CS), j1 = Math.floor((Math.max(s.a[1], s.b[1]) + pad) / CS);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = ck(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); }
+  });
+  const cell = (x, z) => grid.get(ck(Math.floor(x / CS), Math.floor(z / CS))) || [];
   const check = (x, z, extra = 0) => {
     if (rects.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) return true;
     if (inPoly(x, z, GATE.pad)) return true;
-    for (const s of segs) if (segDist(x, z, s.a, s.b) < s.w / 2 + tol + extra) return true;
+    for (const s of cell(x, z)) if (segDist(x, z, s.a, s.b) < s.w / 2 + tol + extra) return true;
     return false;
   };
   // 가장 가까운 찻길: 가운데 선 위의 점과 방향 (차선 도우미가 씀)
   check.near = (x, z) => {
     let best = null;
-    for (const s of segs) {
+    for (const s of (cell(x, z).length ? cell(x, z) : segs)) {
       const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], l2 = dx * dx + dz * dz; if (!l2) continue;
       const t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / l2)), px = s.a[0] + dx * t, pz = s.a[1] + dz * t, d = Math.hypot(x - px, z - pz);
       if (!best || d - s.w / 2 < best.d - best.w / 2) { const l = Math.sqrt(l2); best = { d, w: s.w, px, pz, ux: dx / l, uz: dz / l }; }
@@ -986,7 +1011,7 @@ export function makeRoadGraph() {
   const nodes = [], adj = [];
   const nodeAt = (p) => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) < 1.2) return i; nodes.push([p[0], p[1]]); adj.push([]); return nodes.length - 1; };
   const link = (i, j) => { if (i === j) return; const d = Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]); adj[i].push([j, d]); adj[j].push([i, d]); };
-  const roads = COMPLEX.roads.filter(r => !r.tunnel && r.w >= 5);
+  const roads = DRIVE_ROADS();
   const segs = [];
   roads.forEach(r => { for (let i = 0; i + 1 < r.pts.length; i++) segs.push({ a: r.pts[i], b: r.pts[i + 1], w: r.w, ia: nodeAt(r.pts[i]), ib: nodeAt(r.pts[i + 1]), extra: [] }); });
   const proj = (s, x, z) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / l2)); return { t, x: s.a[0] + dx * t, z: s.a[1] + dz * t }; };
@@ -1038,4 +1063,31 @@ export function makeRoadGraph() {
     return out;
   };
   return { route, nodes };
+}
+
+// 할머니 댁(삼익소월아파트 382동) 앞 주차장: 길에서 건물 쪽으로 한 줄 주차 칸 + 세워 둔 차들
+//  할머니 · 할아버지가 서 계신 칸(TRIP.dest.stand)은 비워 둔다
+export function buildDestParking(parent, groundY) {
+  const D = TRIP.dest, G = new THREE.Group(); parent.add(G);
+  const dx = D.stand[0] - D.park[0], dz = D.stand[1] - D.park[1], l = Math.hypot(dx, dz) || 1, u = [dx / l, dz / l], p = [-u[1], u[0]];
+  const ROAD_HALF = 2.5, DEPTH = 5.4, SW = 2.5, N = 8;   // 길 가장자리부터 칸 깊이 · 칸 폭 · 한쪽 칸 수
+  const at = (a, b) => [D.park[0] + u[0] * a + p[0] * b, D.park[1] + u[1] * a + p[1] * b];
+  const pos = [], line = [];
+  const quad = (arr, c) => { const [a, b, cc, d] = c; arr.push(a[0], 0, a[1], b[0], 0, b[1], cc[0], 0, cc[1], a[0], 0, a[1], cc[0], 0, cc[1], d[0], 0, d[1]); };
+  const a0 = ROAD_HALF - 0.2, a1 = ROAD_HALF + DEPTH, b0 = -(N + 0.5) * SW, b1 = (N + 0.5) * SW;
+  quad(pos, [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)]);
+  for (let k = -N; k <= N + 1; k++) { const b = (k - 0.5) * SW; quad(line, [at(ROAD_HALF + 0.3, b - 0.05), at(a1 - 0.2, b - 0.05), at(a1 - 0.2, b + 0.05), at(ROAD_HALF + 0.3, b + 0.05)]); }
+  const mesh = (arr, color, dy) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); m.position.y = groundY + dy; m.receiveShadow = true; G.add(m); };
+  mesh(pos, '#8f959d', 0.009); mesh(line, '#ffffff', 0.013);
+  // 세워 둔 차 (앞이 건물 쪽). 가운데 칸(할머니 자리)과 그 옆 한 칸은 비움
+  const COLS = ['#f1f3f5', '#212529', '#868e96', '#ced4da', '#1c3d6e', '#f8f9fa', '#7b2d26', '#495057'];
+  let s = 382; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const h = Math.atan2(-u[1], u[0]);
+  for (let k = -N; k <= N; k++) {
+    if (k === 0 || k === 1 || rnd() < 0.25) continue;
+    const car = makeCar(FLEET_TYPES[Math.floor(rnd() * FLEET_TYPES.length)], COLS[Math.floor(rnd() * COLS.length)]);
+    const [x, z] = at(ROAD_HALF + DEPTH / 2 + 0.1, k * SW);
+    car.root.position.set(x, groundY, z); car.root.rotation.y = h; G.add(car.root);
+  }
+  return G;
 }
