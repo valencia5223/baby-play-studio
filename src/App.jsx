@@ -1232,6 +1232,9 @@ function pickBearChoices(targetFood) {
 }
 
 // 🎵 Vite 동적 파일 스캐너: public/music/ 폴더 안의 모든 MP3 파일을 자동으로 감지하여 100% 실시간 리스트화!
+// 맨 위 '🚗 우리 동네' 버튼 보이기 (지금은 숨김)
+const SHOW_TOWN_BUTTON = false;
+
 const musicModules = import.meta.glob('/public/music/*.mp3', { query: '?url', eager: true });
 
 const LOCAL_NURSERY_SONGS = Object.keys(musicModules).map((filePath, i) => {
@@ -4421,8 +4424,8 @@ export default function App() {
           }}>
             🌙 그림책
           </button>
-          {/* 🚗 우리 동네 (탭 줄 대신 맨 위에, 예전 로또 뽑기 자리) */}
-          <button onClick={() => {
+          {/* 🚗 우리 동네 (탭 줄 대신 맨 위에, 예전 로또 뽑기 자리) — 지금은 숨김 (SHOW_TOWN_BUTTON 을 true 로 하면 다시 보임) */}
+          {SHOW_TOWN_BUTTON && <button onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('town');
             audioEngine.playFreq(520, 'sine', 0.15);
@@ -4433,7 +4436,7 @@ export default function App() {
             boxShadow: activeTab === 'town' ? '0 8px 18px -8px rgba(15,95,86,0.55)' : 'none'
           }}>
             🚗 우리 동네
-          </button>
+          </button>}
           {/* 🌱 무 뽑기 (RadishGame.jsx) */}
           <button onClick={() => {
             audioEngine.interruptVoice();
