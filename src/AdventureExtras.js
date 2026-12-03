@@ -1281,24 +1281,38 @@ export function makePilotCabin() {
   seat('fl', 0.02, -0.42, true); seat('fr', 0.02, 0.42, true);
   seat('rl', -0.88, -0.42, false); seat('rr', -0.88, 0.42, false);
   seat('tl', -1.85, -0.42, false, true); seat('tr', -1.85, 0.42, false, true);
-  // ── 유나 카시트: 360° 회전형(스핀) ISOFIX — 둥근 회전 받침 · 깊은 머리 날개 · 옆 충격 흡수 패드 · 5점식 벨트 (차콜 그레이) ──
+  // ── 유나 카시트: 조이(Joie) 스핀 360 — 검정 천 · 짙은 회색 안쪽 쿠션 · 큰 차양(그물 창) · 옆 그물 패널 · 둥근 회전 받침 + ISOFIX + 바닥 지지다리 ──
   const kidSeat = new THREE.Group(); root.add(kidSeat);
-  { const shell = L('#3b3f45'), fab = L('#5f666f'), fab2 = L('#868e96'), baseM = L('#202327'), ks = (geo, mat, x, y, z, r) => mk(kidSeat, geo, mat, x, y, z, { ...o, r });
-    ks(new THREE.CylinderGeometry(0.2, 0.22, 0.07, 28), baseM, 0.0, 0.77, 0);            // 회전 받침
-    ks(new THREE.TorusGeometry(0.2, 0.008, 6, 32), L('#adb5bd'), 0.0, 0.805, 0, [Math.PI / 2, 0, 0]);
-    ks(new THREE.BoxGeometry(0.36, 0.08, 0.36), shell, 0.02, 0.85, 0);                     // 엉덩이 자리
-    ks(new THREE.BoxGeometry(0.3, 0.03, 0.28), fab, 0.03, 0.9, 0);
-    ks(new THREE.BoxGeometry(0.07, 0.62, 0.42), shell, -0.17, 1.13, 0, [0, 0, 0.1]);       // 등받이 껍데기
-    ks(new THREE.BoxGeometry(0.03, 0.5, 0.3), fab, -0.13, 1.12, 0, [0, 0, 0.1]);
+  { const blk = L('#1e2023', { side: DS }), blk2 = L('#2a2c30'), inner = L('#46494f'), baseM = L('#2b2d31'), ks = (geo, mat, x, y, z, r) => mk(kidSeat, geo, mat, x, y, z, { ...o, r });
+    // 받침: 둥근 회전판 · 은색 띠 · ISOFIX 팔 · 앞쪽 바닥 지지다리
+    ks(new THREE.CylinderGeometry(0.21, 0.23, 0.08, 32), baseM, 0.0, 0.76, 0);
+    ks(new THREE.TorusGeometry(0.215, 0.007, 6, 36), L('#adb5bd'), 0.0, 0.79, 0, [Math.PI / 2, 0, 0]);
+    [-1, 1].forEach(k => ks(new THREE.BoxGeometry(0.22, 0.03, 0.03), L('#868e96'), -0.2, 0.74, k * 0.15));
+    ks(new THREE.BoxGeometry(0.035, 0.36, 0.05), L('#3d4046'), 0.26, 0.56, 0); ks(new THREE.BoxGeometry(0.09, 0.03, 0.1), L('#3d4046'), 0.27, 0.4, 0);
+    // 의자 통: 둥근 앞 · 깊은 옆 (둥글게)
+    ks(new THREE.BoxGeometry(0.34, 0.1, 0.38), blk, 0.0, 0.85, 0);
+    ks(new THREE.CylinderGeometry(0.06, 0.06, 0.38, 16), blk, 0.17, 0.86, 0, [Math.PI / 2, 0, 0]);   // 둥근 앞 끝
+    ks(new THREE.BoxGeometry(0.28, 0.03, 0.26), inner, 0.03, 0.91, 0);
+    ks(new THREE.BoxGeometry(0.08, 0.66, 0.42), blk, -0.18, 1.14, 0, [0, 0, 0.1]);         // 등받이
+    ks(new THREE.BoxGeometry(0.03, 0.56, 0.28), inner, -0.13, 1.14, 0, [0, 0, 0.1]);
     [-1, 1].forEach(k => {
-      ks(new THREE.BoxGeometry(0.3, 0.36, 0.05), shell, -0.04, 1.06, k * 0.21);            // 몸 옆 날개
-      ks(new THREE.BoxGeometry(0.26, 0.3, 0.012), fab, -0.03, 1.07, k * 0.183);
-      const hw = ks(new THREE.BoxGeometry(0.26, 0.26, 0.05), shell, 0.0, 1.43, k * 0.21, [0, -k * 0.3, 0]);   // 머리 날개 (앞이 바깥으로 벌어짐)
-      ks(new THREE.BoxGeometry(0.22, 0.22, 0.012), fab2, 0.0, 1.43, k * 0.186, [0, -k * 0.3, 0]);
-      hw.userData.k = k;
+      ks(new THREE.SphereGeometry(1, 20, 14), blk, -0.03, 1.04, k * 0.21, null).scale.set(0.2, 0.24, 0.06);   // 몸 옆 날개 (둥글게)
+      ks(new THREE.SphereGeometry(1, 16, 10), blk2, 0.0, 1.0, k * 0.265, null).scale.set(0.12, 0.12, 0.01);   // 옆 그물 패널
+      ks(new THREE.SphereGeometry(1, 18, 12), inner, -0.05, 1.42, k * 0.17, null).scale.set(0.12, 0.13, 0.035);   // 머리 쿠션
+      ks(new THREE.SphereGeometry(1, 18, 12), blk, -0.06, 1.42, k * 0.205, null).scale.set(0.15, 0.17, 0.04);     // 머리 날개
+      ks(new THREE.BoxGeometry(0.08, 0.1, 0.05), inner, -0.02, 1.2, k * 0.08);               // 어깨 패드
     });
-    ks(new THREE.BoxGeometry(0.08, 0.28, 0.38), shell, -0.12, 1.44, 0);                    // 머리 받침 뒤
-    ks(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 18), L('#2b2f34'), 0.02, 1.2, -0.25, [Math.PI / 2, 0, 0]);   // 옆 충격 흡수 패드 (문 쪽)
+    ks(new THREE.BoxGeometry(0.08, 0.3, 0.38), blk, -0.13, 1.44, 0);                        // 머리 받침
+    // 큰 차양: 머리 위 반원 지붕이 앞으로 나와 있고, 위에 그물 창
+    { const cn = ks(new THREE.CylinderGeometry(0.23, 0.23, 0.44, 24, 1, true, -Math.PI / 2, Math.PI), blk, 0.05, 1.38, 0, [0, 0, Math.PI / 2]);
+      cn.rotation.set(-Math.PI / 2, 0, Math.PI / 2);   // 원기둥 축 → 앞뒤(x), 반쪽 → 위
+      ks(new THREE.TorusGeometry(0.23, 0.012, 6, 24, Math.PI), blk2, 0.27, 1.38, 0, [0, Math.PI / 2, 0]);   // 앞 테두리
+      ks(new THREE.BoxGeometry(0.16, 0.01, 0.12), L('#5c636b', { transparent: true, opacity: 0.55 }), 0.02, 1.612, 0);   // 그물 창
+    }
+    // 옆 'Joie' 글자 (문 쪽)
+    { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48; const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.font = 'italic bold 34px Arial'; c.textBaseline = 'middle'; c.fillText('Joie', 20, 26);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const lg = ks(new THREE.PlaneGeometry(0.1, 0.0375), new THREE.MeshBasicMaterial({ map: tx, transparent: true }), 0.08, 0.86, -0.192); lg.rotation.y = Math.PI; }
     // 유나 몸 · 다리 (노래하면 콩콩) · 5점식 벨트 + 가슴 클립
     ks(new THREE.CapsuleGeometry(0.1, 0.12, 4, 10), L('#ffd43b'), -0.03, 1.03, 0, null).scale.set(0.8, 1, 1.1);
     const legs = new THREE.Group(); legs.position.set(0.06, 0.94, 0); kidSeat.add(legs);
