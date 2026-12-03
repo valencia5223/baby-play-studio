@@ -1546,7 +1546,7 @@ function AdventureScene({ audio, speak, onRestart }) {
           }
         }
         // 가장 빠른 속도: 큰길(폭 10m+) 16m/s · 보통 길 11 · 단지 안 6.5
-        { const nr0 = onRoad.near(C.x, C.z), vm = nr0 && nr0.d < nr0.w / 2 + 1 ? (nr0.w >= 10 ? 16 : nr0.w >= 7 ? 11 : 6.5) : 6.5; g.vmax = g.vmax ? g.vmax + (vm - g.vmax) * Math.min(1, dt * (vm < g.vmax ? 4 : 1.5)) : vm;   // 좁은 길에 들어서면 빨리 줄임 }
+        { const nr0 = onRoad.near(C.x, C.z), vm = nr0 && nr0.d < nr0.w / 2 + 1 ? (nr0.w >= 10 ? 16 : nr0.w >= 7 ? 11 : 6.5) : 6.5; g.vmax = g.vmax ? g.vmax + (vm - g.vmax) * Math.min(1, dt * (vm < g.vmax ? 4 : 1.5)) : vm; }   // 좁은 길에 들어서면 빨리 줄임
         if (Math.abs(thr) > 0.05) {   // 스틱을 민 만큼의 속도로 다가감 (반대로 밀면 세게 멈춤)
           const want = thr > 0 ? thr * g.vmax : thr * 2.5, acc = C.v * thr < 0 ? 8 : want < C.v - 0.3 ? 5 : 2.6 + Math.abs(thr) * (g.vmax > 7 ? 2 : 1);   // 줄일 때는 브레이크
           C.v += clamp(want - C.v, -acc * dt, acc * dt);
