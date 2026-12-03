@@ -12,12 +12,15 @@
 //  - 엘리베이터는 실제로 움직이지 않고, 문이 닫힌 동안 문 밖 풍경을 바꾼다 (1층 = lobbyG, 나머지 층 = floorG)
 //  - 1층 계단으로 나가면 아파트 단지(AdventureOutdoor.js): 실제 단지 배치(OpenStreetMap)대로 동·길·나무, 어디든 걸어 다닌다
 //    처음 나가면 하늘에서 단지 전체를 한 번 보여 준다. 유나가 있던 곳은 저장해 두었다가(POS_KEY) 다음에 거기서 시작한다
+//  - 단지에서는 강아지·고양이(AdventureExtras.js makePet)를 골라 목줄을 잡고 같이 산책한다 (고른 친구도 POS_KEY 에 저장)
+//  - 420동 동쪽(1층 통로로 나가는 쪽) 주차장에 아빠 차(흰색 파일럿, buildParking). 옆을 지나가면 '아빠 차다!', 누르면 빵빵 + 불 깜빡
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
 import { buildComplex } from './AdventureOutdoor.js';
+import { makePet, buildParking } from './AdventureExtras.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
@@ -32,6 +35,12 @@ const F1X0 = -2.5, F1X1 = 6.2, F1Z1 = LZ0 + 3.0, SZ0 = LZ0 + 0.5, SZ1 = LZ0 + 2.
 const HB = { x0: -1.72, x1: 10.12, z0: -27.04, z1: 6.96 };
 const FLOOR_H = 2.6;                     // 한 층 높이 (1층 바닥 y=0, 2층 바닥 2.55 쯤)
 const POS_KEY = 'bps_adv_pos_v1';        // 유나가 마지막으로 있던 곳 (다음에 거기서 시작)
+// 420동 동쪽 주차장: 차 앞이 건물 쪽(x PK_X0), 1층 통로 앞(z PK_GAP)은 사람 다니는 건널목. 아빠 차는 통로 바로 남쪽 칸(0번)
+const PK_X0 = 11.4, PK_X1 = 16.4, PK_GAP = [-10.9, -6.0];
+const PK_STALLS = [[-6.0, -3.5], [-3.5, -1.0], [-1.0, 1.5], [1.5, 4.0], [4.0, 6.5], [-13.4, -10.9], [-15.9, -13.4], [-18.4, -15.9], [-20.9, -18.4], [-23.4, -20.9], [-25.9, -23.4]];
+// 산책 친구 소리 (생생 카드의 강아지·고양이와 같은 녹음)
+const PET_SOUND = { dog: { id: 'dog', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' }, cat: { id: 'cat', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' } };
+const PET_NAMES = { dog: '강아지', cat: '고양이' };
 function heightAt1(x, z) {
   if (x >= F1X0 && x <= F1X1 && z > LZ0 - 3 && z < F1Z1 + 0.1) return 0;
   const onStair = z > SZ0 - 0.05 && z < SZ1 + 0.05;
@@ -797,7 +806,8 @@ export default function AdventureGame(props) {
 function AdventureScene({ audio, speak, onRestart }) {
   const wrapRef = useRef(null), canvasRef = useRef(null), apiRef = useRef({});
   const [shoePick, setShoePick] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);   // 처음 밖에 나왔을 때 잠깐 '밖에 나왔어요!'   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
+  const [celebrate, setCelebrate] = useState(false);
+  const [petPick, setPetPick] = useState(false);   // 산책 친구 고르기 창   // 처음 밖에 나왔을 때 잠깐 '밖에 나왔어요!'   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
   const [ui, setUi] = useState({ hint: 'home', hintText: '', mode: 'home', floor: HOME, busy: false, done: false, target: null });
 
   useEffect(() => {
@@ -812,11 +822,12 @@ function AdventureScene({ audio, speak, onRestart }) {
     const OUT = buildComplex(W.lobbyG, {
       groundY: -DROP,
       home: { ...HB, baseY: 2.55, top: 2.55 + (ADV_FLOORS - 1) * FLOOR_H, homeFloor: HOME, floorH: FLOOR_H, mark: 3.5 },
-      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5]]
+      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5]]
     });
     W.solids1.forEach(r => OUT.nav.blockRect(r));
     if (OUT.homeRec) OUT.homeRec.mats.push(...W.f1Mats);   // 1층 벽도 420동과 같이 흐려진다
     const nav1 = OUT.nav;
+    const PARK = buildParking(W.lobbyG, nav1, { x0: PK_X0, x1: PK_X1, groundY: -DROP, walk: [HB.x1, PK_X0], gap: PK_GAP, stalls: PK_STALLS, dad: 0 });
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2500);
     const yuna = makeYuna(); W.scene.add(yuna.root);
     // 엄마 또는 아빠 (무작위): 현관문이 열리면 복도에 나타나 기다리고, 유나가 나가면 자동으로 손을 잡고 옆에서 같이 걷는다. 집 안에서는 유나 혼자
@@ -882,6 +893,52 @@ function AdventureScene({ audio, speak, onRestart }) {
       }));
     });
 
+    // 아빠 차: 누르면 옆으로 가서 빵빵 + 불 깜빡
+    const carStand = nav1.nearestFreePoint((PARK.dadRect[0] + PARK.dadRect[2]) / 2, PK_GAP[1] - 0.5) || nav1.nearestFreePoint(PK_X0 - 0.6, (PARK.dadRect[1] + PARK.dadRect[3]) / 2);
+    const carC = [(PARK.dadRect[0] + PARK.dadRect[2]) / 2, (PARK.dadRect[1] + PARK.dadRect[3]) / 2];
+    const carGreet = (tap) => {
+      g.carFlashUntil = g.t + 1.8; g.happyUntil = g.t + 1.4;
+      if (tap) { audio.playFreq(415, 'square', 0.13, 0.22); later(() => audio.playFreq(415, 'square', 0.2, 0.22), 230); }
+      say(tap && g.t - (g.carSaidT ?? -99) < 15 ? VOICE.advDadCarBeep() : VOICE.advDadCar()); g.carSaidT = g.t;
+      for (let i = 0; i < 4; i++) later(() => pop(['💗', '🚗'][i % 2], carC[0] + (Math.random() - 0.5) * 1.5, g.y + 2.2, carC[1] + (Math.random() - 0.5)), i * 160);
+    };
+    if (PARK.dadCar && carStand) tapObjs.push(...addTap([PARK.dadCar.root], [carStand.x, carStand.z], carC, () => carGreet(true)));
+
+    // ── 산책 친구 (강아지·고양이): 목줄을 잡고 유나 앞쪽(엄마·아빠 반대편)에서 걷고, 멈추면 둘레를 킁킁 ──
+    let pet = null;
+    const PS = { x: 0, z: 0, y: 0, rot: 0, phase: 0, hop: 0, hopV: 0, wx: 0, wz: 0, wT: 0, sniff: 0 };
+    const petHolder = new THREE.Group(); W.scene.add(petHolder);
+    const LN = 16, lpos = new Float32Array(LN * 6), leashGeo = new THREE.BufferGeometry();
+    leashGeo.setAttribute('position', new THREE.BufferAttribute(lpos, 3));
+    { const idx = []; for (let i = 0; i < LN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } leashGeo.setIndex(idx); }
+    const leashMat = new THREE.MeshBasicMaterial({ color: '#f03e3e', side: THREE.DoubleSide });
+    const leash = new THREE.Mesh(leashGeo, leashMat); leash.frustumCulled = false; leash.visible = false; W.scene.add(leash);
+    const petTapIdx = W.taps.length; W.taps.push({ stand: null, look: null, act: () => petTap() }); tapObjs.push(petHolder);
+    const placePet = () => {
+      const fx = Math.sin(g.rot), fz = Math.cos(g.rot);
+      PS.x = g.x + fx * 0.6 + fz * 0.45 * g.pside; PS.z = g.z + fz * 0.6 - fx * 0.45 * g.pside;
+      if (!nav1.freeAt(PS.x, PS.z)) { PS.x = g.x - fx * 0.5; PS.z = g.z - fz * 0.5; }
+      PS.y = heightAt1(PS.x, PS.z); PS.rot = g.rot; PS.wT = 0;
+    };
+    const setPet = (kind, greet) => {
+      if (pet) { petHolder.remove(pet.root); pet.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); pet = null; }
+      g.pet = kind;
+      if (kind === 'dog' || kind === 'cat') {
+        pet = makePet(kind); pet.root.scale.setScalar(1.15); petHolder.add(pet.root);
+        pet.root.traverse(o => { o.userData.tap = petTapIdx; });
+        leashMat.color.set(kind === 'cat' ? '#4dabf7' : '#f03e3e');
+        placePet(); PS.hopV = 2.2;
+        if (greet) { audio.playItemSound(PET_SOUND[kind]); later(() => say(VOICE.advPetWith(kind)), 900); for (let i = 0; i < 3; i++) later(() => pop('💗', PS.x, PS.y + 0.9, PS.z), i * 150); }
+      }
+      g.lastUi = ''; savePos();
+    };
+    const petTap = () => {
+      if (!pet) return;
+      PS.hopV = 2.4; audio.playItemSound(PET_SOUND[g.pet]); g.happyUntil = g.t + 1;
+      for (let i = 0; i < 3; i++) later(() => pop('💗', PS.x + (Math.random() - 0.5) * 0.4, PS.y + 0.9, PS.z), i * 140);
+    };
+    const openPet = () => { if (g.mode !== 'lobby') return; g.path = []; g.pending = null; setPetPick(true); say(VOICE.advPetAsk()); };
+
     const kickBall = () => {
       const b = W.ball.position, d = Math.hypot(b.x - g.x, b.z - g.z);
       if (d > 0.9) { goTo(b.x - (b.x - g.x) / d * 0.45, b.z - (b.z - g.z) / d * 0.45, () => kickBall()); return; }
@@ -944,7 +1001,8 @@ function AdventureScene({ audio, speak, onRestart }) {
     };
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
-    apiRef.current = { pressFloor, pickShoe, closePick, toggleWide, reset };
+    const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
+    apiRef.current = { pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; } };
     const onOpen = () => {
       const n = Math.round(g.el.floor);
       if (g.mode === 'home') { W.callMat.emissive.set('#000000'); W.callMat.color.set('#f8f9fa'); say(VOICE.advArrive()); return; }
@@ -975,7 +1033,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const savePos = () => {
       if (g.noSave) return;
       const area = g.mode === 'lobby' ? 'out' : g.mode === 'home' ? 'home' : null;
-      if (area) try { localStorage.setItem(POS_KEY, JSON.stringify({ area, x: +g.x.toFixed(2), z: +g.z.toFixed(2), rot: +g.rot.toFixed(2), shoes: g.shoes || null })); } catch { /* 저장 못 해도 괜찮음 */ }
+      if (area) try { localStorage.setItem(POS_KEY, JSON.stringify({ area, x: +g.x.toFixed(2), z: +g.z.toFixed(2), rot: +g.rot.toFixed(2), shoes: g.shoes || null, pet: g.pet || null })); } catch { /* 저장 못 해도 괜찮음 */ }
     };
     {
       let sv = null; try { sv = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch { sv = null; }
@@ -992,8 +1050,10 @@ function AdventureScene({ audio, speak, onRestart }) {
           Object.assign(g, { x: sv.x, z: sv.z, rot: sv.rot || 0, restored: true });
           g.cam.set(g.x, 8, g.z + 6); g.look.set(g.x, 0.3, g.z);
         }
+        if (sv.pet === 'dog' || sv.pet === 'cat') setPet(sv.pet, false); else if (sv.pet === 'none') g.pet = 'none';
       }
     }
+    if (g.mode === 'lobby' && g.outside && !g.pet) later(() => { if (!g.pet) openPet(); }, 3500);   // 단지에서 시작했는데 아직 친구를 안 골랐으면
 
     // ── 터치 ──
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
@@ -1014,7 +1074,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
-    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, yuna, par, P };
+    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, yuna, par, P, PS, setPet, getPet: () => pet };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -1053,6 +1113,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         g.outside = true; audio.playFanfare(); say(VOICE.advOutside()); g.happyUntil = g.t + 3;
         g.tourUntil = g.t + 6.5; later(() => say(VOICE.advComplex()), 4200);   // 하늘로 올라가 단지 전체를 한 번 보여 준다
         setCelebrate(true); later(() => setCelebrate(false), 4500);
+        if (!g.pet) later(() => { if (!g.pet) openPet(); }, 7500);   // 단지 구경이 끝나면 산책 친구 고르기
         for (let i = 0; i < 8; i++) later(() => pop(['🎉', '⭐', '🌳', '🎈'][i % 4], g.x + (Math.random() - 0.5) * 1.2, g.y + 1.2 + Math.random() * 0.6, g.z + (Math.random() - 0.5)), 200 + i * 180);
       }
       // 엘리베이터에 탔다
@@ -1109,6 +1170,67 @@ function AdventureScene({ audio, speak, onRestart }) {
         const hand = ys.addScaledVector(dir.normalize(), 0.17); hand.y += 0.19;
         aimArm(ya, hand); aimArm(pa, hand);
       }
+      // 산책 친구: 따라 걷기 · 킁킁 · 목줄
+      if (pet) {
+        const show = g.mode === 'lobby';
+        if (show && !pet.root.visible) placePet();
+        pet.root.visible = show; leash.visible = show;
+        if (show) {
+          const fx = Math.sin(g.rot), fz = Math.cos(g.rot), k = g.pside;
+          let tx, tz;
+          if (g.moving) {   // 유나 앞쪽, 엄마·아빠 반대편
+            tx = g.x + fx * 0.8 + fz * 0.5 * k; tz = g.z + fz * 0.8 - fx * 0.5 * k;
+            if (!nav1.freeAt(tx, tz)) { tx = g.x + fx * 0.8; tz = g.z + fz * 0.8; if (!nav1.freeAt(tx, tz)) { tx = g.x - fx * 0.6; tz = g.z - fz * 0.6; } }
+            PS.wT = t + 1.5;
+          } else {          // 멈추면 둘레를 돌아다니며 킁킁
+            if (t > PS.wT) {
+              PS.wT = t + 2.5 + Math.random() * 3; const a = Math.random() * Math.PI * 2, r = 0.6 + Math.random() * 0.7;
+              PS.wx = g.x + Math.cos(a) * r; PS.wz = g.z + Math.sin(a) * r;
+              if (!nav1.freeAt(PS.wx, PS.wz) || Math.hypot(PS.wx - P.x, PS.wz - P.z) < 0.5) { PS.wx = PS.x; PS.wz = PS.z; }
+            }
+            tx = PS.wx; tz = PS.wz;
+          }
+          const dx = tx - PS.x, dz = tz - PS.z, d = Math.hypot(dx, dz);
+          let spd = 0;
+          if (d > 0.05) {
+            const st = Math.min(d, Math.min(d * 4 + 0.6, g.running ? 5.2 : 2.6) * dt), nx = PS.x + dx / d * st, nz = PS.z + dz / d * st;
+            if (nav1.freeAt(nx, nz) || !nav1.freeAt(PS.x, PS.z)) { PS.x = nx; PS.z = nz; spd = st / dt; }
+            if (spd > 0.15) { let da = Math.atan2(dx, dz) - PS.rot; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; PS.rot += da * Math.min(1, dt * 10); }
+          }
+          const ly = Math.hypot(PS.x - g.x, PS.z - g.z);   // 목줄 길이만큼만 떨어진다
+          if (ly > 4) placePet(); else if (ly > 1.7) { PS.x = g.x + (PS.x - g.x) / ly * 1.7; PS.z = g.z + (PS.z - g.z) / ly * 1.7; }
+          PS.phase += dt * spd * 11;
+          PS.hopV -= 9 * dt; PS.hop += PS.hopV * dt; if (PS.hop < 0) { PS.hop = 0; PS.hopV = 0; }
+          PS.y += (heightAt1(PS.x, PS.z) - PS.y) * Math.min(1, dt * 14);
+          const sw2 = spd > 0.15 ? Math.sin(PS.phase) * 0.65 : 0;
+          pet.legs[0].rotation.x = pet.legs[3].rotation.x = sw2; pet.legs[1].rotation.x = pet.legs[2].rotation.x = -sw2;
+          pet.body.position.y = spd > 0.15 ? Math.abs(Math.sin(PS.phase)) * 0.015 : 0;
+          if (g.pet === 'dog') pet.tail.rotation.y = Math.sin(t * 15) * 0.55; else pet.tail.rotation.z = Math.sin(t * 2.2) * 0.3;
+          const sniff = spd < 0.15 && Math.sin(t * 1.3 + 1) > 0.3 ? 0.45 : 0; PS.sniff += (sniff - PS.sniff) * Math.min(1, dt * 6); pet.head.rotation.x = PS.sniff;
+          pet.root.position.set(PS.x, PS.y + PS.hop, PS.z); pet.root.rotation.y = PS.rot;
+          // 목줄: 유나의 빈손(엄마·아빠를 잡지 않은 손) → 목걸이 고리
+          const la = yuna.arms[g.pside > 0 ? 1 : 0];
+          yuna.root.updateMatrixWorld(true); pet.root.updateMatrixWorld(true);
+          const sh = la.getWorldPosition(hv[0]), cp = pet.collar.getWorldPosition(hv[1]);
+          if (!happy) { const dir = hv[2].subVectors(cp, sh); dir.y = 0; const l2 = dir.length() || 1; aimArm(la, hv[2].copy(sh).addScaledVector(dir, 0.16 / l2).add(new THREE.Vector3(0, -0.2, 0))); la.updateMatrixWorld(true); }
+          const A = la.localToWorld(hv[3].set(0, -0.27, 0)), B = cp;
+          const ex = B.x - A.x, ez = B.z - A.z, el = Math.hypot(ex, ez) || 1, px = -ez / el * 0.022, pz = ex / el * 0.022;
+          const sag = Math.max(0.03, (1.9 - A.distanceTo(B)) * 0.28);
+          for (let i = 0; i < LN; i++) {
+            const u = i / (LN - 1), x = A.x + ex * u, y = A.y + (B.y - A.y) * u - sag * 4 * u * (1 - u), z = A.z + ez * u;
+            lpos.set([x + px, y, z + pz, x - px, y, z - pz], i * 6);
+          }
+          leashGeo.attributes.position.needsUpdate = true;
+        }
+      }
+      // 아빠 차: 옆을 지나가면 '아빠 차다!' (차를 눌러서 가는 중이면 도착해서 한 번만)
+      if (g.mode === 'lobby' && PARK.dadRect) {
+        const r = PARK.dadRect, dd = Math.hypot(Math.max(r[0] - g.x, 0, g.x - r[2]), Math.max(r[1] - g.z, 0, g.z - r[3]));
+        const goingCar = g.path.length && carStand && Math.hypot(g.path[g.path.length - 1].x - carStand.x, g.path[g.path.length - 1].z - carStand.z) < 0.6;
+        if (dd < 1.6 && !g.carNear) { g.carNear = true; if (!goingCar && t - (g.carSaidT ?? -99) > 12) carGreet(false); }
+        else if (dd > 4) g.carNear = false;
+      }
+      { const on = t < (g.carFlashUntil || 0) && Math.floor(t * 6) % 2 === 0; if (on !== g.carLit && PARK.dadCar) { g.carLit = on; PARK.dadCar.setLights(on); } }
       yuna.head.rotation.z = Math.sin(t * 1.5) * 0.03; yuna.body.scale.y = 1 + Math.sin(t * 2) * 0.008;
 
       // 문
@@ -1188,8 +1310,8 @@ function AdventureScene({ audio, speak, onRestart }) {
       else if (g.mode === 'ride') { if (st === 'open') hint = 'pick'; else { hint = 'text'; hintText = st === 'moving' ? `🛗 슝~ ${n}층` : '🛗 문이 움직여요'; } }
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';
-      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}`;
-      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
+      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}`;
+      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
     };
     raf = requestAnimationFrame(loop);
     later(() => say(g.restored && g.mode === 'lobby' ? VOICE.advBack() : VOICE.advStart()), 600);
@@ -1253,7 +1375,28 @@ function AdventureScene({ audio, speak, onRestart }) {
         )}
         {celebrate && (
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: '18px', display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
-            <div style={{ fontFamily: JUA, fontSize: '2rem', color: '#db2777', textShadow: '0 3px 0 #fff', background: 'rgba(255,255,255,0.85)', borderRadius: '22px', padding: '6px 22px' }}>🎉 밖에 나왔어요!</div>
+            <div style={{ fontFamily: JUA, fontSize: '2rem', color: '#db2777', textShadow: '0 3px 0 #fff', background: 'rgba(255,255,255,0.85)', borderRadius: '22px', padding: '6px 22px' }}>🌳 우리 단지 탐험 시작!</div>
+          </div>
+        )}
+        {ui.done && ui.mode === 'lobby' && !petPick && (
+          <button onClick={() => apiRef.current.openPet()} style={{ ...btn('rgba(255,255,255,0.92)', '#1e3a5f'), position: 'absolute', left: '12px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
+            {ui.pet === 'dog' ? '🐶' : ui.pet === 'cat' ? '🐱' : '🐾'} 산책 친구
+          </button>
+        )}
+        {petPick && ui.mode === 'lobby' && (
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(30,41,59,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+            <div style={{ position: 'relative', background: '#fffaf3', borderRadius: '28px', padding: '18px 18px 20px', boxShadow: '0 20px 40px -18px rgba(0,0,0,0.5)', maxWidth: '560px', width: '100%' }}>
+              <button onClick={() => apiRef.current.closePet()} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#f1e7da', color: '#5c5248', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
+              <div style={{ textAlign: 'center', fontFamily: JUA, fontSize: '1.5rem', color: '#2b6cb0', marginBottom: '14px' }}>🐾 누구랑 같이 산책할까요?</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                {[['dog', '🐶', '#f97316'], ['cat', '🐱', '#ec4899'], ['none', '🙋', '#94a3b8']].map(([k, em, c]) => (
+                  <button key={k} onClick={() => apiRef.current.pickPet(k)} style={{ border: `4px solid ${c}`, borderRadius: '22px', background: ui.pet === k ? '#fff3bf' : '#ffffff', padding: '12px 6px', cursor: 'pointer', touchAction: 'manipulation', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontSize: '3.4rem', lineHeight: 1 }}>{em}</span>
+                    <span style={{ fontFamily: JUA, fontSize: '1.15rem', color: '#374151' }}>{k === 'none' ? '혼자 걸을래요' : PET_NAMES[k]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
         {ui.done && <div style={{ position: 'absolute', right: '10px', bottom: '6px', fontSize: '0.7rem', color: 'rgba(30,41,59,0.6)', pointerEvents: 'none' }}>단지 배치 © OpenStreetMap</div>}
