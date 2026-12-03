@@ -24,7 +24,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
-import { buildComplex, TRIP } from './AdventureOutdoor.js';
+import { buildComplex, TRIP, COMPLEX } from './AdventureOutdoor.js';
+import { buildTraffic } from './AdventureTraffic.js';
 import { makePet, buildParking, planParking, buildFleet, buildRamps, makeNut, nutThumbs, NUT_INFO, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph, buildDestParking } from './AdventureExtras.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
@@ -810,6 +811,45 @@ const HINTS = {
 };
 
 // 운전 스틱 (플레이스테이션 패드 왼쪽 스틱처럼): 동그라미 안 손잡이를 밀면 민 방향·거리만큼 (-1~1), 놓으면 가운데로
+// ⏩ 건너뛰기 지도: 길(회색) · 가는 길(분홍) 위로 아빠 차가 슝 지나가는 2.8초
+function SkipMap({ data, onDone }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current; if (!cv) return undefined;
+    const { pts, from, i, j, dest } = data;
+    const route = [from, ...pts.slice(i)], cum = [0];
+    for (let k = 1; k < route.length; k++) cum.push(cum[k - 1] + Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]));
+    const sEnd = cum[Math.min(j - i + 1, cum.length - 1)];
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    route.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+    const pad = Math.max(x1 - x0, z1 - z0) * 0.12 + 30; x0 -= pad; x1 += pad; z0 -= pad; z1 += pad;
+    const roads = [...COMPLEX.roads, ...TRIP.roads].filter(r => !r.tunnel && r.w >= 5);
+    let raf = 0, done = false; const t0 = performance.now(), DUR = 2800;
+    const draw = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+      if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sc = Math.min((W - 40) / (x1 - x0), (H - 110) / (z1 - z0)), ox = (W - (x1 - x0) * sc) / 2, oy = 80 + (H - 110 - (z1 - z0) * sc) / 2;
+      const P = ([x, z]) => [ox + (x - x0) * sc, oy + (z - z0) * sc];
+      c.fillStyle = '#e9f5db'; c.fillRect(0, 0, W, H);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      roads.forEach(r => { c.strokeStyle = r.w >= 10 ? '#adb5bd' : '#ced4da'; c.lineWidth = Math.max(2, r.w * sc); c.beginPath(); r.pts.forEach((p, k) => { const [a, b] = P(p); if (k) c.lineTo(a, b); else c.moveTo(a, b); }); c.stroke(); });
+      c.strokeStyle = 'rgba(255,111,165,0.9)'; c.lineWidth = 7; c.beginPath(); route.forEach((p, k) => { const [a, b] = P(p); if (k) c.lineTo(a, b); else c.moveTo(a, b); }); c.stroke();
+      const k0 = Math.min(1, (performance.now() - t0) / DUR), e = k0 < 0.5 ? 2 * k0 * k0 : 1 - Math.pow(-2 * k0 + 2, 2) / 2, s = sEnd * e;
+      let m = 0; while (m < cum.length - 2 && cum[m + 1] < s) m++;
+      const f = (s - cum[m]) / ((cum[m + 1] - cum[m]) || 1), cx = route[m][0] + (route[m + 1][0] - route[m][0]) * f, cz = route[m][1] + (route[m + 1][1] - route[m][1]) * f;
+      c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const [ex, ez] = P(route[route.length - 1]); c.fillText(dest === 'grand' ? '👵' : dest === 'home' ? '🏠' : '📍', ex, ez - 14);
+      const [px, pz] = P([cx, cz]); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px, pz, 22, 0, Math.PI * 2); c.fill(); c.fillText('🚗', px, pz + 2);
+      c.fillStyle = '#e8590c'; c.font = "bold 30px 'Jua', sans-serif"; c.fillText(dest === 'grand' ? '슝~ 할머니 댁으로!' : dest === 'home' ? '슝~ 우리 집으로!' : '슝~ 빨리 가요!', W / 2, 42);
+      if (k0 < 1) raf = requestAnimationFrame(draw); else if (!done) { done = true; setTimeout(onDone, 350); }
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', borderRadius: '26px' }} />;
+}
+
 const STICK_R = 62;
 function DriveStick({ onMove }) {
   const baseRef = useRef(null), knobRef = useRef(null), idRef = useRef(null);
@@ -867,6 +907,7 @@ function AdventureScene({ audio, speak, onRestart }) {
   const [pocket, setPocket] = useState(loadPocket);   // 주머니 (주운 것)
   const [pocketOpen, setPocketOpen] = useState(false);
   const [flash, setFlash] = useState(false);          // 주차하고 내릴 때 잠깐 하얗게
+  const [skipMap, setSkipMap] = useState(null);       // ⏩ 건너뛰기: 작은 지도에서 차가 슝 지나감
   const [found, setFound] = useState(null);           // 방금 주운 것 (화면 가운데 크게)   // 처음 밖에 나왔을 때 잠깐 '밖에 나왔어요!'   // 현관문으로 나가려는데 신발이 없으면 신발 고르기 창
   const [ui, setUi] = useState({ hint: 'home', hintText: '', mode: 'home', floor: HOME, busy: false, done: false, target: null });
 
@@ -1007,6 +1048,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     // 할머니 · 할아버지: 삼익소월아파트 382동 앞 주차장에 나와 계신다 (누르면 아빠 차에 타심)
     const DEST = TRIP.dest, GPA = makeParent('grandpa'), GMA = makeParent('grandma'); W.scene.add(GPA.root, GMA.root);
     buildDestParking(W.scene, -DROP);
+    const TR = buildTraffic(W.scene, -DROP);   // 큰길 신호등 · 횡단보도 · 지나가는 버스 · 트럭 · 승용차
     const AGP = actor(GPA, { x: 0, z: 0, rot: 0 }, 'grandpa'), AGM = actor(GMA, { x: 0, z: 0, rot: 0 }, 'grandma');
     const resetGrand = () => {
       const dx = DEST.stand[0] - DEST.park[0], dz = DEST.stand[1] - DEST.park[1], l = Math.hypot(dx, dz) || 1, px = -dz / l, pz = dx / l, rot = Math.atan2(-dx, -dz);
@@ -1183,8 +1225,46 @@ function AdventureScene({ audio, speak, onRestart }) {
       else if (nearGrand(14)) startPickup();
       else { driveTo(DEST.park[0], DEST.park[1], true); say(VOICE.advGrandGo()); g.autoSaidT = g.t; }
     };
+    // ⏩ 건너뛰기: 남은 길이 길면 작은 지도로 슝 지나가서 도착 130m 앞에서 다시 운전 (차 속도는 그대로)
+    const destOf = () => { const P = g.auto && g.auto.pts, e = P && P[P.length - 1]; if (!e) return 'there'; return Math.hypot(e[0] - DEST.park[0], e[1] - DEST.park[1]) < 15 ? 'grand' : Math.hypot(e[0] - CAR0.x, e[1] - CAR0.z) < 15 ? 'home' : 'there'; };
+    const startSkip = () => {
+      if (g.mode !== 'drive' || !g.auto || g.skipping || !(g.remain > 300)) return;
+      const P = g.auto.pts; let acc = 0, j = P.length - 1;
+      while (j > g.auto.i && acc < 130) { acc += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); j--; }
+      g.skipping = { j, dest: destOf() };
+      setSkipMap({ pts: P.map(p => [p[0], p[1]]), from: [C.x, C.z], i: g.auto.i, j, dest: g.skipping.dest, key: g.t });
+      audio.playFreq(880, 'sine', 0.12, 0.15); later(() => audio.playFreq(1320, 'sine', 0.2, 0.15), 120);
+      say(VOICE.advSkip());
+    };
+    const finishSkip = () => {
+      const A = g.auto, sk = g.skipping; g.skipping = null; setSkipMap(null);
+      if (!A || !sk || g.mode !== 'drive') return;
+      const P = A.pts, j = sk.j, q = P[Math.min(j + 1, P.length - 1)];
+      C.x = P[j][0]; C.z = P[j][1]; C.h = Math.atan2(-(q[1] - C.z), q[0] - C.x); C.v = 4; C.steer = 0;
+      Object.assign(A, { i: Math.min(j + 1, P.length - 1), ph: null, best: 1e9, bestT: g.t, stuck: 0 });
+      DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h; g.x = C.x; g.z = C.z; g.routeT = 0;
+      const fx = Math.cos(C.h), fz = -Math.sin(C.h);
+      g.cam.set(C.x - fx * 9.5, -DROP + 6.4, C.z - fz * 9.5); g.look.set(C.x + fx * 4, -DROP + 0.6, C.z + fz * 4);
+      setFlash(true); later(() => setFlash(false), 280);
+      say(sk.dest === 'grand' ? VOICE.advSkipGrand() : sk.dest === 'home' ? VOICE.advSkipHome() : VOICE.advSkipThere());
+    };
+    // 다시 열었을 때 운전하던 자리에서 (가족이 탄 채로)
+    const restoreCar = (sv) => {
+      if (!DC || !onRoad(sv.x, sv.z, 0.5)) return false;
+      Object.assign(g, { mode: 'drive', x: sv.x, z: sv.z, holding: false, restored: true, engineOn: true, yunaIn: true, petIn: true, outside: true, camDrive: true, path: [], pending: null });
+      g.y = -DROP; g.el.floor = 1; E.disp.draw('1'); setOutside(1);
+      Object.assign(C, { x: sv.x, z: sv.z, h: sv.h || 0, v: 0, steer: 0 });
+      DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h;
+      A1.seated = A2.seated = true; DC.setSeat('fl', 'dad');
+      if (sv.grandIn) { AGP.seated = AGM.seated = true; g.grandIn = true; DC.setSeat('fr', 'grandpa'); DC.setSeat('rr', 'grandma'); DC.setSeat('rl', null, false); DC.setSeat('tl', 'yuna'); DC.setSeat('tr', 'mom'); }
+      else { DC.setSeat('rl', 'yuna'); DC.setSeat('rr', 'mom'); }
+      const fx = Math.cos(C.h), fz = -Math.sin(C.h);
+      g.cam.set(C.x - fx * 9.5, -DROP + 6.4, C.z - fz * 9.5); g.look.set(C.x + fx * 4, -DROP + 0.6, C.z + fz * 4);
+      return true;
+    };
     const parkCar = () => {
       if (g.mode !== 'drive' && g.mode !== 'board') return;
+      g.skipping = null; setSkipMap(null);
       g.auto = null; resetGrand(); DC.setSeat('tl', null); DC.setSeat('tr', null); DC.setSeat('rl', null, true);
       Object.assign(C, { x: CAR0.x, z: CAR0.z, h: 0, v: 0, steer: 0 });
       DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = 0;
@@ -1334,7 +1414,7 @@ function AdventureScene({ audio, speak, onRestart }) {
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
     apiRef.current = { openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
-      ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand };
+      ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand, startSkip, finishSkip };
     // 키보드로도 운전 (화살표 · WASD · 스페이스 빵빵)
     const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
     const onKey = (e) => {
@@ -1372,15 +1452,17 @@ function AdventureScene({ audio, speak, onRestart }) {
     // ── 지난번 위치 저장 · 거기서 시작 (집 안·복도 = home, 1층·단지 = out. 엘리베이터 안은 저장하지 않음) ──
     const savePos = () => {
       if (g.noSave) return;
-      const area = g.mode === 'lobby' ? 'out' : g.mode === 'home' ? 'home' : null;
-      if (area) try { localStorage.setItem(POS_KEY, JSON.stringify({ area, x: +g.x.toFixed(2), z: +g.z.toFixed(2), rot: +g.rot.toFixed(2), shoes: g.shoes || null, pet: g.pet || null })); } catch { /* 저장 못 해도 괜찮음 */ }
+      const area = g.mode === 'lobby' ? 'out' : g.mode === 'home' ? 'home' : g.mode === 'drive' ? 'car' : null;
+      const car = area === 'car' ? { x: +C.x.toFixed(2), z: +C.z.toFixed(2), h: +C.h.toFixed(3), grandIn: !!g.grandIn } : {};
+      if (area) try { localStorage.setItem(POS_KEY, JSON.stringify({ area, x: +g.x.toFixed(2), z: +g.z.toFixed(2), rot: +g.rot.toFixed(2), shoes: g.shoes || null, pet: g.pet || null, ...car })); } catch { /* 저장 못 해도 괜찮음 */ }
     };
     {
       let sv = null; try { sv = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch { sv = null; }
       if (sv && Number.isFinite(sv.x) && Number.isFinite(sv.z)) {
         const sp = sv.shoes && W.shoePairs.find(o => o.id === sv.shoes);
         if (sp) { g.shoes = sp.id; sp.grp.visible = false; yuna.wearShoes(sp); }
-        if (sv.area === 'out' && nav1.freeAt(sv.x, sv.z)) {
+        if (sv.area === 'car' && restoreCar(sv)) { /* 운전하던 자리에서 */ }
+        else if (sv.area === 'out' && nav1.freeAt(sv.x, sv.z)) {
           Object.assign(g, { mode: 'lobby', x: sv.x, z: sv.z, rot: sv.rot || 0, holding: true, restored: true });
           g.y = heightAt1(g.x, g.z); g.outside = g.y < -0.8;
           g.el.floor = 1; E.disp.draw('1'); setOutside(1);
@@ -1439,7 +1521,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       routeMesh.geometry.dispose(); routeMesh.geometry = geo; routeMesh.position.y = -DROP + 0.03;
     };
-    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST };
+    if (import.meta.env.DEV) window.__adv = { g, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST, TR, startSkip, finishSkip };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -1505,7 +1587,7 @@ function AdventureScene({ audio, speak, onRestart }) {
         }
       }
       if (DC) Object.entries(DOOR).forEach(([id, d]) => { if (d.v !== d.t) { d.v += clamp(d.t - d.v, -dt / 0.55, dt / 0.55); DC.setDoor(id, d.v); } });
-      if (g.mode === 'drive') {
+      if (g.mode === 'drive' && !g.skipping) {
         // 게임패드(플레이스테이션 패드 등): 왼쪽 스틱 = 핸들·앞뒤, R2 = 앞으로, L2 = 뒤로, X(첫 버튼) = 빵빵
         let pax = 0, pay = 0, pr2 = 0, pl2 = 0;
         { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const gp of pads) { if (!gp) continue;
@@ -1553,6 +1635,12 @@ function AdventureScene({ audio, speak, onRestart }) {
         } else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 3.5 * dt);
         if (C.v > g.vmax) C.v = Math.max(g.vmax, C.v - 6 * dt);
         C.v = Math.max(C.v, -2.5);
+        // 신호등: 앞에 빨간불(노란불)이면 정지선 앞에 선다. 초록불이 되면 출발
+        { const sig = C.v >= -0.1 ? TR.stopFor(C.x + Math.cos(C.h) * 2.4, C.z - Math.sin(C.h) * 2.4, C.h, C.v) : null;
+          if (sig) {
+            const va = Math.sqrt(Math.max(0, 8 * (sig.d - 0.6))); if (C.v > va) C.v = Math.max(va, C.v - 9 * dt);
+            if (sig.light === 'red' && C.v < 0.4 && sig.d < 14 && g.sigWait !== sig.s) { g.sigWait = sig.s; say(VOICE.advRedLight()); }
+          } else if (g.sigWait) { if (g.sigWait.light === 'green') { say(VOICE.advGreenGo()); audio.playFreq(660, 'triangle', 0.12, 0.15); } g.sigWait = null; } }
         const maxSteer = Math.abs(C.v) < 3 ? 0.78 : Math.abs(C.v) < 7 ? 0.6 : 0.4;   // 천천히 갈 때는 더 많이 꺾임
         C.steer += (str * maxSteer - C.steer) * Math.min(1, dt * 5);
         // 차선 도우미: 핸들을 거의 안 꺾으면 앞에 있는 찻길 가운데를 향해 천천히 방향을 맞춘다
@@ -1598,6 +1686,14 @@ function AdventureScene({ audio, speak, onRestart }) {
         }
         routeMesh.visible = true; routeTex.offset.x = -t * 1.2;
       } else routeMesh.visible = false;
+      // 큰길 신호등 · 지나가는 차
+      if (g.mode !== 'home' && g.mode !== 'ride') TR.update(dt, t, g.mode === 'drive' && !g.skipping ? { x: C.x, z: C.z, h: C.h, v: C.v } : carMode ? { x: C.x, z: C.z, h: C.h, v: 0 } : null, { x: g.x, z: g.z });
+      // 남은 길 (⏩ 건너뛰기 버튼)
+      if (g.auto && t > (g.remT || 0)) {
+        g.remT = t + 0.5; const P = g.auto.pts; let r = Math.hypot(P[g.auto.i][0] - C.x, P[g.auto.i][1] - C.z);
+        for (let k = g.auto.i; k + 1 < P.length; k++) r += Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]);
+        g.remain = r;
+      } else if (!g.auto) g.remain = 0;
       // 정문 차단기 (운전 중인 아빠 차가 맞는 차로로 다가가면 올라감)
       GT.update(dt, t, g.mode === 'drive' ? C : null);
       if (g.mode === 'drive') GT.arms.forEach(a => { if (a.target === 1 && !a.saidUp && t > a.holdUntil) { a.saidUp = true; audio.playFreq(988, 'square', 0.1, 0.12); if (t - (g.gateSaidT ?? -99) > 15) { g.gateSaidT = t; say(VOICE.advGateOpen()); } } if (a.target === 0) a.saidUp = false; });
@@ -1817,17 +1913,19 @@ function AdventureScene({ audio, speak, onRestart }) {
       let hint = 'home', hintText = '';
       if (g.mode === 'lobby' || g.mode === 'exit') hint = g.outside ? 'outside' : 'lobby';
       else if (g.mode === 'pickup') { hint = 'text'; hintText = g.grandIn ? '🎉 다 같이 탔어요!' : '👵👴 할아버지는 조수석, 할머니는 그 뒤에 타세요'; }
+      else if (g.mode === 'drive' && g.sigWait && g.sigWait.light !== 'green') { hint = 'text'; hintText = '🚦 빨간불이에요! 멈춰서 기다려요'; }
       else if (g.mode === 'drive' && !g.grandIn && nearGrand(30) && t > (g.blockUntil || 0)) { hint = 'text'; hintText = '👵👴 할머니 할아버지를 콕 눌러 보세요!'; }
       else if (g.mode === 'board') { hint = 'text'; hintText = g.yunaIn ? '🚗 아빠는 운전석, 엄마는 뒷자리에 타요' : '🚗 다 같이 아빠 차에 타요!'; }
       else if (g.mode === 'drive') { hint = 'text'; hintText = t < (g.blockUntil || 0) ? (g.blockWhy === 'barIn' ? '🚧 들어오는 길이에요! 나가는 길은 상가 쪽' : g.blockWhy === 'barOut' ? '🚧 나가는 길이에요! 들어오는 길은 반대쪽' : g.blockWhy === 'island' ? '🚧 가운데 섬이에요' : '🚧 차는 찻길로만 다녀요!') : (g.auto ? '🚗 콕 누른 곳으로 가요! 스틱을 밀면 직접 운전' : '🕹️ 스틱으로 운전하거나, 가고 싶은 곳을 콕!'); }
       else if (g.mode === 'ride') { if (st === 'open') hint = 'pick'; else { hint = 'text'; hintText = st === 'moving' ? `🛗 슝~ ${n}층` : '🛗 문이 움직여요'; } }
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';
-      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}|${g.grandIn}`;
-      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, grandIn: !!g.grandIn, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
+      const canSkip = g.mode === 'drive' && !!g.auto && !g.skipping && g.remain > 300;
+      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}|${g.grandIn}|${canSkip}`;
+      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, grandIn: !!g.grandIn, canSkip, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
     };
     raf = requestAnimationFrame(loop);
-    later(() => say(g.restored && g.mode === 'lobby' ? VOICE.advBack() : VOICE.advStart()), 600);
+    later(() => say(g.restored && g.mode === 'drive' ? VOICE.advDrive() : g.restored && g.mode === 'lobby' ? VOICE.advBack() : VOICE.advStart()), 600);
 
     return () => {
       savePos(); alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); cv.removeEventListener('pointerdown', onDown);
@@ -1958,10 +2056,12 @@ function AdventureScene({ audio, speak, onRestart }) {
             <button onClick={() => apiRef.current.honk()} aria-label="빵빵" style={{ position: 'absolute', right: '18px', bottom: '22px', width: '96px', height: '96px', borderRadius: '48px', border: '5px solid rgba(255,255,255,0.9)', background: 'rgba(232,89,12,0.9)', color: '#fff', fontSize: '2.4rem', cursor: 'pointer', touchAction: 'manipulation', boxShadow: '0 8px 16px -8px rgba(0,0,0,0.5)', padding: 0 }}>📯</button>
             <div style={{ position: 'absolute', right: '12px', top: '60px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button onClick={() => apiRef.current.parkCar()} style={{ ...btn('rgba(255,255,255,0.92)', '#1c4f9c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>🅿️ 주차하고 내리기</button>
+              {ui.canSkip && <button onClick={() => apiRef.current.startSkip?.()} style={{ ...btn('rgba(255,243,191,0.97)', '#e8590c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>⏩ 슝~ 건너뛰기</button>}
               <button onClick={() => apiRef.current.goGrand?.()} style={{ ...btn(ui.grandIn ? 'rgba(231,245,255,0.95)' : 'rgba(255,240,246,0.95)', ui.grandIn ? '#1c7ed6' : '#d6336c'), boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>{ui.grandIn ? '🏠 우리 집 가기' : '👵 할머니 댁 가기'}</button>
             </div>
           </>;
         })()}
+        {skipMap && <SkipMap data={skipMap} onDone={() => apiRef.current.finishSkip?.()} />}
         {flash && <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.85)', pointerEvents: 'none' }} />}
         {ui.done && <div style={{ position: 'absolute', right: '10px', bottom: '6px', fontSize: '0.7rem', color: 'rgba(30,41,59,0.6)', pointerEvents: 'none' }}>단지 배치 © OpenStreetMap</div>}
       </div>
