@@ -1103,12 +1103,12 @@ function AdventureScene({ audio, speak, onRestart }) {
       Object.assign(g, { mode: 'board', path: [], pending: null, holding: false, wide: false, tourUntil: 0, yunaIn: false, petIn: false, liftY: 0, yScale: 1, tweens: [] });
       setPetPick(false); setPocketOpen(false);
       Object.assign(C, { x: CAR0.x, z: CAR0.z, h: 0, v: 0, steer: 0 });
-      // 시동: 삑삑 + 부르릉 + 불
-      g.engineOn = true; g.carFlashUntil = g.t + 1.2; g.engT = g.t + 0.9;
+      // 시동: 문 열림 삑삑 → 실제 시동 거는 소리(public/adventure/car-start.mp3, 1.1초쯤 시동이 걸림) → 그때 불이 켜지고 → 소리가 끝나면 안내
+      g.engineOn = false; g.engT = g.t + 99;
       audio.playFreq(1320, 'square', 0.08, 0.15); later(() => audio.playFreq(1320, 'square', 0.08, 0.15), 160);
-      later(() => { audio.playNoise(0.7, 0.35, 160, 0.7); audio.playFreq(55, 'sawtooth', 0.6, 0.12); }, 450);
-      say(VOICE.advEngine());
-      for (let i = 0; i < 4; i++) later(() => pop(['💨', '🚗'][i % 2], carC[0] - 2 + Math.random(), g.y + 1.6, carC[1] + (Math.random() - 0.5)), 400 + i * 160);
+      later(() => audio.playItemSound({ id: 'carStart', soundUrl: '/adventure/car-start.mp3' }), 420);
+      later(() => { if (g.mode !== 'board') return; g.engineOn = true; g.carFlashUntil = 0; g.engT = g.t + 2.5; for (let i = 0; i < 4; i++) later(() => pop(['💨', '🚗'][i % 2], carC[0] - 2 + Math.random(), g.y + 1.6, carC[1] + (Math.random() - 0.5)), i * 160); }, 420 + 1150);
+      later(() => { if (g.mode === 'board') say(VOICE.advEngine()); }, 420 + 3300);
       // 다른 한 사람은 1층 동쪽 계단에서 나온다
       const sp = nav1.nearestFreePoint(F1X1 + ST + 0.7, (SZ0 + SZ1) / 2) || { x: F1X1 + ST + 0.7, z: (SZ0 + SZ1) / 2 };
       Object.assign(A2, { seated: false, path: [], reach: 0, lift: 0 }); Object.assign(A1, { seated: false, path: [], reach: 0, lift: 0 });
@@ -1118,7 +1118,7 @@ function AdventureScene({ audio, speak, onRestart }) {
       g.path = nav1.find(g.x, g.z, ysx, ysz); if (!g.path.length) g.path = [{ x: ysx, z: ysz }];
       g.pending = () => { g.rot = facing(g.x, g.z, ...carW(-0.75, -0.9)); };
       walkTo(AD, hx, hz); walkTo(AM, wx, wz);
-      later(() => { if (g.mode === 'board') say(VOICE.advJoin(PK2)); }, 3600);
+      later(() => { if (g.mode === 'board') say(VOICE.advJoin(PK2)); }, 7900);
       // 아빠: 유나를 카시트에 → 운전석
       g.scripts = [[
         ['until', () => !g.path.length && !AD.path.length],
@@ -1216,8 +1216,8 @@ function AdventureScene({ audio, speak, onRestart }) {
         ['until', () => !AGM.path.length], ['do', () => enterCar(AGM, 'rr', 0.85)],
         ['until', () => AGM.seated], ['wait', 0.4], ['do', () => doorClose('rr')],
         ['until', () => AGP.seated && DOOR.fr.t === 0 && DOOR.fr.v < 0.02 && DOOR.rr.v < 0.02],
-        ['do', () => { g.grandIn = true; say(VOICE.advGrandIn()); g.happyUntil = g.t + 1.5; for (let i = 0; i < 5; i++) later(() => pop(['🎉', '💗', '🚗'][i % 3], C.x + (Math.random() - 0.5) * 2, -DROP + 2.4, C.z + (Math.random() - 0.5) * 2), i * 160); }],
-        ['wait', 4.5],
+        ['do', () => { g.grandIn = true; say(VOICE.advGrandIn()); later(() => { if (g.grandIn) say(VOICE.advGrandBig()); }, 4300); g.happyUntil = g.t + 1.5; for (let i = 0; i < 5; i++) later(() => pop(['🎉', '💗', '🚗'][i % 3], C.x + (Math.random() - 0.5) * 2, -DROP + 2.4, C.z + (Math.random() - 0.5) * 2), i * 160); }],
+        ['wait', 8.8],
         ['do', () => { g.mode = 'drive'; audio.playFreq(330, 'square', 0.18, 0.2); later(() => audio.playFreq(415, 'square', 0.25, 0.2), 200); }]
       ], [
         ['wait', 5.2], ['do', () => walkPts(AGP, [...around, [gx, gz]])],   // 할아버지는 조수석으로

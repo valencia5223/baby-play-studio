@@ -38,3 +38,8 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `pet-dog.jpg` | [Two Yellow Labrador Retriever Puppies](https://www.pexels.com/photo/1108099/) | Chevanon Photography | Pexels License |
 | `pet-cat.jpg` | [An Orange Tabby Kitten](https://www.pexels.com/photo/an-orange-tabby-kitten-11132156/) | qiana zhang | Pexels License |
 | `pet-none.jpg` | [A Cute Baby Walking on a Pavement and Smiling](https://www.pexels.com/photo/a-cute-baby-walking-on-a-pavement-and-smiling-17853189/) | Mochi Mochi | Pexels License |
+
+# 소리 출처
+
+## 유나의 모험 · 아빠 차 시동 (`public/adventure/car-start.mp3`)
+- "Car engine start" — Mixkit (https://mixkit.co/free-sound-effects/car/ , 효과음 1559), Mixkit Sound Effects Free License
