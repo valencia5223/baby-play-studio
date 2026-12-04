@@ -996,9 +996,9 @@ export function buildWalk(ctx) {
     // 우산 · 털모자 (밖에서만)
     const outWalk = outside && (g.mode === 'lobby');
     const umb = outWalk && kind === 'rain' && (!act || act.kind === 'greet' || act.kind === 'splash');   // 놀이기구 · 쪼그려 앉을 때는 접음
-    yUmb.visible = umb; pUmb.visible = umb;
+    yUmb.visible = umb && !g.scoot; pUmb.visible = umb;   // 킥보드 탈 때 유나는 두 손으로 핸들
     if (umb && !act) { const fr = g.pside > 0 ? 1 : 0; yUmb.position.x = fr ? 0.1 : -0.1; if (!g.pet || g.pet === 'none') yuna.arms[fr].rotation.set(-0.5, 0, fr ? 0.3 : -0.3); }   // 엄마·아빠 손을 안 잡은 손으로
-    hat.visible = outWalk && wx.temp <= 5;
+    hat.visible = outWalk && wx.temp <= 5 && !g.scoot;   // 킥보드 탈 땐 헬멧
     // 눈 발자국
     if (wx.snowy && outWalk && g.moving && t > fpT) {
       fpT = t + (g.running ? 0.16 : 0.26); fpSide = -fpSide;

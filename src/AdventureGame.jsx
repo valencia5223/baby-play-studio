@@ -1508,6 +1508,18 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     };
     // 🛴 킥보드: 유나는 의자에 앉고 아빠가 뒤에서 손잡이를 밀어 준다 (단지 밖에서만). 엄마와 나왔으면 아빠(par2)가 와서 밀고 엄마는 옆에서 걷는다
     const SC = makeScooter(); SC.root.visible = false; W.lobbyG.add(SC.root); SC.root.scale.setScalar(1.15);
+    // 킥보드 탈 때 쓰는 헬멧 (킥보드와 같은 로즈 핑크 + 흰 줄 + 숨구멍 + 챙 + 턱끈)
+    const HELMET = new THREE.Group(); HELMET.visible = false; yuna.head.add(HELMET);
+    { const M = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (geo, mat, x, y, z, r, sc) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (r) m.rotation.set(...r); if (sc) m.scale.set(...sc); m.castShadow = true; HELMET.add(m); return m; };
+      const pink = M('#e6a2ad'), white = M('#ffffff'), dark = M('#26262b');
+      add(new THREE.SphereGeometry(0.245, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), pink, 0, 0.03, -0.02, [-0.18, 0, 0], [1, 0.95, 1.08]);
+      add(new THREE.TorusGeometry(0.243, 0.012, 6, 30), M('#c9707f'), 0, 0.03, -0.02, [Math.PI / 2 - 0.18, 0, 0], [1, 1.08, 1]);   // 아래 테두리
+      [-0.07, 0.07].forEach(x => add(new THREE.BoxGeometry(0.035, 0.012, 0.42), white, x, 0.262, -0.04, [-0.18, 0, 0]));   // 흰 줄 두 개
+      [-1, 1].forEach(k => add(new THREE.BoxGeometry(0.06, 0.012, 0.025), dark, k * 0.16, 0.2, -0.02, [0, 0, k * 0.65]));   // 숨구멍
+      add(new THREE.SphereGeometry(0.11, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.3), pink, 0, 0.1, 0.2, [1.35, 0, 0], [1.25, 1, 0.5]);   // 앞 챙
+      [-1, 1].forEach(k => add(new THREE.CylinderGeometry(0.007, 0.007, 0.2, 6), dark, k * 0.13, -0.09, 0.02, [0.15, 0, k * -0.35]));   // 턱끈
+      add(new THREE.BoxGeometry(0.05, 0.03, 0.02), dark, 0, -0.18, 0.09);   // 버클
+    }
     const toggleScoot = () => {
       if (g.mode !== 'lobby' || !g.outside || g.y > -0.8) return;
       if (WALK) WALK.stopAct();
@@ -1995,7 +2007,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       yuna.head.rotation.z = Math.sin(t * 1.5) * 0.03; yuna.body.scale.y = 1 + Math.sin(t * 2) * 0.008;
       // 🛴 킥보드 자세 (놀이 중이거나 건물 안으로 들어가면 내린다)
       if (g.scoot && (g.mode !== 'lobby' || g.y > -0.8 || g.act)) { g.scoot = false; if (PK === 'mom' && g.mode === 'lobby') par2.root.visible = false; }
-      SC.root.visible = !!g.scoot;
+      SC.root.visible = !!g.scoot; HELMET.visible = !!g.scoot;
       if (g.scoot) {
         const fx = Math.sin(g.rot), fz = Math.cos(g.rot), S = 1.15;
         SC.root.position.set(g.x, g.y, g.z); SC.root.rotation.y = g.rot;
