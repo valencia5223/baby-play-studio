@@ -8,6 +8,15 @@
 import * as THREE from 'three';
 import CX from './adventureComplex.json';
 import TRIP from './adventureTrip.json';   // 할머니 댁(삼익소월아파트)까지 가는 길 · 둘레 건물 (scripts/update-trip.mjs)
+import TOY_TRIP from './adventureTripToy.json';   // 장난감도서관(군포시가족센터)까지 가는 길 · 둘레 건물 (scripts/update-trip-toy.mjs)
+
+// 장난감도서관 길을 할머니 댁 길에 합친다 (그리기 · 운전 · 길찾기 · 신호등이 모두 TRIP.roads 를 본다)
+// 단지 남쪽 번영로는 지하차도(단지 파일의 tunnel 길)로만 이어져서, 그 두 길을 땅 위 찻길로 한 번 더 넣는다
+if (!TRIP.toyMerged) {
+  TRIP.toyMerged = true;
+  TRIP.roads.push(...TOY_TRIP.roads, ...CX.roads.filter(r => r.tunnel && r.w >= 7).map(r => ({ ...r, tunnel: false, name: r.name || '번영로' })));
+  TRIP.buildings.push(...TOY_TRIP.buildings.map(({ dest, ...b }) => ({ ...b, toy: !!dest })));
+}
 
 export const COMPLEX = CX;
 export { TRIP };
@@ -219,9 +228,10 @@ export function buildComplex(parent, { groundY, home, skip = [] }) {
 
   // ── 땅: 먼 곳까지 잔디, 단지 안은 밝은 잔디 ──
   const grassMats = [new THREE.MeshLambertMaterial({ color: '#b5d98f' }), flatMat('#a6d87c')];   // 계절 · 눈에 따라 색을 바꿈 (AdventureWalk.js)
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), grassMats[0]); m.rotation.x = -Math.PI / 2; m.position.set((bx0 + bx1) / 2, Y - 0.05, (bz0 + bz1) / 2); m.receiveShadow = true; G.add(m); }
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(4600, 4600), grassMats[0]); m.rotation.x = -Math.PI / 2; m.position.set((bx0 + bx1) / 2, Y - 0.05, (bz0 + bz1) / 2); m.receiveShadow = true; G.add(m); }
   flatPoly(bd, grassMats[1], Y - 0.02, G);
   flatPoly(TRIP.dest.boundary, grassMats[1], Y - 0.02, G);   // 할머니 댁 단지
+  flatPoly(TOY_TRIP.dest.boundary, flatMat('#e9e4da'), Y - 0.02, G);   // 가족센터 앞마당
   const AREA = { playground: '#ffe8a3', pitch: '#8fd18a', school: '#ece6da', residential: '#d4e4bf', park: '#9fd884' };
   CX.areas.forEach((a, i) => flatPoly(a.pts, flatMat(AREA[a.kind] || '#d4e4bf'), Y - 0.015 + i * 0.0003, G));
 

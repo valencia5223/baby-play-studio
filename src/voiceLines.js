@@ -9,6 +9,7 @@ import { TOWN_LIST, busSpoken, TRANSFERS, SPOT_BY_ID, lineName } from './townDat
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
 import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
+import { TOYS, TOY_BY_ID } from './toyData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
 
@@ -440,6 +441,29 @@ export const VOICE = {
   advBird: (kind) => kind === 'magpie' ? '까치가 깡충깡충 뛰어다녀요. 깍깍! 살금살금 봐요.' : '비둘기가 콕콕 모이를 먹고 있어요. 구구구! 살금살금 봐요.',
   advBirdFly: () => '푸드덕! 새들이 하늘로 날아갔어요. 안녕!',
   advCat: () => '야옹! 길고양이가 세수를 해요. 길고양이는 만지지 않고 멀리서 살금살금 지켜봐요.',
+  toyGo: () => '장난감도서관에 가요! 가족센터로 출발!',
+  toyPark: () => '가족센터에 도착했어요. 지하주차장으로 내려가요!',
+  toyElev: () => '주차 끝! 엘리베이터 타고 2층으로 올라가요.',
+  toyLobby: () => '2층에 왔어요! 앞에는 아이사랑 놀이터, 오른쪽에는 장난감 도서관이 있어요.',
+  toyPlayIn: () => '아이사랑 놀이터예요! 방방, 블록 벽, 캠핑 놀이, 그림 그리기, 피아노, 인형이 있어요. 뭐 하고 놀까?',
+  toyJump: () => '방방! 높이높이 뛰어요!',
+  toyJumpMany: () => '우와, 정말 높이 뛰었어요!',
+  toyBlock: () => '블록을 벽에 착 붙였어요!',
+  toyBlockMany: () => '블록 벽에 멋진 그림이 생겼어요!',
+  toyTentIn: () => '텐트 안에 쏙! 캠핑 놀이해요.',
+  toyLantern: () => '랜턴을 켰어요. 반짝반짝!',
+  toyMarsh: () => '마시멜로를 노릇노릇 구웠어요. 냠냠!',
+  toyDraw: () => '쓱쓱 그림을 그려요. 무슨 색으로 그릴까?',
+  toyPiano: () => '띵동띵동, 피아노를 쳐요!',
+  toyDoll: (k) => ({ panda: '판다 인형을 꼭 안아 줬어요. 폭신폭신!', lion: '사자 인형이에요. 어흥!', giraffe: '기린 인형은 목이 길~어요!' }[k]),
+  toyLibIn: () => '장난감 도서관이에요! 빌리고 싶은 장난감을 두 개 골라요.',
+  toyLibReturn: () => '지난번에 빌린 장난감은 반납했어요. 새로 두 개 골라요!',
+  toyPick: (id) => { const n = TOY_BY_ID[id].name; return `${n}${hasBatchim(n) ? '을' : '를'} 골랐어요!`; },
+  toyPickTwo: (id) => { const n = TOY_BY_ID[id].name; return `${n}${hasBatchim(n) ? '을' : '를'} 골랐어요! 두 개를 다 골랐어요. 빌리기를 눌러요.`; },
+  toyMax: () => '두 개까지만 빌릴 수 있어요.',
+  toyLent: () => '대출 완료! 장난감은 집 거실에 놓아 둘게요. 다 놀면 다시 바꾸러 와요!',
+  toyHome: () => '이제 집으로 가요!',
+  toyPlay: (id) => ({ car: '붕붕카 빵빵! 출발!', horse: '흔들말 타고 이랴 이랴!', slide: '미끄럼틀 위에서 공이 슝!', kitchen: '보글보글 요리 놀이!', tent: '볼풀 공이 데굴데굴!', dino: '공룡이 크앙!', xylo: '실로폰 도레미파솔라시!', train: '칙칙폭폭 기차가 달려요!' }[id]),
   storeGo: () => '세븐일레븐 편의점에 장 보러 가요!',
   storeIn: () => '딩동! 어서 오세요, 세븐일레븐이에요. 사고 싶은 걸 콕 눌러서 바구니에 담아요!',
   storePick: (id) => { const n = STORE_BY_ID[id].name; return `${n}${hasBatchim(n) ? '을' : '를'} 바구니에 담았어요!`; },
@@ -653,7 +677,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.advGateOpen(), VOICE.advGate(), VOICE.advCarOut(), VOICE.advShop(), VOICE.advDaycare(), VOICE.advOffice(), VOICE.advAutoDrive(), VOICE.advArrived(),
     ...Object.keys(FIND_INFO).map(k => VOICE.advPick(k)), ...['acorn', 'chestnut', 'pinecone'].map(k => VOICE.advFeed(k)), ...Object.keys(FLOWERS).map(k => VOICE.advFlower(k)), ...Object.keys(NEIGHBORS).map(k => VOICE.advHello(k)),
     ...['엄마', '아빠'].flatMap(p => [VOICE.advSwing(p), VOICE.advSeesaw(p)]), ...['clear', 'partly', 'cloudy', 'rain', 'snow', 'snowy', 'fog', 'night'].map(k => VOICE.advWeather(k)), ...['spring', 'summer', 'autumn', 'winter'].map(k => VOICE.advSeason(k)),
-    VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(), VOICE.advScootOn('dad'), VOICE.advScootOn('mom'), VOICE.advSchoolGo(), VOICE.advSchoolDad(), VOICE.advSchoolWay(), VOICE.advSchoolArrive(), VOICE.advDcStairs(), VOICE.dcBackDoor(), VOICE.dcInside(), VOICE.dcTomato(), VOICE.dcTomatoGreen(), VOICE.dcTomatoAll(), VOICE.dcWater(), VOICE.dcSlide(), VOICE.dcSwing(), VOICE.dcRider(), VOICE.advTeacherHi(), VOICE.advSchoolBye(), VOICE.advPickup(), VOICE.dcIn(), VOICE.dcTeacher(), ...['blocks', 'blocksFall', 'car', 'kitchen', 'xylo', 'bear', 'ball'].map(k => VOICE.dcToy(k)), ...['tall', 'roof', 'honk', 'lap', 'cookIn', 'cookNeed', 'stir', 'soup', 'songGo', 'song', 'bearPat', 'bearTickle', 'bearFive', 'bearHug', 'bearEat', 'bearDress', 'goal', 'save', 'miss'].map(k => VOICE.dcPlay(k)), ...['현근', '현빈', '준우', '사랑', '지유', '소율', '예원'].map(n => VOICE.dcFriendHi(n)), VOICE.advScootWet('rain'), VOICE.advScootWet('snow'), VOICE.advScootOff(), VOICE.advChalk(), VOICE.advChalkDone(), VOICE.advChalkWet(), VOICE.advChalkRain(), VOICE.advBird('pigeon'), VOICE.advBird('magpie'), VOICE.advBirdFly(), VOICE.advCat(), VOICE.advCatNoTouch(), VOICE.storeGo(), VOICE.storeIn(), ...STORE_ITEMS.map(it => VOICE.storePick(it.id)), VOICE.storeFull(), VOICE.storeEmpty(), VOICE.storeCounter(), VOICE.storeCard(), VOICE.storePaid(), VOICE.storeThanks(), VOICE.storeBye(), VOICE.storeOut(), VOICE.advCatRoll(), VOICE.advCatRun(),
+    VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(), VOICE.advScootOn('dad'), VOICE.advScootOn('mom'), VOICE.advSchoolGo(), VOICE.advSchoolDad(), VOICE.advSchoolWay(), VOICE.advSchoolArrive(), VOICE.advDcStairs(), VOICE.dcBackDoor(), VOICE.dcInside(), VOICE.dcTomato(), VOICE.dcTomatoGreen(), VOICE.dcTomatoAll(), VOICE.dcWater(), VOICE.dcSlide(), VOICE.dcSwing(), VOICE.dcRider(), VOICE.advTeacherHi(), VOICE.advSchoolBye(), VOICE.advPickup(), VOICE.dcIn(), VOICE.dcTeacher(), ...['blocks', 'blocksFall', 'car', 'kitchen', 'xylo', 'bear', 'ball'].map(k => VOICE.dcToy(k)), ...['tall', 'roof', 'honk', 'lap', 'cookIn', 'cookNeed', 'stir', 'soup', 'songGo', 'song', 'bearPat', 'bearTickle', 'bearFive', 'bearHug', 'bearEat', 'bearDress', 'goal', 'save', 'miss'].map(k => VOICE.dcPlay(k)), ...['현근', '현빈', '준우', '사랑', '지유', '소율', '예원'].map(n => VOICE.dcFriendHi(n)), VOICE.advScootWet('rain'), VOICE.advScootWet('snow'), VOICE.advScootOff(), VOICE.advChalk(), VOICE.advChalkDone(), VOICE.advChalkWet(), VOICE.advChalkRain(), VOICE.advBird('pigeon'), VOICE.advBird('magpie'), VOICE.advBirdFly(), VOICE.advCat(), VOICE.advCatNoTouch(), VOICE.storeGo(), VOICE.storeIn(), ...['toyGo', 'toyPark', 'toyElev', 'toyLobby', 'toyPlayIn', 'toyJump', 'toyJumpMany', 'toyBlock', 'toyBlockMany', 'toyTentIn', 'toyLantern', 'toyMarsh', 'toyDraw', 'toyPiano', 'toyLibIn', 'toyLibReturn', 'toyMax', 'toyLent', 'toyHome'].map(k => VOICE[k]()), ...['panda', 'lion', 'giraffe'].map(k => VOICE.toyDoll(k)), ...TOYS.flatMap(t => [VOICE.toyPick(t.id), VOICE.toyPickTwo(t.id), VOICE.toyPlay(t.id)]), ...STORE_ITEMS.map(it => VOICE.storePick(it.id)), VOICE.storeFull(), VOICE.storeEmpty(), VOICE.storeCounter(), VOICE.storeCard(), VOICE.storePaid(), VOICE.storeThanks(), VOICE.storeBye(), VOICE.storeOut(), VOICE.advCatRoll(), VOICE.advCatRun(),
     VOICE.advSnowStart(), VOICE.advSnowDone(), VOICE.advSnowHug(), VOICE.advCold(), VOICE.advHot(), VOICE.advTreasure(), VOICE.advTreasureEmpty(),
     VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advSongAsk(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
     VOICE.advRedLight(), VOICE.advGreenGo(), VOICE.advSkip(), VOICE.advSkipGrand(), VOICE.advSkipHome(), VOICE.advSkipThere());
