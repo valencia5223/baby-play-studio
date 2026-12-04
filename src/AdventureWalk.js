@@ -6,7 +6,7 @@
 //  - 유나가 무엇을 하는 동안은 g.act: 매 프레임 pose() 가 유나 · 엄마(아빠) 자세를 덮어쓴다. 다른 곳을 누르면 stopAct()
 import * as THREE from 'three';
 import { COMPLEX, segDist } from './AdventureOutdoor.js';
-import { makeNut } from './AdventureExtras.js';
+import { makeNut, makePet } from './AdventureExtras.js';
 import { FIND_INFO, FLOWERS, SEASON_FLOWERS, NEIGHBORS, PLAYGROUND, fetchWeather, nightAmount } from './adventureWalkData.js';
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
@@ -192,6 +192,33 @@ function signTex(text) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+const CHALK_KEY = 'bps_adv_chalk_v1';   // 놀이터 바닥 그림 (비가 오면 지워짐)
+
+// ─────────────────────────────── 새 (비둘기 · 까치) ───────────────────────────────
+// 원점 = 발, 앞 +z. 위에서도 보이게 실제보다 조금 크게
+function makeBird(kind) {
+  const mag = kind === 'magpie';
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const main = L(mag ? '#1f2329' : '#8f99a8'), dark = L(mag ? '#111418' : '#5f6b7a'), light = L(mag ? '#ffffff' : '#b7c0cc'), neck = L(mag ? '#1f2329' : '#5c8f7a');
+  mk(body, new THREE.SphereGeometry(0.07, 12, 10), main, 0, 0.1, 0, { s: [0.85, 0.8, 1.35] });
+  if (mag) mk(body, new THREE.SphereGeometry(0.058, 10, 8), light, 0, 0.085, 0.01, { s: [0.9, 0.75, 1.1] });   // 흰 배
+  mk(body, new THREE.SphereGeometry(0.045, 10, 8), neck, 0, 0.15, 0.06);
+  const head = new THREE.Group(); head.position.set(0, 0.19, 0.085); body.add(head);
+  mk(head, new THREE.SphereGeometry(0.038, 12, 10), mag ? main : dark, 0, 0, 0);
+  mk(head, new THREE.ConeGeometry(0.012, 0.04, 6), L(mag ? '#111418' : '#3d3d3d'), 0, -0.005, 0.045, { r: [Math.PI / 2, 0, 0] });
+  [-1, 1].forEach(k => mk(head, new THREE.SphereGeometry(0.008, 6, 4), L(mag ? '#000000' : '#e8590c'), k * 0.024, 0.01, 0.022));
+  const wings = [-1, 1].map(k => {
+    const w = new THREE.Group(); w.position.set(k * 0.05, 0.13, 0.01); body.add(w);
+    mk(w, new THREE.BoxGeometry(0.12, 0.012, 0.13), mag ? main : light, k * 0.055, 0, -0.01);
+    mk(w, new THREE.BoxGeometry(0.06, 0.01, 0.1), mag ? light : dark, k * 0.075, 0.006, -0.03);   // 날개 무늬 (까치는 흰 점)
+    return w;
+  });
+  mk(body, new THREE.BoxGeometry(0.06, 0.012, mag ? 0.2 : 0.1), dark, 0, 0.11, mag ? -0.17 : -0.11, { r: [0.25, 0, 0] });   // 꼬리 (까치는 길게)
+  [-1, 1].forEach(k => mk(body, new THREE.CylinderGeometry(0.006, 0.006, 0.06, 4), L(mag ? '#111418' : '#e64980'), k * 0.025, 0.03, 0));
+  root.scale.setScalar(1.7);
+  return { root, body, head, wings, headZ: head.position.z };
+}
+
 export function buildWalk(ctx) {
   const { W, OUT, nav, Y, g, yuna, par, P, PN, audio, say, pop, later, addTap, tapObjs, goTo, VOICE, season, keepClear = [], makePerson } = ctx;
   const G = new THREE.Group(); W.lobbyG.add(G);
@@ -691,18 +718,245 @@ export function buildWalk(ctx) {
     say(VOICE.advPuddle()); g.happyUntil = g.t + 2.3;
   };
 
+  // ═════════════ 놀이터 바닥 그림판 (분필) ═════════════
+  // 고무 바닥 한 칸을 그림판으로: 누르면 유나가 쪼그려 앉고 화면에 그림판이 열린다. 비가 오면 빗물에 천천히 지워진다
+  const CK = { x: PG.cx - 0.2, z: PG.cz + 2.4, w: 3.0, d: 2.0, ink: false, washK: 0, washT: 0, open: false, drew: false };
+  {
+    const CW = 768, CHH = 512;
+    const bg = document.createElement('canvas'); bg.width = CW; bg.height = CHH;
+    { const c = bg.getContext('2d'); c.fillStyle = '#3d5a4f'; c.fillRect(0, 0, CW, CHH);
+      for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '20,40,32' : '200,230,215'},${0.08 + Math.random() * 0.1})`; c.fillRect(Math.random() * CW, Math.random() * CHH, 2 + Math.random() * 2, 2 + Math.random() * 2); }
+      c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 6; c.setLineDash([22, 14]); c.strokeRect(10, 10, CW - 20, CHH - 20); }
+    const art = document.createElement('canvas'); art.width = CW; art.height = CHH;
+    const view = document.createElement('canvas'); view.width = CW; view.height = CHH;
+    view.style.cssText = 'width:100%;height:100%;display:block;border-radius:18px;touch-action:none;cursor:crosshair;box-shadow:0 10px 24px -12px rgba(0,0,0,0.6)';   // 그림판 창에 그대로 붙인다
+    const ac = art.getContext('2d'), vc = view.getContext('2d');
+    const tex = new THREE.CanvasTexture(view); tex.colorSpace = THREE.SRGBColorSpace;
+    const compose = () => { vc.globalCompositeOperation = 'source-over'; vc.drawImage(bg, 0, 0); vc.drawImage(art, 0, 0); tex.needsUpdate = true; };
+    compose();
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(CK.w, CK.d), new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    board.rotation.x = -Math.PI / 2; board.position.set(CK.x, Y + 0.016, CK.z); board.receiveShadow = true; pgG.add(board);
+    // 분필 통 (그림판 오른쪽 위 모서리)
+    const bucket = new THREE.Group(); bucket.position.set(CK.x + CK.w / 2 + 0.25, Y, CK.z - CK.d / 2 + 0.2); pgG.add(bucket);
+    mk(bucket, new THREE.CylinderGeometry(0.13, 0.11, 0.18, 14, 1, true), L('#ffd43b', { side: THREE.DoubleSide }), 0, 0.09, 0);
+    mk(bucket, new THREE.CylinderGeometry(0.11, 0.11, 0.02, 14), L('#f59f00'), 0, 0.01, 0);
+    ['#ffffff', '#ff8787', '#74c0fc', '#ffe066', '#8ce99a'].forEach((col, i) => mk(bucket, new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6), L(col), Math.cos(i * 1.3) * 0.05, 0.17, Math.sin(i * 1.3) * 0.05, { r: [Math.sin(i) * 0.25, 0, Math.cos(i) * 0.25] }));
+    nav.blockCircle(bucket.position.x, bucket.position.z, 0.18);
+    CK.view = view; CK.spot = { x: CK.x, z: CK.z + CK.d / 2 + 0.15 }; CK.stand = standNear(CK.spot.x, CK.spot.z + 0.3);
+    // 그리기 (u, v = 0~1)
+    let last = null;
+    CK.col = '#ffffff'; CK.setColor = (c) => { CK.col = c; };
+    CK.down = (u, v) => { last = [u * CW, v * CHH]; CK.line(u, v); };
+    CK.line = (u, v) => {
+      if (!last) return; const x = u * CW, y = v * CHH;
+      ac.globalCompositeOperation = 'source-over'; ac.strokeStyle = CK.col; ac.lineWidth = 15; ac.lineCap = 'round'; ac.lineJoin = 'round'; ac.globalAlpha = 0.92;
+      ac.beginPath(); ac.moveTo(last[0], last[1]); ac.lineTo(x + 0.01, y); ac.stroke(); ac.globalAlpha = 1;
+      // 분필 느낌: 선 위를 군데군데 살짝 긁어 낸다
+      ac.globalCompositeOperation = 'destination-out'; const n = Math.max(2, Math.hypot(x - last[0], y - last[1]) / 3);
+      for (let i = 0; i < n; i++) { const f = Math.random(); ac.fillStyle = `rgba(0,0,0,${0.3 + Math.random() * 0.5})`; ac.fillRect(last[0] + (x - last[0]) * f + (Math.random() - 0.5) * 14, last[1] + (y - last[1]) * f + (Math.random() - 0.5) * 14, 2, 2); }
+      ac.globalCompositeOperation = 'source-over';
+      last = [x, y]; CK.ink = true; CK.drew = true; CK.washK = 0; compose();
+      if (act && act.kind === 'chalk') act.scoop = g.t;
+    };
+    CK.up = () => { last = null; };
+    CK.clear = () => { ac.clearRect(0, 0, CW, CHH); CK.ink = false; compose(); audio.playNoise(0.3, 0.2, 700, 0.8); };
+    CK.save = () => { try { if (CK.ink) localStorage.setItem(CHALK_KEY, art.toDataURL('image/png')); else localStorage.removeItem(CHALK_KEY); } catch { /* 꽉 차면 저장 안 함 */ } };
+    // 빗물: 조금씩 지운다 (약 10초)
+    CK.wash = () => { ac.globalCompositeOperation = 'destination-out'; ac.fillStyle = 'rgba(0,0,0,0.13)'; ac.fillRect(0, 0, CW, CHH);
+      for (let i = 0; i < 40; i++) ac.fillRect(Math.random() * CW, Math.random() * CHH, 3, 10 + Math.random() * 30);   // 빗줄기 자국
+      ac.globalCompositeOperation = 'source-over'; compose(); };
+    CK.wipe = () => { ac.clearRect(0, 0, CW, CHH); CK.ink = false; compose(); CK.save(); };
+    try { const d = localStorage.getItem(CHALK_KEY); if (d) { const im = new Image(); im.onload = () => { ac.drawImage(im, 0, 0); CK.ink = true; compose(); }; im.src = d; } } catch { /* 무시 */ }
+    CK.objs = [board, bucket];
+  }
+  const doChalk = () => {
+    if (!act || act.kind !== 'chalk') {
+      startAct({ kind: 'chalk', exit: CK.stand, exitRot: Math.PI, scoop: -9, during: () => ctx.openChalk && ctx.openChalk(CK), pose: (k) => squat(k, CK.spot, CK.x, CK.z, act.scoop),
+        onEnd: () => { if (CK.open) { CK.open = false; ctx.closeChalkUi && ctx.closeChalkUi(); } } });
+    }
+    CK.open = true; CK.drew = false;
+    say(wx.kind === 'rain' ? VOICE.advChalkWet() : VOICE.advChalk());
+    ctx.openChalk && ctx.openChalk(CK);
+  };
+  // 그림판 창을 닫으면 (AdventureGame 이 부름)
+  const closeChalk = () => {
+    if (!CK.open) return; CK.open = false; CK.save();
+    if (CK.drew && CK.ink) { say(VOICE.advChalkDone()); g.happyUntil = g.t + 1.6; for (let i = 0; i < 4; i++) later(() => pop(['⭐', '🖍️'][i % 2], CK.x, Y + 1.2, CK.z), i * 150); }
+    if (act && act.kind === 'chalk') endAct(true);
+  };
+
+  // ═════════════ 새 (비둘기 · 까치) ═════════════
+  // 땅에서 콕콕 쪼다가, 유나가 가까이 오거나 손뼉을 치면 푸드덕 날아갔다가 한참 뒤 다른 곳에 내려앉는다
+  const flocks = [];
+  {
+    const spots = [[-4, 2], [22, -20], [6, 20], [32, 10], [-10, -30], [PG.cx - 9, PG.cz + 4]].map(([x, z]) => findSpot(x, z, 2.4, 2.4, 10, 0.3)).filter(Boolean);
+    [['pigeon', 4], ['magpie', 2], ['pigeon', 3]].forEach(([kind, n], fi) => {
+      if (!spots.length) return;
+      const home = spots[fi % spots.length];
+      const F = { kind, birds: [], x: home.x, z: home.z, state: 'ground', backT: 0, spots, si: fi % spots.length };
+      for (let i = 0; i < n; i++) {
+        const b = makeBird(kind); G.add(b.root);
+        const a = i / n * Math.PI * 2 + rnd(), r = 0.3 + rnd() * 0.7;
+        const B = { mdl: b, x: home.x + Math.cos(a) * r, z: home.z + Math.sin(a) * r, y: 0, rot: rnd() * 6.28, vx: 0, vy: 0, vz: 0, tx: null, tz: 0, peckT: rnd() * 3, ph: rnd() * 6, hopV: 0, hop: 0 };
+        F.birds.push(B);
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 0.15; b.root.add(hit);
+        tapObjs.push(...addTap([b.root], null, null, () => watchBirds(F), () => scareBirds(F, true)));
+      }
+      flocks.push(F);
+    });
+  }
+  const birdSound = (kind) => {
+    if (kind === 'magpie') [0, 180].forEach(ms => later(() => audio.playFreq(1250, 'square', 0.09, 0.08), ms));
+    else [0, 260].forEach((ms, i) => later(() => { audio.playFreq(i ? 300 : 340, 'sine', 0.22, 0.18); }, ms));
+  };
+  const scareBirds = (F, byYuna) => {
+    if (F.state !== 'ground') return;
+    F.state = 'fly'; F.backT = g.t + 25 + Math.random() * 15;
+    for (let i = 0; i < 6; i++) later(() => audio.playNoise(0.05, 0.25, 1400 + Math.random() * 600, 0.8), i * 60);
+    F.birds.forEach(B => { const a = Math.atan2(B.x - g.x, B.z - g.z) + (Math.random() - 0.5) * 1.2, s = 3 + Math.random() * 1.5; B.vx = Math.sin(a) * s; B.vz = Math.cos(a) * s; B.vy = 2.2 + Math.random(); B.rot = a; });
+    if (byYuna) { say(VOICE.advBirdFly()); g.happyUntil = g.t + 1.5; for (let i = 0; i < 3; i++) later(() => pop('🪶', F.x, Y + 1.2, F.z), i * 160); }
+    if (act && act.kind === 'birds') later(() => { if (act && act.kind === 'birds') endAct(true); }, 1800);
+  };
+  const watchBirds = (F) => {
+    if (F.state !== 'ground') return;
+    const dx = g.x - F.x, dz = g.z - F.z, d = Math.hypot(dx, dz) || 1;
+    const go = () => {
+      if (F.state !== 'ground') return;
+      const face = Math.atan2(F.x - g.x, F.z - g.z), spot = { x: g.x, z: g.z };
+      startAct({ kind: 'birds', exit: spot, exitRot: face, scoop: -9, during: () => scareBirds(F, true),
+        pose: (k) => { squat(k, spot, F.x, F.z, -9); const clap = act.clapT && g.t - act.clapT < 0.6 ? Math.abs(Math.sin((g.t - act.clapT) * 20)) : 0; yuna.arms[0].rotation.z = -0.1 - clap * 0.5; yuna.arms[1].rotation.z = 0.1 + clap * 0.5; } });
+      say(VOICE.advBird(F.kind)); birdSound(F.kind);
+      later(() => { if (act && act.kind === 'birds' && F.state === 'ground') { act.clapT = g.t; audio.playNoise(0.06, 0.4, 2500, 1); scareBirds(F, true); } }, 6500);   // 한참 보면 저절로 날아감
+    };
+    if (d > 2.2) { const s = standNear(F.x + dx / d * 1.8, F.z + dz / d * 1.8); goTo(s.x, s.z, go); } else go();
+  };
+
+  // ═════════════ 길고양이 ═════════════
+  // 벤치 옆 · 나무 밑에서 식빵 굽거나 어슬렁. 누르면 유나에게 와서 몸을 비비고 발라당. 강아지랑 같이 가면 도망간다
+  const cats = [];
+  {
+    const looks = [{ fur: '#a5a5a5', stripe: '#5f5f5f', belly: '#f1f3f5' }, { fur: '#2b2b2b', stripe: '#1a1a1a', belly: '#ffffff' }];
+    [[PG.cx + 1.4, PG.cz + 4.6], [-7, -18], [26, 14]].slice(0, 3).forEach(([ax, az], i) => {
+      const sp = i === 0 ? nav.nearestFreePoint(ax, az) : findSpot(ax, az, 1.0, 1.0, 10, 0.2); if (!sp) return;
+      const c = makePet('cat'), lk = looks[i % 2];
+      c.root.traverse(o => { if (!o.material || !o.material.color) return; const h = '#' + o.material.color.getHexString(); o.material = o.material.clone();
+        if (h === '#f4a259') o.material.color.set(lk.fur); else if (h === '#d9792b') o.material.color.set(lk.stripe); else if (h === '#fff4e6') o.material.color.set(lk.belly); else if (h === '#4dabf7' || h === '#fcc419') o.visible = false; });   // 목걸이 · 방울은 없음
+      c.root.scale.setScalar(1.45); G.add(c.root);
+      const C = { mdl: c, home: sp, x: sp.x, z: sp.z, rot: rnd() * 6.28, mode: 'loaf', modeT: g.t + 3, tx: null, tz: 0, ph: 0, roll: 0, rub: 0, goneT: 0 };
+      cats.push(C);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 0.2; c.root.add(hit);
+      tapObjs.push(...addTap([c.root], null, null, () => meetCat(C), () => petCat(C)));
+    });
+  }
+  const catRun = (C) => {
+    if (C.mode === 'run' || C.mode === 'gone') return;
+    const a = Math.atan2(C.x - g.x, C.z - g.z), far = nav.nearestFreePoint(C.x + Math.sin(a) * 12, C.z + Math.cos(a) * 12) || { x: C.x + Math.sin(a) * 12, z: C.z + Math.cos(a) * 12 };
+    C.mode = 'run'; C.tx = far.x; C.tz = far.z; C.modeT = g.t + 4; C.goneT = g.t + 35;
+    audio.playFreq(700, 'sawtooth', 0.15, 0.08); say(VOICE.advCatRun());
+  };
+  const petCat = (C) => {
+    if (!act || act.kind !== 'cat') return;
+    act.scoop = g.t; ctx.meow && ctx.meow(); C.rub = g.t + 1.5;
+    for (let i = 0; i < 3; i++) later(() => pop('💗', C.x, Y + 0.7, C.z), i * 150);
+  };
+  const meetCat = (C) => {
+    if (C.mode === 'run' || C.mode === 'gone') return;
+    if (g.pet === 'dog') { const d = Math.hypot(g.x - C.x, g.z - C.z); if (d < 6) catRun(C); else { const s = standNear(C.x, C.z + 1.2); goTo(s.x, s.z, null); } return; }
+    const dx = g.x - C.x, dz = g.z - C.z, d = Math.hypot(dx, dz) || 1;
+    const go = () => {
+      if (C.mode === 'run' || C.mode === 'gone') return;
+      const spot = { x: g.x, z: g.z }, face = Math.atan2(C.x - g.x, C.z - g.z);
+      // 고양이가 유나 앞으로 걸어온다
+      C.mode = 'come'; C.tx = g.x + Math.sin(face) * 0.45; C.tz = g.z + Math.cos(face) * 0.45; C.modeT = g.t + 30;
+      startAct({ kind: 'cat', exit: spot, exitRot: face, scoop: -9, during: () => petCat(C),
+        pose: (k) => { squat(k, spot, C.x, C.z, act.scoop); },
+        onEnd: () => { if (C.mode === 'come' || C.mode === 'rub' || C.mode === 'roll') { C.mode = 'loaf'; C.modeT = g.t + 6; C.tx = C.home.x; C.tz = C.home.z; } } });
+      later(() => { if (act && act.kind === 'cat') { ctx.meow && ctx.meow(); say(VOICE.advCat()); C.mode = 'rub'; C.rub = g.t + 3; } }, 1300);
+      later(() => { if (act && act.kind === 'cat') { C.mode = 'roll'; C.modeT = g.t + 5; say(VOICE.advCatRoll()); g.happyUntil = g.t + 1.6; for (let i = 0; i < 3; i++) later(() => pop('💗', C.x, Y + 0.6, C.z), i * 160); } }, 6200);
+      later(() => { if (act && act.kind === 'cat') endAct(); }, 11500);
+    };
+    if (d > 1.6) { const s = standNear(C.x + dx / d * 1.2, C.z + dz / d * 1.2); goTo(s.x, s.z, go); } else go();
+  };
+  const updateCritters = (dt, t, outMode) => {
+    // 새
+    flocks.forEach(F => {
+      if (F.state === 'ground') {
+        const dY = Math.hypot(g.x - F.x, g.z - F.z);
+        if (g.mode === 'lobby' && (!act || act.kind !== 'birds') && (dY < 1.1 || (g.running && dY < 3.5) || (g.pet === 'dog' && dY < 2))) scareBirds(F, false);
+      } else if (F.state === 'fly' && t > F.backT) {   // 다른 곳으로 내려앉기
+        F.si = (F.si + 1 + Math.floor(Math.random() * (F.spots.length - 1))) % F.spots.length; const s = F.spots[F.si]; F.x = s.x; F.z = s.z; F.state = 'land';
+        F.birds.forEach((B, i) => { const a = i * 2.1 + Math.random(), r = 0.3 + Math.random() * 0.7; B.lx = F.x + Math.cos(a) * r; B.lz = F.z + Math.sin(a) * r; B.x = B.lx - 6; B.z = B.lz - 4; B.y = 7; B.rot = Math.atan2(6, 4); });
+      }
+      let landed = 0;
+      F.birds.forEach(B => {
+        const m = B.mdl; B.ph += dt;
+        let flap = 0;
+        if (F.state === 'fly') { B.x += B.vx * dt; B.z += B.vz * dt; B.y += B.vy * dt; B.vy = Math.max(0.6, B.vy - dt * 0.5); flap = 1; }
+        else if (F.state === 'land') { const dx = B.lx - B.x, dz = B.lz - B.z, d = Math.hypot(dx, dz); const st = Math.min(d, dt * 3.5); if (d > 0.01) { B.x += dx / d * st; B.z += dz / d * st; } B.y = Math.max(0, B.y - dt * 3.2); flap = B.y > 0.5 ? 0.6 : 1; if (d < 0.05 && B.y <= 0) landed++; }
+        else {   // 땅: 몇 걸음 걷고 콕콕
+          if (B.tx == null && Math.random() < dt * 0.4) { const a = Math.random() * 6.28, r = Math.random() * 0.9; B.tx = F.x + Math.cos(a) * r; B.tz = F.z + Math.sin(a) * r; }
+          if (B.tx != null) { const dx = B.tx - B.x, dz = B.tz - B.z, d = Math.hypot(dx, dz); if (d < 0.03) B.tx = null; else { const st = Math.min(d, dt * (F.kind === 'magpie' ? 0.9 : 0.5)); B.x += dx / d * st; B.z += dz / d * st; B.rot += wrapA(Math.atan2(dx, dz) - B.rot) * Math.min(1, dt * 8); if (F.kind === 'magpie' && B.hop <= 0) B.hopV = 1.3; } }
+          B.hopV -= 9 * dt; B.hop = Math.max(0, B.hop + B.hopV * dt); if (B.hop === 0) B.hopV = Math.max(0, B.hopV);
+        }
+        m.root.position.set(B.x, Y + B.y + B.hop, B.z); m.root.rotation.set(flap ? -0.25 : 0, B.rot, 0, 'YXZ');
+        const fl = flap ? Math.sin(t * 26 + B.ph) * 1.0 * flap : 0;
+        m.wings[0].rotation.z = flap ? 0.3 + fl : 0; m.wings[1].rotation.z = flap ? -0.3 - fl : 0;
+        const peck = !flap && B.tx == null ? Math.max(0, Math.sin(t * 5 + B.ph * 3)) : 0; m.head.rotation.x = peck * 0.9;
+        if (!flap && F.kind === 'pigeon' && B.tx != null) m.head.position.z = m.headZ + Math.sin(t * 14 + B.ph) * 0.015;
+        m.root.visible = outMode && !(F.state === 'fly' && B.y > 14);
+      });
+      if (F.state === 'land' && landed === F.birds.length) { F.state = 'ground'; F.birds.forEach(B => { B.tx = null; }); }
+    });
+    // 고양이
+    cats.forEach(C => {
+      const m = C.mdl; let spd = 0;
+      if (C.mode === 'gone') { if (t > C.goneT) { C.mode = 'loaf'; C.x = C.home.x; C.z = C.home.z; C.modeT = t + 5; } m.root.visible = false; return; }
+      if (C.mode === 'run' && t > C.modeT) { C.mode = 'gone'; m.root.visible = false; return; }
+      if (C.mode !== 'run' && g.pet === 'dog' && g.mode === 'lobby' && Math.hypot(g.x - C.x, g.z - C.z) < 2.5) catRun(C);
+      if (C.mode === 'loaf' && t > C.modeT && !act) {   // 가끔 집 둘레를 어슬렁
+        if (Math.random() < 0.5) { const a = Math.random() * 6.28, r = Math.random() * 2.2, p = nav.nearestFreePoint(C.home.x + Math.cos(a) * r, C.home.z + Math.sin(a) * r); if (p) { C.tx = p.x; C.tz = p.z; } }
+        C.modeT = t + 6 + Math.random() * 8;
+      }
+      if (C.tx != null && C.mode !== 'rub' && C.mode !== 'roll') {
+        const dx = C.tx - C.x, dz = C.tz - C.z, d = Math.hypot(dx, dz);
+        if (d < 0.04) C.tx = null; else { spd = C.mode === 'run' ? 4.5 : 0.7; const st = Math.min(d, dt * spd); C.x += dx / d * st; C.z += dz / d * st; C.rot += wrapA(Math.atan2(dx, dz) - C.rot) * Math.min(1, dt * 7); }
+      }
+      if (C.mode === 'rub' || C.mode === 'roll') { const want = Math.atan2(g.x - C.x, g.z - C.z) + (C.mode === 'rub' ? Math.PI / 2 : 0); C.rot += wrapA(want - C.rot) * Math.min(1, dt * 4); }
+      const moving = C.tx != null && spd > 0; C.ph += moving ? dt * (C.mode === 'run' ? 18 : 7) : 0;
+      const sw = moving ? Math.sin(C.ph) * 0.6 : 0;
+      m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw;
+      const rollK = C.mode === 'roll' ? Math.min(1, (C.roll += dt * 2)) : (C.roll = Math.max(0, C.roll - dt * 3));
+      const loaf = C.mode === 'loaf' && !moving ? 1 : 0;
+      m.body.position.y = -loaf * 0.1 + (moving ? Math.abs(Math.sin(C.ph)) * 0.01 : 0);
+      m.legs.forEach(l => { l.scale.y = loaf ? 0.25 : 1; });
+      m.root.position.set(C.x, Y + rollK * 0.03, C.z); m.root.rotation.set(0, C.rot, rollK * 1.45 + (C.mode === 'roll' ? Math.sin(t * 3) * 0.12 : 0), 'YXZ');
+      const rubbing = C.mode === 'rub' || t < C.rub;
+      m.body.rotation.z = rubbing && C.mode !== 'roll' ? Math.sin(t * 4) * 0.12 : 0;
+      m.head.rotation.set(rubbing ? -0.25 : 0, 0, rubbing ? Math.sin(t * 4) * 0.25 : 0);
+      m.tail.rotation.z = Math.sin(t * (rubbing ? 5 : 1.6) + C.home.x) * (rubbing ? 0.5 : 0.25); m.tail.rotation.x = rubbing ? -0.4 : 0;
+      m.root.visible = outMode;
+    });
+    // 비: 바닥 그림이 천천히 지워진다
+    if (wx.kind === 'rain' && CK.ink && t > CK.washT) {
+      CK.washT = t + 0.3; CK.wash(); CK.washK++;
+      if (CK.washK > 28) { CK.wipe(); CK.washK = 0; if (g.mode === 'lobby' && g.outside && (CK.open || Math.hypot(g.x - CK.x, g.z - CK.z) < 25)) say(VOICE.advChalkRain()); }
+    }
+  };
+
   // 놀이기구 누르기
   tapObjs.push(...addTap(SL.objs, [SL.stand.x, SL.stand.z], [SL.x, SL.z], () => doSlide()));
   tapObjs.push(...addTap(SW.objs, [SW.stand.x, SW.stand.z], [SW.x - 0.7, SW.z], () => doSwing(), () => SW_DURING()));
   const SW_DURING = () => act && act.kind === 'swing' ? act.during() : doSwing();
   tapObjs.push(...addTap(SS.objs, [SS.stand.x, SS.stand.z], [SS.x, SS.z], () => doSeesaw(), () => act && act.kind === 'seesaw' ? act.during() : doSeesaw()));
   tapObjs.push(...addTap(SB.objs, [SB.stand.x, SB.stand.z], [SB.x, SB.z], () => doSand(), () => act && act.kind === 'sand' ? sandTap() : doSand()));
+  tapObjs.push(...addTap(CK.objs, [CK.stand.x, CK.stand.z], [CK.x, CK.z], () => doChalk(), () => doChalk()));
 
   const said = {}; const once = (k, fn) => { if (!said[k]) { said[k] = true; fn(); } };
 
   // ═════════════ 매 프레임 ═════════════
   const center = new THREE.Vector3();
   const update = (dt, t, { outMode, wide, outside, camera }) => {
+    updateCritters(dt, t, outMode);
     // 놀이터에 처음 들어가면
     if (outside && g.mode === 'lobby' && g.x > PG_RECT[0] && g.x < PG_RECT[2] && g.z > PG_RECT[1] && g.z < PG_RECT[3]) once('pg', () => { if (!act) say(VOICE.advPlayground()); });
     // 하늘 · 빛
@@ -820,7 +1074,7 @@ export function buildWalk(ctx) {
   const tapDuring = (tp) => { if (act && tp.during) { tp.during(); return true; } return false; };
   const stopAct = () => { if (act) endAct(true); };
   const dispose = () => { clearInterval(wxTimer); };
-  return { update, pose, tapDuring, stopAct, busy, dispose, weather: () => ({ ...wx }), seenFlowers: () => ({ ...seenFlowers }), playgroundRect: PG_RECT, smellFlower, greetNpc, feedSquirrel, buildSnowman, snowmen, squirrels, npcs, beds, doSlide, doSwing, doSeesaw, doSand, splash, puddles, SL, SW, SS, SB };
+  return { closeChalk, chalk: CK, flocks, cats, meetCat, watchBirds, update, pose, tapDuring, stopAct, busy, dispose, weather: () => ({ ...wx }), seenFlowers: () => ({ ...seenFlowers }), playgroundRect: PG_RECT, smellFlower, greetNpc, feedSquirrel, buildSnowman, snowmen, squirrels, npcs, beds, doSlide, doSwing, doSeesaw, doSand, splash, puddles, SL, SW, SS, SB };
 }
 
 // ─────────────────────────────── 집 안 보물 바구니 ───────────────────────────────

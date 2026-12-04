@@ -811,11 +811,41 @@ const HINTS = {
   enter: '🛗 문이 열렸어요! 안으로 들어가요',
   pick: '🔢 몇 층으로 갈까요? 버튼을 콕!',
   lobby: '↔️ 왼쪽이나 오른쪽 계단으로 밖에 나가요',
-  outside: '🌳 우리 단지예요! 가고 싶은 곳이나 아파트 동을 콕!'
 };
 
 // 운전 스틱 (플레이스테이션 패드 왼쪽 스틱처럼): 동그라미 안 손잡이를 밀면 민 방향·거리만큼 (-1~1), 놓으면 가운데로
 // ⏩ 건너뛰기 지도: 길(회색) · 가는 길(분홍) 위로 아빠 차가 슝 지나가는 2.8초
+// 놀이터 바닥 그림판: AdventureWalk 가 만든 캔버스(바닥 무늬 + 분필 그림)를 그대로 붙여 손가락으로 그린다
+const CHALK_COLORS = ['#ffffff', '#ffe066', '#ff8787', '#74c0fc', '#8ce99a', '#ffa94d', '#da77f2'];
+function ChalkBoard({ ck, onClose }) {
+  const boxRef = useRef(null);
+  const [col, setCol] = useState(CHALK_COLORS[0]);
+  useEffect(() => {
+    const box = boxRef.current, cv = ck.view; if (!box || !cv) return undefined;
+    box.appendChild(cv);
+    let id = null;
+    const uv = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    const down = (e) => { e.preventDefault(); id = e.pointerId; try { cv.setPointerCapture(id); } catch { /* 무시 */ } ck.down(...uv(e)); };
+    const move = (e) => { if (e.pointerId === id) ck.line(...uv(e)); };
+    const up = (e) => { if (e.pointerId === id) { id = null; ck.up(); } };
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    return () => { cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); ck.up(); if (cv.parentNode === box) box.removeChild(cv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ck]);
+  const cbtn = { border: 'none', borderRadius: '22px', minHeight: '50px', padding: '0 18px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', touchAction: 'manipulation', whiteSpace: 'nowrap' };
+  return (
+    <div style={{ position: 'absolute', inset: 0, background: 'rgba(20,40,32,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '12px', boxSizing: 'border-box', zIndex: 5 }}>
+      <div style={{ fontFamily: JUA, fontSize: '1.35rem', color: '#ffffff', textShadow: '0 2px 4px rgba(0,0,0,0.4)' }}>🖍️ 놀이터 바닥에 그림을 그려요</div>
+      <div ref={boxRef} style={{ width: 'min(100%, calc((100% - 150px) * 1.5), 900px)', aspectRatio: '3 / 2', maxHeight: 'calc(100% - 140px)' }} />
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {CHALK_COLORS.map(c => <button key={c} onClick={() => { setCol(c); ck.setColor(c); }} aria-label="분필 색" style={{ width: '46px', height: '46px', borderRadius: '50%', border: c === col ? '5px solid #ffffff' : '3px solid rgba(255,255,255,0.4)', background: c, cursor: 'pointer', boxShadow: c === col ? '0 0 0 3px #1c7ed6' : 'none', touchAction: 'manipulation' }} />)}
+        <button onClick={() => ck.clear()} style={{ ...cbtn, background: '#f1f3f5', color: '#495057' }}>🧽 다 지우기</button>
+        <button onClick={onClose} style={{ ...cbtn, background: '#40c057', color: '#ffffff' }}>✅ 다 그렸어요</button>
+      </div>
+    </div>
+  );
+}
+
 function SkipMap({ data, onDone }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -921,6 +951,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
   const [petPick, setPetPick] = useState(false);   // 산책 친구 고르기 창
   const [pocket, setPocket] = useState(loadPocket);   // 주머니 (주운 것)
   const [pocketOpen, setPocketOpen] = useState(false);
+  const [chalk, setChalk] = useState(null);           // 놀이터 바닥 그림판 (AdventureWalk 의 CK)
   const [flash, setFlash] = useState(false);          // 주차하고 내릴 때 잠깐 하얗게
   const [skipMap, setSkipMap] = useState(null);       // ⏩ 건너뛰기: 작은 지도에서 차가 슝 지나감
   const [wx, setWx] = useState(null);                 // 지금 날씨 (Open-Meteo, AdventureWalk.js)
@@ -1427,7 +1458,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       keepClear: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], GATE.clear],
       getPocket: () => pocketNow,
       usePocket: (k) => { pocketNow[k] = Math.max(0, (pocketNow[k] || 0) - 1); try { localStorage.setItem(POCKET_KEY, JSON.stringify(pocketNow)); } catch { /* 무시 */ } setPocket({ ...pocketNow }); BASKET.refresh(pocketNow); },
-      onWeather: (w) => setWx(w), onFlowers: (f) => setFlowers(f)
+      onWeather: (w) => setWx(w), onFlowers: (f) => setFlowers(f),
+      openChalk: (ck) => setChalk(ck), closeChalkUi: () => setChalk(null), meow: () => audio.playItemSound(PET_SOUND.cat)
     });
     const gateBlocks = (x, z) => {
       if (g.mode !== 'home') return false;
@@ -1490,7 +1522,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
-    apiRef.current = { goHomeBld, finishHomeJump, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
+    apiRef.current = { closeChalk: () => { setChalk(null); WALK.closeChalk(); }, goHomeBld, finishHomeJump, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
       ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand, startSkip, finishSkip,
       toggleView: () => { if (g.mode !== 'drive' || !CAB) return; g.inCar = !g.inCar; if (g.inCar) syncCabin(); audio.playFreq(g.inCar ? 880 : 660, 'sine', 0.08, 0.15); },
       dadSongAsk: () => say(VOICE.advSongAsk()) };
@@ -1613,7 +1645,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       routeMesh.geometry.dispose(); routeMesh.geometry = geo; routeMesh.position.y = -DROP + 0.03;
     };
-    if (import.meta.env.DEV) window.__adv = { g, CAB, syncCabin, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST, TR, startSkip, finishSkip, WALK, BASKET };
+    if (import.meta.env.DEV) window.__adv = { getWalk: () => WALK, g, CAB, syncCabin, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST, TR, startSkip, finishSkip, WALK, BASKET };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -2033,7 +2065,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       // 화면 글자
       const n = Math.round(g.el.floor), st = g.el.state;
       let hint = 'home', hintText = '';
-      if (g.mode === 'lobby' || g.mode === 'exit') hint = g.outside ? 'outside' : 'lobby';
+      if (g.mode === 'lobby' || g.mode === 'exit') hint = g.outside ? null : 'lobby';   // 단지에 나오면 안내 문구 없음
       else if (g.mode === 'pickup') { hint = 'text'; hintText = g.grandIn ? '🎉 다 같이 탔어요!' : '👵👴 할아버지는 조수석, 할머니는 그 뒤에 타세요'; }
       else if (g.mode === 'drive' && g.sigWait && g.sigWait.light !== 'green') { hint = 'text'; hintText = '🚦 빨간불이에요! 멈춰서 기다려요'; }
       else if (g.mode === 'drive' && !g.grandIn && nearGrand(30) && t > (g.blockUntil || 0)) { hint = 'text'; hintText = '👵👴 할머니 할아버지를 콕 눌러 보세요!'; }
@@ -2226,6 +2258,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
             </div>
           </div>
         )}
+        {chalk && <ChalkBoard ck={chalk} onClose={() => apiRef.current.closeChalk()} />}
         {skipMap && <SkipMap data={skipMap} onDone={() => (skipMap.walk ? apiRef.current.finishHomeJump?.() : apiRef.current.finishSkip?.())} />}
         {flash && <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.85)', pointerEvents: 'none' }} />}
         {ui.done && <div style={{ position: 'absolute', right: '10px', bottom: '6px', fontSize: '0.7rem', color: 'rgba(30,41,59,0.6)', pointerEvents: 'none' }}>단지 배치 © OpenStreetMap</div>}
