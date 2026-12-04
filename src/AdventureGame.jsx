@@ -1521,7 +1521,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (n === Math.round(g.el.floor)) { say(VOICE.advHere(n)); return; }
       g.el.target = n; g.el.state = 'closing'; doorSound(); say(VOICE.advGo(n));
     };
-    // 🛴 킥보드: 유나는 의자에 앉고 아빠가 뒤에서 손잡이를 밀어 준다 (단지 밖에서만). 엄마와 나왔으면 아빠(par2)가 와서 밀고 엄마는 옆에서 걷는다
+    // 🛴 킥보드: 유나는 의자에 앉고 같이 걷던 사람(par, 엄마로 바뀌었으면 par2 가 par 자세를 따라 함)이 뒤에서 손잡이를 밀어 준다 (단지 밖에서만)
     const SC = makeScooter(); SC.root.visible = false; W.lobbyG.add(SC.root); SC.root.scale.setScalar(1.15);
     // 킥보드 탈 때 쓰는 헬멧 (킥보드와 같은 로즈 핑크 + 흰 줄 + 숨구멍 + 챙 + 턱끈)
     const HELMET = new THREE.Group(); HELMET.visible = false; yuna.head.add(HELMET);
@@ -1541,11 +1541,9 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (!g.scoot && (wk === 'rain' || wk === 'snow')) { audio.playFreq(330, 'sine', 0.2, 0.3); say(VOICE.advScootWet(wk)); return; }   // 비 · 눈 오는 날은 못 탄다
       if (g.trip) return;
       if (WALK) WALK.stopAct();
-      if (!g.scoot && g.momSwap) { g.momSwap = false; par2.root.visible = false; par.root.visible = true; }   // 킥보드는 아빠가 밀어 준다
       g.scoot = !g.scoot; g.path = []; g.pending = null;
       audio.playFreq(g.scoot ? 880 : 520, 'sine', 0.12, 0.3);
-      if (!g.scoot && PK === 'mom') par2.root.visible = false;   // 밀어 주던 아빠는 들어간다
-      say(g.scoot ? VOICE.advScootOn() : VOICE.advScootOff());
+      say(g.scoot ? VOICE.advScootOn(g.momSwap ? 'mom' : PK) : VOICE.advScootOff());
     };
     // ── 🎒 어린이집 가기: 420동 뒷길(서쪽 x≈-9 산책로)을 따라 엄마 손 잡고 한라어린이집까지 → 선생님 마중 → 교실(DaycareRoom) ──
     // 아빠와 나와 있었으면 아빠는 회사에 가고 엄마(par2)가 같이 간다: g.momSwap 동안 par 자세를 par2 가 그대로 따라 하고 par 는 숨긴다
@@ -1556,7 +1554,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const startSchool = () => {
       if (g.mode !== 'lobby' || !g.outside || g.y > -0.8 || g.trip || !DCARE) return;
       if (WALK) WALK.stopAct();
-      if (g.scoot) { g.scoot = false; if (PK === 'mom') par2.root.visible = false; }
+      if (g.scoot) g.scoot = false;
       g.wide = false; g.tourUntil = 0; g.holding = true;
       if (PK === 'dad' && !g.momSwap) { g.momSwap = true; say(VOICE.advSchoolDad()); } else say(VOICE.advSchoolGo());
       const pts = [];
@@ -2107,8 +2105,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (g.mode === 'lobby') nuts.forEach(n => { if (!n.taken) { const k = 1 + Math.sin(t * 3 + n.ph) * 0.18; n.ring.scale.set(k, 1, k); n.ring.material.opacity = 0.5 + Math.sin(t * 3 + n.ph) * 0.3; } });
       yuna.head.rotation.z = Math.sin(t * 1.5) * 0.03; yuna.body.scale.y = 1 + Math.sin(t * 2) * 0.008;
       // 🛴 킥보드 자세 (놀이 중이거나 건물 안으로 들어가면 내린다)
-      if (g.scoot && g.mode === 'lobby' && !g.act && WALK && /^(rain|snow)$/.test(WALK.weather().kind)) { g.scoot = false; if (PK === 'mom') par2.root.visible = false; say(VOICE.advScootWet(WALK.weather().kind)); }   // 타는 중에 비 · 눈이 오기 시작하면 내린다
-      if (g.scoot && (g.mode !== 'lobby' || g.y > -0.8 || g.act)) { g.scoot = false; if (PK === 'mom' && g.mode === 'lobby') par2.root.visible = false; }
+      if (g.scoot && g.mode === 'lobby' && !g.act && WALK && /^(rain|snow)$/.test(WALK.weather().kind)) { g.scoot = false; say(VOICE.advScootWet(WALK.weather().kind)); }   // 타는 중에 비 · 눈이 오기 시작하면 내린다
+      if (g.scoot && (g.mode !== 'lobby' || g.y > -0.8 || g.act)) g.scoot = false;
       SC.root.visible = !!g.scoot; HELMET.visible = !!g.scoot;
       if (g.scoot) {
         const fx = Math.sin(g.rot), fz = Math.cos(g.rot), S = 1.15;
@@ -2119,7 +2117,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         yuna.legs[0].p.rotation.set(-0.45, 0, -0.28); yuna.legs[1].p.rotation.set(-0.45, 0, 0.28);   // 안장에 걸터앉아 두 발은 발판 양옆에
         if (!happy) { yuna.arms[0].rotation.set(-1.05, 0, -0.18); yuna.arms[1].rotation.set(-1.05, 0, 0.18); }   // 두 손으로 낮은 핸들
         const bz = (SC.barZ * S) - 0.36, ps = g.moving ? Math.sin(g.phase * 0.75) : 0;
-        const dad = PK === 'dad' ? par : par2, DS = PK === 'dad' ? P : P2;
+        const dad = par, DS = P;   // 같이 걷던 사람이 민다 (엄마로 바뀌었으면 아래 momSwap 이 par2 에 그대로 옮김)
         DS.x = g.x + fx * bz; DS.z = g.z + fz * bz; DS.rot = g.rot;
         dad.root.position.set(DS.x, g.y + (g.moving ? Math.abs(ps) * 0.02 : 0), DS.z); dad.root.rotation.y = g.rot; dad.root.visible = true;
         dad.legs[0].rotation.x = ps * 0.45; dad.legs[1].rotation.x = -ps * 0.45;

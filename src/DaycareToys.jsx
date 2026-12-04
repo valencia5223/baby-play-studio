@@ -434,7 +434,7 @@ function Ball({ audio, sayK, VOICE, pop, later }) {
   const ref = useRef(null), ballRef = useRef(null), keepRef = useRef(null); const { w, h } = useBox(ref);
   const [goals, setGoals] = useState(0);
   const [net, setNet] = useState(0);
-  const st = useRef({ phase: 'ready', t0: 0, x0: 0, y0: 0, x1: 0, y1: 0, kx: 0, start: null, miss: 0 });
+  const st = useRef({ phase: 'ready', t0: 0, x0: 0, y0: 0, x1: 0, y1: 0, kx: 0, kv: 1, last: 0, start: null });
   const u = Math.max(20, Math.min(w / 9, h / 8));
   const goalY = Math.max(u * 2.4, h * 0.2), goalW = Math.min(w * 0.6, u * 7.5), gL = w / 2 - goalW / 2, gR = w / 2 + goalW / 2, goalH = u * 1.9;
   const home = { x: w / 2, y: h * 0.8 }, kw = u * 1.5, bs = u * 1.4;
@@ -442,10 +442,16 @@ function Ball({ audio, sayK, VOICE, pop, later }) {
     if (!w) return undefined;
     let raf = 0;
     const s = st.current;
+    // 골키퍼 곰돌이는 골대 왼쪽 끝 ↔ 오른쪽 끝을 같은 빠르기로 계속 왔다 갔다 (공을 잡은 동안만 멈춤)
+    const kMin = gL + kw * 0.5, kMax = gR - kw * 0.5, kSpd = goalW / 2.1;
+    if (!s.kx || s.kx < kMin || s.kx > kMax) s.kx = w / 2;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      const t = now / 1000;
-      if (s.phase !== 'caught') s.kx = w / 2 + Math.sin(t * 0.8) * goalW * 0.3;
+      const dt = Math.min(0.05, s.last ? (now - s.last) / 1000 : 0); s.last = now;
+      if (s.phase !== 'caught') {
+        s.kx += s.kv * kSpd * dt;
+        if (s.kx > kMax) { s.kx = kMax; s.kv = -1; } else if (s.kx < kMin) { s.kx = kMin; s.kv = 1; }
+      }
       if (keepRef.current) keepRef.current.style.transform = `translate(${s.kx - kw / 2}px, ${goalY - kw * 0.75}px)`;
       let x = home.x, y = home.y, sc = 1, rot = 0;
       if (s.phase === 'fly') {
@@ -460,14 +466,14 @@ function Ball({ audio, sayK, VOICE, pop, later }) {
     const reset = (ms) => later(() => { s.phase = 'ready'; }, ms);
     const resolve = (bx, by) => {
       if (bx > gL + u * 0.35 && bx < gR - u * 0.35) {
-        if (Math.abs(bx - s.kx) < kw * 0.45 && s.miss < 2 && Math.random() < 0.5) {
-          s.phase = 'caught'; s.miss += 1; audio.playFreq(260, 'sine', 0.15, 0.4); sayK('save', VOICE.dcPlay('save'), 4000); pop('🧤', s.kx, goalY - kw, 44); reset(1400);
+        if (Math.abs(bx - s.kx) < kw * 0.55) {   // 공이 닿는 순간 곰돌이가 그 자리에 있으면 막고, 비켜 있으면 골인
+          s.phase = 'caught'; audio.playFreq(260, 'sine', 0.15, 0.4); sayK('save', VOICE.dcPlay('save'), 4000); pop('🧤', s.kx, goalY - kw, 44); reset(1400);
         } else {
-          s.phase = 'net'; s.miss = 0; setNet(n => n + 1); setGoals(n => n + 1); audio.playNoise(0.25, 0.3, 1800, 0.6); audio.playFanfare(); sayK('goal', VOICE.dcPlay('goal'), 1500);
+          s.phase = 'net'; setNet(n => n + 1); setGoals(n => n + 1); audio.playNoise(0.25, 0.3, 1800, 0.6); audio.playFanfare(); sayK('goal', VOICE.dcPlay('goal'), 1500);
           for (let i = 0; i < 5; i++) later(() => pop(['🎉', '⚽', '⭐', '👏'][i % 4], bx + rnd(-1.5, 1.5) * u, by - rnd(0.5, 2) * u, 46), i * 130);
           reset(1500);
         }
-      } else { s.phase = 'out'; s.t0 = performance.now(); s.miss += 1; audio.playFreq(220, 'triangle', 0.2, 0.3); sayK('miss', VOICE.dcPlay('miss'), 5000); reset(1100); }
+      } else { s.phase = 'out'; s.t0 = performance.now(); audio.playFreq(220, 'triangle', 0.2, 0.3); sayK('miss', VOICE.dcPlay('miss'), 5000); reset(1100); }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -492,7 +498,7 @@ function Ball({ audio, sayK, VOICE, pop, later }) {
         <div key={net} style={{ position: 'absolute', left: gL, top: goalY - goalH, width: goalW, height: goalH, background: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 2px, transparent 2px 16px), repeating-linear-gradient(0deg, rgba(255,255,255,0.55) 0 2px, transparent 2px 16px), rgba(233,236,239,0.35)', border: `${Math.max(5, u * 0.18)}px solid #fff`, borderBottom: 'none', borderRadius: '6px 6px 0 0', transformOrigin: '50% 100%', animation: net ? 'dcNet .5s ease-out 2' : undefined }} />
         <div ref={keepRef} style={{ position: 'absolute', left: 0, top: 0, width: kw, height: kw, fontSize: kw * 0.9, lineHeight: 1, textAlign: 'center', pointerEvents: 'none' }}>🧸</div>
         <div ref={ballRef} style={{ position: 'absolute', left: 0, top: 0, width: bs, height: bs, fontSize: bs * 0.92, lineHeight: 1, textAlign: 'center', pointerEvents: 'none', filter: 'drop-shadow(0 6px 4px rgba(0,0,0,0.3))', transform: `translate(${home.x - bs / 2}px, ${home.y - bs / 2}px)` }}>⚽</div>
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, textAlign: 'center', fontFamily: JUA, fontSize: '1.05rem', color: '#2b8a3e', pointerEvents: 'none' }}>공을 골대 쪽으로 쓱~ 밀어요</div>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, textAlign: 'center', fontFamily: JUA, fontSize: '1.05rem', color: '#2b8a3e', pointerEvents: 'none' }}>곰돌이가 없는 쪽으로 공을 쓱~ 밀어요</div>
         {goals > 0 && <div style={{ position: 'absolute', left: 12, top: 70, background: 'rgba(255,255,255,0.92)', borderRadius: 16, padding: '6px 14px', fontFamily: JUA, fontSize: '1.2rem', color: '#2b8a3e', pointerEvents: 'none' }}>⚽ 골인 {goals}</div>}
       </>}
     </div>

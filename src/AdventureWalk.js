@@ -682,27 +682,37 @@ export function buildWalk(ctx) {
     S.rot = Math.atan2(g.x - S.x, g.z - S.z);
     if (!kind) { say(VOICE.advSquirrelHungry()); S.mode = 'beg'; S.modeT = g.t + 3; S.hopV = 1.8; return; }
     const item = makeFind(kind); item.root.scale.multiplyScalar(0.8); G.add(item.root);
-    // 다람쥐가 나무에서 내려와 유나 앞으로 쪼르르
-    { const dx = S.tree.x - g.x, dz = S.tree.z - g.z, d = Math.hypot(dx, dz) || 1; S.y = 0; S.tx = null; S.x = g.x + dx / d * 0.75; S.z = g.z + dz / d * 0.75; S.rot = Math.atan2(-dx, -dz); S.hopV = 2; }
-    const face = Math.atan2(S.x - g.x, S.z - g.z);
+    // 유나 앞 땅에 살며시 놓고(손으로 주지 않음) 기다리면 다람쥐가 나무에서 내려와 가져가 먹는다
+    const dx0 = S.tree.x - g.x, dz0 = S.tree.z - g.z, d0 = Math.hypot(dx0, dz0) || 1, ux = dx0 / d0, uz = dz0 / d0;
+    const face = Math.atan2(ux, uz), dropX = g.x + ux * 0.55, dropZ = g.z + uz * 0.55;
+    const s0 = { x: S.tree.x - ux * 0.3 * S.tree.s, z: S.tree.z - uz * 0.3 * S.tree.s }, eatX = dropX + ux * 0.12, eatZ = dropZ + uz * 0.12;
+    S.tx = null; S.y = 0; S.x = s0.x; S.z = s0.z; S.rot = face + Math.PI;
     startAct({
-      kind: 'feed', dur: 3.6, exit: { x: g.x, z: g.z }, exitRot: face,
+      kind: 'feed', dur: 5.4, exit: { x: g.x, z: g.z }, exitRot: face,
       pose: (k) => {
-        g.rot = face; const u = Math.min(1, k / 0.5) * (k > 3.1 ? Math.max(0, 1 - (k - 3.1) / 0.5) : 1);
-        yuna.root.position.set(g.x, Y - 0.1 * u, g.z); yuna.root.rotation.set(0, face, 0);
-        sitLegs(-0.8 * u); yuna.body.rotation.set(0.35 * u, 0, 0);
-        yuna.arms[0].rotation.set(-0.3, 0, -0.12); yuna.arms[1].rotation.set(-1.3 * u, 0, 0.1);
-        // 손에서 다람쥐 입으로
-        const hx = g.x + Math.sin(face) * 0.35, hz = g.z + Math.cos(face) * 0.35;
-        if (k < 1.0) item.root.position.set(hx, Y + 0.32, hz);
-        else if (k < 1.5) { const v = (k - 1.0) / 0.5; item.root.position.set(lerp(hx, S.x, v), Y + 0.32 + Math.sin(v * Math.PI) * 0.25 - v * 0.05, lerp(hz, S.z, v)); }
-        else { item.root.position.set(S.x + Math.sin(S.rot) * 0.12, Y + S.y + 0.22 + Math.sin(g.t * 20) * 0.01, S.z + Math.cos(S.rot) * 0.12); }
+        g.rot = face;
+        const down = k < 1.4 ? Math.min(1, k / 0.5) : Math.max(0.55, 1 - (k - 1.4) / 0.5);   // 놓고 나면 손을 거두고 쪼그린 채 지켜보기
+        const u = k > 4.9 ? down * Math.max(0, 1 - (k - 4.9) / 0.5) : down;
+        yuna.root.position.set(g.x, Y - 0.12 * u, g.z); yuna.root.rotation.set(0, face, 0);
+        sitLegs(-1.0 * u); yuna.body.rotation.set(0.35 * u, 0, 0);
+        const reach = k < 1.4 ? Math.min(1, k / 0.6) : Math.max(0, 1 - (k - 1.4) / 0.4);
+        yuna.arms[0].rotation.set(-0.4 * u, 0, -0.22); yuna.arms[1].rotation.set(-0.4 * u - 0.9 * reach, 0, 0.12);
+        // 손 → 땅에 놓기 → (다람쥐가 오면) 다람쥐 입으로
+        const hx = g.x + ux * 0.33, hz = g.z + uz * 0.33;
+        if (k < 0.8) item.root.position.set(hx, Y + 0.3, hz);
+        else if (k < 1.3) { const v = (k - 0.8) / 0.5; item.root.position.set(lerp(hx, dropX, v), Y + lerp(0.3, 0.04, v), lerp(hz, dropZ, v)); }
+        else if (k < 3.0) item.root.position.set(dropX, Y + 0.04, dropZ);
+        else item.root.position.set(S.x + Math.sin(S.rot) * 0.12, Y + 0.22 + Math.sin(g.t * 20) * 0.01, S.z + Math.cos(S.rot) * 0.12);
+        // 다람쥐: 잠깐 망설이다가 쪼르르 와서 들고 먹기
+        if (k > 1.9 && k < 2.9) { const v = (k - 1.9) / 1.0; S.x = lerp(s0.x, eatX, v); S.z = lerp(s0.z, eatZ, v); S.rot = face + Math.PI; if (S.hop <= 0) S.hopV = 1.5; }
+        else if (k >= 2.9) { S.x = eatX; S.z = eatZ; }
       },
-      onEnd: () => { G.remove(item.root); item.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.mode = 'happy'; S.modeT = g.t + 1.5; S.hopV = 2.4; }
+      onEnd: () => { G.remove(item.root); item.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.mode = 'happy'; S.modeT = g.t + 1.5; S.hopV = 2.4; S.tx = s0.x; S.tz = s0.z; }
     });
-    S.mode = 'eat'; S.modeT = g.t + 3.6;
-    later(() => { ctx.usePocket(kind); say(VOICE.advFeed(kind)); audio.playFreq(1500, 'sine', 0.06, 0.15); }, 1500);
-    later(() => { for (let i = 0; i < 3; i++) later(() => pop('💗', S.x, Y + 0.9, S.z), i * 160); }, 2300);
+    S.mode = 'beg'; S.modeT = g.t + 30;
+    later(() => { ctx.usePocket(kind); say(VOICE.advFeed(kind)); audio.playFreq(1500, 'sine', 0.06, 0.15); }, 1300);
+    later(() => { S.mode = 'eat'; S.modeT = g.t + 3; }, 3000);
+    later(() => { for (let i = 0; i < 3; i++) later(() => pop('💗', S.x, Y + 0.9, S.z), i * 160); }, 3600);
   };
   // 물웅덩이 첨벙
   const splash = () => {
@@ -832,7 +842,7 @@ export function buildWalk(ctx) {
   };
 
   // ═════════════ 길고양이 ═════════════
-  // 벤치 옆 · 나무 밑에서 식빵 굽거나 어슬렁. 누르면 유나에게 와서 몸을 비비고 발라당. 강아지랑 같이 가면 도망간다
+  // 벤치 옆 · 나무 밑에서 식빵 굽거나 어슬렁. 누르면 유나가 조금 떨어진 곳에 쪼그려 앉아 지켜본다(만지지 않음): 고양이는 제자리에서 세수 → 발라당. 강아지랑 같이 가면 도망간다
   const cats = [];
   {
     const looks = [{ fur: '#a5a5a5', stripe: '#5f5f5f', belly: '#f1f3f5' }, { fur: '#2b2b2b', stripe: '#1a1a1a', belly: '#ffffff' }];
@@ -845,7 +855,7 @@ export function buildWalk(ctx) {
       const C = { mdl: c, home: sp, x: sp.x, z: sp.z, rot: rnd() * 6.28, mode: 'loaf', modeT: g.t + 3, tx: null, tz: 0, ph: 0, roll: 0, rub: 0, goneT: 0 };
       cats.push(C);
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 0.2; c.root.add(hit);
-      tapObjs.push(...addTap([c.root], null, null, () => meetCat(C), () => petCat(C)));
+      tapObjs.push(...addTap([c.root], null, null, () => meetCat(C), () => petCat()));
     });
   }
   const catRun = (C) => {
@@ -854,10 +864,12 @@ export function buildWalk(ctx) {
     C.mode = 'run'; C.tx = far.x; C.tz = far.z; C.modeT = g.t + 4; C.goneT = g.t + 35;
     audio.playFreq(700, 'sawtooth', 0.15, 0.08); say(VOICE.advCatRun());
   };
-  const petCat = (C) => {
+  // 지켜보는 중에 또 누르면: 다가가지 않고 '쉿, 만지지 않아요'
+  const petCat = () => {
     if (!act || act.kind !== 'cat') return;
-    act.scoop = g.t; ctx.meow && ctx.meow(); C.rub = g.t + 1.5;
-    for (let i = 0; i < 3; i++) later(() => pop('💗', C.x, Y + 0.7, C.z), i * 150);
+    if (g.t - (act.shhT || -9) < 4) return;
+    act.shhT = g.t; ctx.meow && ctx.meow(); say(VOICE.advCatNoTouch());
+    pop('🤫', g.x, Y + 1.3, g.z);
   };
   const meetCat = (C) => {
     if (C.mode === 'run' || C.mode === 'gone') return;
@@ -866,16 +878,17 @@ export function buildWalk(ctx) {
     const go = () => {
       if (C.mode === 'run' || C.mode === 'gone') return;
       const spot = { x: g.x, z: g.z }, face = Math.atan2(C.x - g.x, C.z - g.z);
-      // 고양이가 유나 앞으로 걸어온다
-      C.mode = 'come'; C.tx = g.x + Math.sin(face) * 0.45; C.tz = g.z + Math.cos(face) * 0.45; C.modeT = g.t + 30;
-      startAct({ kind: 'cat', exit: spot, exitRot: face, scoop: -9, during: () => petCat(C),
-        pose: (k) => { squat(k, spot, C.x, C.z, act.scoop); },
-        onEnd: () => { if (C.mode === 'come' || C.mode === 'rub' || C.mode === 'roll') { C.mode = 'loaf'; C.modeT = g.t + 6; C.tx = C.home.x; C.tz = C.home.z; } } });
-      later(() => { if (act && act.kind === 'cat') { ctx.meow && ctx.meow(); say(VOICE.advCat()); C.mode = 'rub'; C.rub = g.t + 3; } }, 1300);
-      later(() => { if (act && act.kind === 'cat') { C.mode = 'roll'; C.modeT = g.t + 5; say(VOICE.advCatRoll()); g.happyUntil = g.t + 1.6; for (let i = 0; i < 3; i++) later(() => pop('💗', C.x, Y + 0.6, C.z), i * 160); } }, 6200);
-      later(() => { if (act && act.kind === 'cat') endAct(); }, 11500);
+      // 고양이는 오지 않는다: 제자리에서 유나 쪽을 한 번 보고 세수(rub 자세) → 발라당
+      C.tx = null; C.mode = 'watch'; C.modeT = g.t + 30;
+      startAct({ kind: 'cat', exit: spot, exitRot: face, scoop: -9, during: petCat,
+        pose: (k) => { squat(k, spot, C.x, C.z, -9); const u = Math.min(1, k / 0.5); yuna.arms[0].rotation.set(-0.45 * u, 0, -0.25); yuna.arms[1].rotation.set(-0.45 * u, 0, 0.25); },   // 손은 무릎 위에 (만지지 않음)
+        onEnd: () => { if (C.mode === 'watch' || C.mode === 'rub' || C.mode === 'roll') { C.mode = 'loaf'; C.modeT = g.t + 6; } } });
+      later(() => { if (act && act.kind === 'cat') { ctx.meow && ctx.meow(); say(VOICE.advCat()); C.mode = 'rub'; C.rub = g.t + 4; } }, 1300);
+      later(() => { if (act && act.kind === 'cat') { C.mode = 'roll'; C.modeT = g.t + 5; say(VOICE.advCatRoll()); g.happyUntil = g.t + 1.6; for (let i = 0; i < 3; i++) later(() => pop('💗', C.x, Y + 0.6, C.z), i * 160); } }, 7200);
+      later(() => { if (act && act.kind === 'cat') endAct(); }, 12500);
     };
-    if (d > 1.6) { const s = standNear(C.x + dx / d * 1.2, C.z + dz / d * 1.2); goTo(s.x, s.z, go); } else go();
+    // 고양이에게서 2m 쯤 떨어진 곳까지만 간다
+    if (d > 2.6 || d < 1.5) { const s = standNear(C.x + dx / d * 2.0, C.z + dz / d * 2.0); goTo(s.x, s.z, go); } else go();
   };
   const updateCritters = (dt, t, outMode) => {
     // 새
@@ -917,11 +930,12 @@ export function buildWalk(ctx) {
         if (Math.random() < 0.5) { const a = Math.random() * 6.28, r = Math.random() * 2.2, p = nav.nearestFreePoint(C.home.x + Math.cos(a) * r, C.home.z + Math.sin(a) * r); if (p) { C.tx = p.x; C.tz = p.z; } }
         C.modeT = t + 6 + Math.random() * 8;
       }
-      if (C.tx != null && C.mode !== 'rub' && C.mode !== 'roll') {
+      if (C.mode === 'watch') C.rot += wrapA(Math.atan2(g.x - C.x, g.z - C.z) - C.rot) * Math.min(1, dt * 3);
+      if (C.tx != null && C.mode !== 'rub' && C.mode !== 'roll' && C.mode !== 'watch') {
         const dx = C.tx - C.x, dz = C.tz - C.z, d = Math.hypot(dx, dz);
         if (d < 0.04) C.tx = null; else { spd = C.mode === 'run' ? 4.5 : 0.7; const st = Math.min(d, dt * spd); C.x += dx / d * st; C.z += dz / d * st; C.rot += wrapA(Math.atan2(dx, dz) - C.rot) * Math.min(1, dt * 7); }
       }
-      if (C.mode === 'rub' || C.mode === 'roll') { const want = Math.atan2(g.x - C.x, g.z - C.z) + (C.mode === 'rub' ? Math.PI / 2 : 0); C.rot += wrapA(want - C.rot) * Math.min(1, dt * 4); }
+      if (C.mode === 'rub' || C.mode === 'roll') { const want = Math.atan2(g.x - C.x, g.z - C.z) + (C.mode === 'rub' ? 0.6 : 0); C.rot += wrapA(want - C.rot) * Math.min(1, dt * 4); }
       const moving = C.tx != null && spd > 0; C.ph += moving ? dt * (C.mode === 'run' ? 18 : 7) : 0;
       const sw = moving ? Math.sin(C.ph) * 0.6 : 0;
       m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw;
