@@ -1342,7 +1342,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       const kinds = SEASON_FINDS[SEASON];
       const trees = OUT.trees.filter(tr => OUT.inside(tr.x, tr.z) && (SEASON !== 'spring' || tr.c * 7.3 % 1 < 0.4)), shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const near = shuf(trees.filter(tr => Math.hypot(tr.x - 4, tr.z + 10) < 55)), far = shuf(trees.filter(tr => Math.hypot(tr.x - 4, tr.z + 10) >= 55));
-      const ringGeo = new THREE.RingGeometry(0.26, 0.34, 28).rotateX(-Math.PI / 2), hitGeo = new THREE.SphereGeometry(0.6, 8, 6);
+      const ringGeo = new THREE.RingGeometry(0.46, 0.6, 32).rotateX(-Math.PI / 2), hitGeo = new THREE.SphereGeometry(1.0, 8, 6);
       const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
       [...near.slice(0, 12), ...far.slice(0, 26)].forEach(tr => {
         const kind = kinds[Math.floor(Math.random() * kinds.length)], a = Math.random() * Math.PI * 2, rr = 0.6 + Math.random() * 0.9;
@@ -1358,7 +1358,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         const st = nav1.nearestFreePoint(p.x, p.z + 0.45) || nav1.nearestFreePoint(p.x, p.z) || p;
         const nut = { kind, x: p.x, z: p.z, root: n.root, ring, hit, taken: false, ph: Math.random() * 6 };
         nuts.push(nut);
-        tapObjs.push(...addTap([n.root, hit], [st.x, st.z], [p.x, p.z], () => pickNut(nut)));
+        const taps = addTap([n.root, hit], [st.x, st.z], [p.x, p.z], () => pickNut(nut)); nut.tap = taps[0].userData.tap; tapObjs.push(...taps);
       });
     }
     const pickNut = (nut) => {
@@ -1560,6 +1560,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       let ok = !!ray.ray.intersectPlane(plane, hit);
       // 복도에서는 바닥이 아닌 곳(벽·하늘·먼 곳)을 눌러도 그 방향으로 몇 걸음 걸어간다
       if (out && (!ok || (!lob && Math.hypot(hit.x - g.x, hit.z - g.z) > 6))) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(g.x + d.x / l * 4, 0, g.z + d.z / l * 4); ok = true; }
+      // 땅을 눌렀어도 주울 것 바로 옆(1.3m 안)이면 그걸 누른 걸로 친다
+      if (ok && lob) { let best = null, bd = 1.3; nuts.forEach(nt => { if (nt.taken || nt.kind === 'cicada' || nt.tap == null) return; const d = Math.hypot(nt.x - hit.x, nt.z - hit.z); if (d < bd) { bd = d; best = nt; } }); if (best) { goTap(best.tap); return; } }
       if (ok) { audio.playFreq(660, 'sine', 0.05, 0.15); if (lob) goTo(hit.x, hit.z, null); else goTo(clamp(hit.x, -1.5, 10), clamp(hit.z, END_Z + 0.2, 6.9), null); }
     };
     cv.addEventListener('pointerdown', onDown);
@@ -1611,7 +1613,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (g.path.length) {
         const p = g.path[0], dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz), end = g.path[g.path.length - 1];
         g.running = g.mode === 'lobby' && Math.hypot(end.x - g.x, end.z - g.z) > 10;   // 단지에서 먼 곳은 뛰어간다
-        const stepLen = (g.running ? 5.0 : 2.1) * dt;   // 걸음 2.1m/s · 먼 곳은 뛰어서 5m/s
+        const stepLen = (g.outside ? (g.running ? 6.2 : 2.7) : (g.running ? 5.0 : 2.1)) * dt;   // 걸음 2.1m/s · 먼 곳은 뛰어서 5m/s. 단지 밖은 넓어서 조금 더 빨리 (2.7 · 6.2)
         if (d < Math.max(0.04, stepLen)) { g.x = p.x; g.z = p.z; g.path.shift(); if (!g.path.length && g.pending) { const f = g.pending; g.pending = null; f(); } }
         else {
           const nx = g.x + dx / d * stepLen, nz = g.z + dz / d * stepLen;
@@ -1864,7 +1866,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
           const dx = tx - PS.x, dz = tz - PS.z, d = Math.hypot(dx, dz);
           let spd = 0;
           if (d > 0.05) {
-            const st = Math.min(d, Math.min(d * 4 + 0.6, g.running ? 6.0 : 3.1) * dt), nx = PS.x + dx / d * st, nz = PS.z + dz / d * st;
+            const st = Math.min(d, Math.min(d * 4 + 0.6, g.running ? 7.2 : 3.8) * dt), nx = PS.x + dx / d * st, nz = PS.z + dz / d * st;
             if (nav1.freeAt(nx, nz) || !nav1.freeAt(PS.x, PS.z)) { PS.x = nx; PS.z = nz; spd = st / dt; }
             if (spd > 0.15) { let da = Math.atan2(dx, dz) - PS.rot; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; PS.rot += da * Math.min(1, dt * 10); }
           }
