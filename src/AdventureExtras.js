@@ -912,9 +912,106 @@ export function buildLandmarks(parent, OUT, groundY) {
     const top = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
     top.material.userData.label = true; rec.mats.push(top.material);
     top.position.set(rec.c[0], rec.top + 0.08, rec.c[1]); parent.add(top); rec.extra.push(top);
-    taps.push({ kind, rec, objs: [rec.mesh, ...rec.extra], c: rec.c, stand: null });
+    taps.push({ kind, rec, objs: [rec.mesh, ...rec.extra], c: rec.c, stand: kind === 'daycare' ? (({ x, z }) => [x, z])(dyW(-1.1, (DAYCARE_PIT.f1d + DAYCARE_PIT.D) / 2)) : null });   // 어린이집은 대문 앞
   });
   return taps;
+}
+
+// ─────────────────────────────── 한라어린이집 들어가는 길 (반지하 입구) ───────────────────────────────
+// 지상에 대문 → 오른쪽으로 내려가다 ㄱ자로 꺾여 건물 쪽으로 내려가는 계단 → 아래 마당(선생님이 기다림) → 반지하 입구
+// 건물 남서쪽 벽(D(-22.5,238.6) → A(-10.4,246.2)) 기준 좌표: a = 벽을 따라(밖에서 보면 오른쪽), d = 벽에서 바깥으로
+const DY_D = [-22.5, 238.6], DY_A = [-10.4, 246.2];
+const DY_U = (() => { const dx = DY_A[0] - DY_D[0], dz = DY_A[1] - DY_D[1], L0 = Math.hypot(dx, dz); return [dx / L0, dz / L0]; })();
+const DY_N = [-DY_U[1], DY_U[0]];   // 바깥쪽
+const DY_O = [DY_D[0] + DY_U[0] * 8.5, DY_D[1] + DY_U[1] * 8.5];
+export const DAYCARE_PIT = { A: 4.8, D: 3.6, depth: 1.6, f1: 3.4, f1d: 2.6, f2d: 1.4, land: 1.0 };   // 구덩이 크기 · 첫 계단 끝(a) · 첫 계단 안쪽(d) · 둘째 계단 끝(d) · 층계참 높이
+export const dyW = (a, d) => ({ x: DY_O[0] + DY_U[0] * a + DY_N[0] * d, z: DY_O[1] + DY_U[1] * a + DY_N[1] * d });
+export const dyL = (x, z) => { const rx = x - DY_O[0], rz = z - DY_O[1]; return { a: rx * DY_U[0] + rz * DY_U[1], d: rx * DY_N[0] + rz * DY_N[1] }; };
+export const DAYCARE_YARD_BOX = (() => { const ps = [dyW(-1.6, -0.2), dyW(5.4, -0.2), dyW(5.4, 4.4), dyW(-1.6, 4.4)]; return [Math.min(...ps.map(p => p.x)), Math.min(...ps.map(p => p.z)), Math.max(...ps.map(p => p.x)), Math.max(...ps.map(p => p.z))]; })();
+// 땅에서 얼마나 내려갔는지 (구덩이 밖이면 null): 걸을 때 높이
+export function daycarePitH(x, z) {
+  const { a, d } = dyL(x, z), P = DAYCARE_PIT;
+  if (d < 0 && d > -1.2 && a > 0.9 && a < 2.3) return -P.depth;   // 입구 안쪽 (반지하 복도)
+  if (a < 0 || a > P.A || d < 0 || d > P.D) return null;
+  if (d >= P.f1d) return a < P.f1 ? -(a / P.f1) * P.land : -P.land;   // 첫 계단(벽을 따라 오른쪽으로) · 층계참
+  if (a >= P.f1 && d >= P.f2d) return -P.land - (P.f1d - d) / (P.f1d - P.f2d) * (P.depth - P.land);   // 꺾여서 건물 쪽으로
+  return -P.depth;   // 아래 마당
+}
+export function buildDaycareYard(parent, nav, groundY, groundRoot) {
+  const G = new THREE.Group(); parent.add(G);
+  const Y = groundY, P = DAYCARE_PIT;
+  G.position.set(DY_O[0], Y, DY_O[1]); G.rotation.y = Math.atan2(-DY_U[1], DY_U[0]);   // 로컬 +x = a(벽을 따라), 로컬 +z = d(바깥쪽)
+  const box = (a0, a1, d0, d1, y0, y1, mat, cast = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, y1 - y0, d1 - d0), mat); m.position.set((a0 + a1) / 2, (y0 + y1) / 2, (d0 + d1) / 2); m.castShadow = cast; m.receiveShadow = true; G.add(m); return m; };
+  // 1) 땅에 구멍: 구멍 판이 먼저 스텐실에 1 을 쓰고, 땅(잔디·길)은 스텐실 1 인 곳을 그리지 않는다
+  { const hole = new THREE.Mesh(new THREE.PlaneGeometry(P.A, P.D).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+    hole.position.set(P.A / 2, 0.03, P.D / 2); hole.renderOrder = -10; G.add(hole);
+    const seen = new Set();
+    groundRoot.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
+      const bb = new THREE.Box3().setFromObject(o); if (bb.isEmpty() || bb.max.y - bb.min.y > 0.05) return;
+      if (Math.abs((bb.min.y + bb.max.y) / 2 - Y) > 0.08) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (seen.has(m)) return; seen.add(m); Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp }); });
+    }); }
+  const conc = L('#d8d2c8'), conc2 = L('#c9c2b6'), floorM = L('#f3e2c4'), yel = L('#ffd43b'), wallM = L('#fff0f6'), railM = L('#ffffff'), postM = L('#ff8787');
+  // 2) 바닥 · 둘레 옹벽 · 건물 쪽 반지하 벽
+  box(0, P.A, 0, P.D, -P.depth - 0.1, -P.depth, floorM, false);
+  box(-0.15, 0, 0, P.D + 0.15, -P.depth, 0.06, conc); box(P.A, P.A + 0.15, 0, P.D + 0.15, -P.depth, 0.06, conc); box(0, P.A, P.D, P.D + 0.15, -P.depth, 0.06, conc);
+  box(-0.15, P.A + 0.15, -0.12, 0, -P.depth, 0.02, wallM);
+  { const band = new THREE.Mesh(new THREE.PlaneGeometry(P.A, 0.18), new THREE.MeshBasicMaterial({ map: canvasT(256, 32, (c) => ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'].forEach((col, i) => { c.fillStyle = col; c.fillRect(0, i * 5.4, 256, 5.4); })) }));
+    band.position.set(P.A / 2, -0.25, 0.005); G.add(band); }
+  // 3) 첫 계단 (벽을 따라 오른쪽으로 내려감) · 층계참 · 꺾인 둘째 계단 (건물 쪽으로)
+  const n1 = 6, sl = P.f1 / n1;
+  for (let i = 0; i < n1; i++) { const top = -(i + 1) / n1 * P.land; box(i * sl, (i + 1) * sl, P.f1d, P.D, -P.depth, top, i % 2 ? conc : conc2); box(i * sl, i * sl + 0.07, P.f1d, P.D, top, top + 0.012, yel, false); }
+  box(P.f1, P.A, P.f1d, P.D, -P.depth, -P.land, conc);
+  const n2 = 3, sd = (P.f1d - P.f2d) / n2;
+  for (let j = 0; j < n2; j++) { const top = -P.land - (j + 1) / (n2 + 1) * (P.depth - P.land); box(P.f1, P.A, P.f1d - (j + 1) * sd, P.f1d - j * sd, -P.depth, top, j % 2 ? conc : conc2); box(P.f1, P.A, P.f1d - j * sd - 0.07, P.f1d - j * sd, top, top + 0.012, yel, false); }
+  // 4) 난간: 계단 안쪽(아래 마당 쪽) 손잡이 · 땅 위 둘레 울타리
+  const rail = (a0, d0, y0, a1, d1, y1, h = 0.75, posts = true) => {
+    const L1 = Math.hypot(a1 - a0, d1 - d0, y1 - y0);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, L1, 8), railM);
+    m.position.set((a0 + a1) / 2, (y0 + y1) / 2 + h, (d0 + d1) / 2);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(a1 - a0, y1 - y0, d1 - d0).normalize()); m.castShadow = true; G.add(m);
+    if (posts) { const n = Math.max(1, Math.round(Math.hypot(a1 - a0, d1 - d0) / 0.6)); for (let k = 0; k <= n; k++) { const t = k / n; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, h, 6), postM); p.position.set(a0 + (a1 - a0) * t, y0 + (y1 - y0) * t + h / 2, d0 + (d1 - d0) * t); G.add(p); } }
+  };
+  rail(0, P.f1d, 0, P.f1, P.f1d, -P.land); rail(P.f1, P.f1d, -P.land, P.f1, P.f2d, -P.depth);
+  rail(0, 0, 0.06, 0, P.f1d, 0.06, 0.9); rail(P.A + 0.07, 0, 0.06, P.A + 0.07, P.D + 0.07, 0.06, 0.9); rail(0.1, P.D + 0.07, 0.06, P.A + 0.07, P.D + 0.07, 0.06, 0.9);
+  rail(0, 0, 0.06, 0, P.f1d, 0.06, 0.45, false); rail(P.A + 0.07, 0, 0.06, P.A + 0.07, P.D + 0.07, 0.06, 0.45, false); rail(0.1, P.D + 0.07, 0.06, P.A + 0.07, P.D + 0.07, 0.06, 0.45, false);
+  // 5) 대문 (지상, 첫 계단 위): 기둥 둘 + 여닫는 문짝 + 위에 무지개 간판
+  const gate = new THREE.Group(); gate.position.set(-0.08, 0, P.D + 0.05); G.add(gate);
+  { const pm = L('#f783ac');
+    [P.f1d - 0.07, P.D + 0.05].forEach(d => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 0.16), pm); p.position.set(-0.08, 0.75, d); p.castShadow = true; G.add(p); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), yel); cap.position.set(-0.08, 1.56, d); G.add(cap); });
+    const leaf = new THREE.Group(); gate.add(leaf); const w = P.D - P.f1d + 0.05, gm = L('#ffffff');
+    [[0.12, 0.05], [1.0, 0.05]].forEach(([y]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, w), gm); b.position.set(0, y, -w / 2); leaf.add(b); });
+    for (let k = 0; k <= 6; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.95, 0.04), k % 2 ? L('#74c0fc') : L('#ffd43b')); b.position.set(0, 0.57, -0.06 - k * (w - 0.12) / 6); b.castShadow = true; leaf.add(b); }
+    gate.userData.leaf = leaf;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: signTex('한라어린이집', '#fff9db', '#e8590c', true), transparent: true, side: THREE.DoubleSide }));
+    sign.position.set(-0.08, 1.85, (P.f1d + P.D) / 2); sign.rotation.y = -Math.PI / 2; G.add(sign);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, P.D - P.f1d + 0.3), pm); bar.position.set(-0.08, 1.62, (P.f1d + P.D) / 2); G.add(bar); }
+  // 6) 반지하 입구: 유리문 · 차양 · 어서 오세요 · 화분
+  const door = new THREE.Group(); door.position.set(1.6, -P.depth, 0.02); G.add(door);
+  { const fr = L('#74c0fc'), glass = new THREE.MeshLambertMaterial({ color: '#d0ebff', transparent: true, opacity: 0.75 });
+    const fb = (x, y, w, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), fr); m.position.set(x, y, 0.02); door.add(m); };
+    fb(-0.65, 1.0, 0.1, 2.0); fb(0.65, 1.0, 0.1, 2.0); fb(0, 2.0, 1.4, 0.12); fb(0, 0.03, 1.4, 0.06);
+    const leaves = [-1, 1].map(k => { const g2 = new THREE.Group(); g2.position.set(k * 0.6, 0, 0.03); door.add(g2); const m = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.9, 0.03), glass); m.position.set(-k * 0.29, 0.98, 0); g2.add(m); const h = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.35, 0.05), L('#495057')); h.position.set(-k * 0.5, 1.0, 0.03); g2.add(h); return g2; });
+    door.userData.leaves = leaves;
+    const can = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.9), L('#ff922b')); can.position.set(0, 2.25, 0.45); can.castShadow = true; door.add(can);
+    const wel = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ map: signTex('🌞 어서 오세요', '#ffffff', '#e8590c', false), transparent: true }));
+    wel.position.set(1.85, 1.5, 0.03); door.add(wel);
+    [[-0.95, 0.35], [2.9, 0.35], [-1.3, 2.2]].forEach(([x, z], i) => { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 12), L(['#ff8787', '#74c0fc', '#ffd43b'][i])); pot.position.set(x, 0.15, z); door.add(pot); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), L('#69db7c')); fl.position.set(x, 0.42, z); fl.scale.y = 0.8; door.add(fl); [0, 1, 2].forEach(k => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), L(['#f06595', '#fcc419', '#ffffff'][k])); b.position.set(x + Math.cos(k * 2.1) * 0.13, 0.55, z + Math.sin(k * 2.1) * 0.13); door.add(b); }); });
+  }
+  // 7) 길찾기: 구덩이는 막는다 (들어가고 나오는 길은 AdventureGame 이 직접 걷게 한다)
+  nav.blockPoly([dyW(-0.2, -0.2), dyW(P.A + 0.2, -0.2), dyW(P.A + 0.2, P.D + 0.2), dyW(-0.2, P.D + 0.2)].map(p => [p.x, p.z]), 0.1);
+  const leafOf = gate.userData.leaf, doorLeaves = door.userData.leaves;
+  return {
+    group: G,
+    setGate: (k) => { leafOf.rotation.y = -k * 1.6; },   // 0 닫힘 → 1 열림 (안쪽으로)
+    setDoor: (k) => { doorLeaves.forEach((g2, i) => { g2.position.x = (i ? 1 : -1) * (0.6 + k * 0.5); }); },
+    // 걷는 길 (세상 좌표): 대문 앞 → 대문 → 첫 계단 → 층계참 → 둘째 계단 → 아래 마당 (선생님 앞)
+    front: dyW(-1.1, (P.f1d + P.D) / 2),
+    down: [dyW(0.25, (P.f1d + P.D) / 2), dyW(P.f1 - 0.1, (P.f1d + P.D) / 2), dyW((P.f1 + P.A) / 2, (P.f1d + P.D) / 2), dyW((P.f1 + P.A) / 2, P.f2d - 0.2), dyW((P.f1 + P.A) / 2, 0.95), dyW(2.7, 0.95)],
+    teacher: dyW(1.55, 1.05), doorIn: dyW(1.6, 0.35), doorInside: dyW(1.6, -0.6), momWait: dyW(3.3, 1.1),
+    look: dyW(1.6, 0)
+  };
 }
 
 // 정문 차단기: 차로마다 노란 기둥 + 빨강·흰 줄 막대. 차가 맞는 방향으로 다가가면 올라가고, 지나가면 내려간다

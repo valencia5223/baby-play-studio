@@ -29,7 +29,7 @@ import { buildComplex, TRIP, COMPLEX } from './AdventureOutdoor.js';
 import { buildTraffic } from './AdventureTraffic.js';
 import { buildWalk, buildTreasureBasket, makeFind, findThumbs } from './AdventureWalk.js';
 import { FIND_INFO, FLOWERS, SEASON_FINDS, seasonNow, playgroundRect, WX_LABEL } from './adventureWalkData.js';
-import { makePet, buildParking, planParking, buildFleet, buildRamps, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph, buildDestParking, makePilotCabin, makeScooter } from './AdventureExtras.js';
+import { makePet, buildParking, planParking, buildFleet, buildRamps, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph, buildDestParking, makePilotCabin, makeScooter, buildDaycareYard, daycarePitH, DAYCARE_YARD_BOX } from './AdventureExtras.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
@@ -59,6 +59,7 @@ function heightAt1(x, z) {
   const onStair = z > SZ0 - 0.05 && z < SZ1 + 0.05;
   if (onStair && x < F1X0 && x > F1X0 - ST) return -0.18 * Math.min(5, Math.ceil((F1X0 - x) / 0.3));
   if (onStair && x > F1X1 && x < F1X1 + ST) return -0.18 * Math.min(5, Math.ceil((x - F1X1) / 0.3));
+  const pit = daycarePitH(x, z); if (pit != null) return -DROP + pit;   // 한라어린이집 반지하 입구 계단
   return -DROP;
 }
 const inCorridor = (x, z) => z < 4.3 && (x < -0.05 || z < -6.9);   // 집 밖(복도·대기 공간)인지 (x<0 이라도 넓힌 방은 집 안)
@@ -989,17 +990,17 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     let alive = true; const timers = [];
     const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
     const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
-    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true });   // stencil: 어린이집 계단 구덩이 자리는 땅을 그리지 않음
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const W = makeWorld(), BASKET = buildTreasureBasket(W), nav14 = makeNav(W.solids, GRID14);
     const SEASON = seasonNow();
     // 아파트 단지 (1층 밖). 길찾기는 단지 전체 격자 하나로 1층 로비까지 같이 한다
     // 단지 지상 주차(단지 안 길 양옆, 최대 460칸 · 후면주차)와 지하주차장 입구: 칸을 먼저 정해 나무가 그 자리를 피하게
-    const PLAN = planParking({ exclude: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], GATE.clear, playgroundRect(1.5)] });
+    const PLAN = planParking({ exclude: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], GATE.clear, playgroundRect(1.5), DAYCARE_YARD_BOX] });
     const OUT = buildComplex(W.lobbyG, {
       groundY: -DROP,
       home: { ...HB, baseY: 2.55, top: 2.55 + (ADV_FLOORS - 1) * FLOOR_H, homeFloor: HOME, floorH: FLOOR_H, mark: 3.5 },
-      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], GATE.clear, playgroundRect(1.5), ...PLAN.boxes]
+      skip: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], GATE.clear, playgroundRect(1.5), DAYCARE_YARD_BOX, ...PLAN.boxes]
     });
     W.solids1.forEach(r => OUT.nav.blockRect(r));
     if (OUT.homeRec) OUT.homeRec.mats.push(...W.f1Mats);   // 1층 벽도 420동과 같이 흐려진다
@@ -1007,6 +1008,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const FLEET = buildFleet(W.lobbyG, nav1, PLAN, -DROP), RAMPS = buildRamps(W.lobbyG, nav1, PLAN, -DROP);
     const PARK = buildParking(W.lobbyG, nav1, { x0: PK_X0, x1: PK_X1, groundY: -DROP, walk: [HB.x1, PK_X0], gap: PK_GAP, stalls: PK_STALLS, dad: 0, empty: [1] });
     const LMK = buildLandmarks(W.lobbyG, OUT, -DROP), GT = buildGate(W.lobbyG, nav1, -DROP);
+    const YARD = buildDaycareYard(W.lobbyG, nav1, -DROP, OUT.group);   // 한라어린이집: 지상 대문 → ㄱ자 계단 → 반지하 입구
     // 차가 다닐 수 있는 곳: 찻길 + 아빠 차 칸에서 길(x≈19)로 나가는 곳
     const onRoad = makeRoadCheck([[PK_X0, PK_GAP[1] - 1.5, 21.5, PK_STALLS[0][1] + 1.5]]);
     const ROADS = makeRoadGraph();   // 바닥을 누르면 찻길을 따라 그곳으로 (자동 운전)
@@ -1550,7 +1552,6 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const DCARE = LMK.find(l => l.kind === 'daycare' && l.st) || null;
     const TEACH = makeDaycareTeacher(); TEACH.root.visible = false; W.scene.add(TEACH.root);
     const TS = { x: 0, z: 0, rot: 0, tx: 0, tz: 0, wave: 0, phase: 0 };
-    const doorOf = () => { const st = DCARE.st, c = DCARE.c, dx = c[0] - st.x, dz = c[1] - st.z, d = Math.hypot(dx, dz) || 1; return { ux: dx / d, uz: dz / d, st }; };
     const pathLen = (pts, x, z) => { let L = 0, px = x, pz = z; pts.forEach(p => { L += Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z; }); return L; };
     const startSchool = () => {
       if (g.mode !== 'lobby' || !g.outside || g.y > -0.8 || g.trip || !DCARE) return;
@@ -1565,6 +1566,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (!pts.length) pts.push({ x: DCARE.st.x, z: DCARE.st.z });
       g.path = pts; g.pending = arriveSchool;
       g.trip = { stage: 'walk', total: pathLen(pts, g.x, g.z), mid: false };
+      showTeacher();   // 선생님은 계단 아래 입구 앞에서 기다린다
       audio.playFreq(880, 'sine', 0.12, 0.15); later(() => audio.playFreq(1175, 'sine', 0.2, 0.15), 120);
     };
     const skipSchool = () => {
@@ -1583,29 +1585,36 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       setFlash(true); later(() => setFlash(false), 280);
       arriveSchool();
     };
+    // 도착: 대문이 열리고 → 엄마 손 잡고 ㄱ자 계단을 내려감 → 아래에서 기다리던 선생님께 인사 → 엄마 빠이빠이 → 선생님과 반지하 입구로
+    const showTeacher = () => { const tp = YARD.teacher; Object.assign(TS, { x: tp.x, z: tp.z, tx: tp.x, tz: tp.z, rot: Math.atan2(YARD.down[4].x - tp.x, YARD.down[4].z - tp.z), wave: 0 }); TEACH.root.visible = true; };
     function arriveSchool() {
       if (!g.trip) return;
-      const { ux, uz, st } = doorOf();
-      g.trip.stage = 'greet'; g.rot = Math.atan2(ux, uz);
-      Object.assign(TS, { x: st.x + ux * 2.2, z: st.z + uz * 2.2, tx: st.x + ux * 0.95, tz: st.z + uz * 0.95, rot: Math.atan2(-ux, -uz), wave: 0 });
-      TEACH.root.visible = true;
+      g.trip.stage = 'gate'; g.holding = true; g.rot = Math.atan2(YARD.down[0].x - g.x, YARD.down[0].z - g.z);
+      showTeacher(); g.trip.gateT = g.t + 0.8; g.trip.doorT = null;
       say(VOICE.advSchoolArrive()); audio.playFanfare();
-      later(() => { if (!g.trip) return; TS.wave = g.t + 2.5; g.trip.bowUntil = g.t + 1.4; say(VOICE.advTeacherHi()); for (let i = 0; i < 3; i++) later(() => pop(['👋', '💗'][i % 2], TS.x, g.y + 2.1, TS.z), i * 160); }, 2800);
-      later(() => { if (!g.trip) return; g.trip.stage = 'bye'; g.holding = false; g.trip.byeT = g.t; say(VOICE.advSchoolBye()); g.happyUntil = g.t + 1.5; }, 7600);
-      later(() => { if (!g.trip) return; g.trip.stage = 'in'; g.path = [{ x: st.x + ux * 1.9, z: st.z + uz * 1.9 }]; g.pending = null; TS.tx = st.x + ux * 2.6; TS.tz = st.z + uz * 2.6; }, 11200);
-      later(() => { if (!g.trip) return; g.trip.stage = 'class'; setFlash(true); later(() => setFlash(false), 280); g.inClass = true; setClassOpen(true); savePos(); }, 13000);
+      later(() => { audio.playFreq(330, 'triangle', 0.35, 0.12); later(() => audio.playFreq(392, 'triangle', 0.25, 0.1), 200); }, 800);   // 끼익~ 대문
+      later(() => { if (!g.trip) return; g.trip.stage = 'down'; g.path = YARD.down.map(p => ({ x: p.x, z: p.z })); g.pending = atBottom; say(VOICE.advDcStairs()); }, 2600);
     }
+    function atBottom() {
+      if (!g.trip) return;
+      g.trip.stage = 'greet'; g.rot = Math.atan2(TS.x - g.x, TS.z - g.z);
+      later(() => { if (!g.trip) return; TS.wave = g.t + 2.5; g.trip.bowUntil = g.t + 1.4; say(VOICE.advTeacherHi()); for (let i = 0; i < 3; i++) later(() => pop(['👋', '💗'][i % 2], TS.x, g.y + 2.1, TS.z), i * 160); }, 300);
+      later(() => { if (!g.trip) return; g.trip.stage = 'bye'; g.holding = false; g.trip.byeT = g.t; say(VOICE.advSchoolBye()); g.happyUntil = g.t + 1.5; }, 5000);
+      later(() => { if (!g.trip) return; g.trip.stage = 'in'; g.trip.doorT = g.t; audio.playFreq(660, 'sine', 0.1, 0.15); g.path = [{ x: YARD.doorIn.x, z: YARD.doorIn.z }, { x: YARD.doorInside.x, z: YARD.doorInside.z }]; g.pending = null; TS.tx = YARD.doorInside.x; TS.tz = YARD.doorInside.z; }, 8600);
+      later(() => { if (!g.trip) return; g.trip.stage = 'class'; setFlash(true); later(() => setFlash(false), 280); g.inClass = true; setClassOpen(true); savePos(); }, 10600);
+    }
+    // 하원: 반지하 입구에서 엄마 만나기 → 선생님 빠이빠이 → 엄마 손 잡고 계단을 올라가 대문 밖으로
     const leaveSchool = () => {
       setClassOpen(false); g.inClass = false;
-      if (!g.trip || !DCARE) return;
-      TEACH.root.visible = true;
-      const { ux, uz, st } = doorOf();
-      g.x = st.x; g.z = st.z; g.y = heightAt1(g.x, g.z); g.rot = Math.atan2(-ux, -uz); g.path = []; g.pending = null; g.holding = true;
-      P.x = g.x - uz * 0.7; P.z = g.z + ux * 0.7;
-      Object.assign(TS, { x: st.x + ux * 1.0, z: st.z + uz * 1.0, tx: st.x + ux * 1.0, tz: st.z + uz * 1.0, rot: Math.atan2(-ux, -uz), wave: g.t + 3.5 });
+      if (!g.trip) return;
+      const din = YARD.doorIn, up = [...YARD.down].reverse().concat([YARD.front]);
+      g.x = din.x; g.z = din.z; g.y = heightAt1(g.x, g.z); g.rot = Math.atan2(up[0].x - g.x, up[0].z - g.z); g.path = []; g.pending = null; g.holding = true;
+      P.x = YARD.momWait.x; P.z = YARD.momWait.z; P.yy = heightAt1(P.x, P.z);
+      g.cam.set(g.x, g.y + 14, g.z + 9.5); g.look.set(g.x, g.y, g.z);
+      showTeacher(); TS.wave = g.t + 3.5; g.trip.doorT = g.t - 1; g.trip.gateT = g.t - 2;
       g.trip.stage = 'home'; g.happyUntil = g.t + 1.6; say(VOICE.advPickup());
-      later(() => { TS.tx = st.x + ux * 2.4; TS.tz = st.z + uz * 2.4; }, 3800);
-      later(() => { TEACH.root.visible = false; g.trip = null; }, 5600);
+      later(() => { if (!g.trip) return; g.trip.doorT = null; g.path = up.map(p => ({ x: p.x, z: p.z })); g.pending = () => { if (!g.trip) return; g.trip.gateT = null; audio.playFreq(330, 'triangle', 0.2, 0.1); later(() => { TEACH.root.visible = false; YARD.setGate(0); g.trip = null; }, 600); }; }, 3600);
+      later(() => { TS.wave = g.t + 2.5; }, 6000);
     };
     // 단지를 돌아다니다가 420동 앞(아빠 차 세워 둔 자리 옆)으로 바로 돌아온다
     const HOME_FRONT = carStand || nav1.nearestFreePoint(HB.x1 + 0.6, (PK_GAP[0] + PK_GAP[1]) / 2) || { x: HB.x1 + 0.6, z: (PK_GAP[0] + PK_GAP[1]) / 2 };   // 아빠 차 세워 둔 자리 옆
@@ -1798,7 +1807,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (g.path.length) {
         const p = g.path[0], dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz), end = g.path[g.path.length - 1];
         g.running = g.mode === 'lobby' && !g.trip && Math.hypot(end.x - g.x, end.z - g.z) > 10;   // 단지에서 먼 곳은 뛰어간다
-        const stepLen = (g.trip ? 3.4 : g.scoot ? (g.running ? 6.8 : 3.4) : g.outside ? (g.running ? 6.2 : 2.7) : (g.running ? 5.0 : 2.1)) * dt;   // 킥보드는 더 빨리   // 걸음 2.1m/s · 먼 곳은 뛰어서 5m/s. 단지 밖은 넓어서 조금 더 빨리 (2.7 · 6.2)
+        const stepLen = (g.trip ? (daycarePitH(g.x, g.z) != null ? 1.5 : 3.4) : g.scoot ? (g.running ? 6.8 : 3.4) : g.outside ? (g.running ? 6.2 : 2.7) : (g.running ? 5.0 : 2.1)) * dt;   // 킥보드는 더 빨리   // 걸음 2.1m/s · 먼 곳은 뛰어서 5m/s. 단지 밖은 넓어서 조금 더 빨리 (2.7 · 6.2)
         if (d < Math.max(0.04, stepLen)) { g.x = p.x; g.z = p.z; g.path.shift(); if (!g.path.length && g.pending) { const f = g.pending; g.pending = null; f(); } }
         else {
           const nx = g.x + dx / d * stepLen, nz = g.z + dz / d * stepLen;
@@ -2018,7 +2027,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
           par.arms[1].rotation.set(0, 0, out ? 2.6 + Math.sin(t * 8) * 0.35 : 0.08); par.arms[0].rotation.set(0, 0, -0.08);   // 유나가 나오면 손 흔들기
           par.legs.forEach(l => { l.rotation.x = 0; });
         }
-        par.root.position.set(P.x, g.y + (g.holding && g.moving ? Math.abs(Math.sin(g.phase * 0.75)) * 0.02 : 0), P.z); par.root.rotation.y = P.rot;
+        { const py = g.mode === 'lobby' && g.outside ? heightAt1(P.x, P.z) : g.y; P.yy = P.yy == null ? py : P.yy + (py - P.yy) * Math.min(1, dt * 14); if (Math.abs(P.yy - py) > 3) P.yy = py; }   // 엄마·아빠도 계단 높이를 따라감
+        par.root.position.set(P.x, P.yy + (g.holding && g.moving ? Math.abs(Math.sin(g.phase * 0.75)) * 0.02 : 0), P.z); par.root.rotation.y = P.rot;
         par.root.visible = g.mode !== 'home' || g.holding || (W.doors.front.open > 0.2 && g.x < 1.3 && g.z > 2.84 && g.z < 4.38);   // 현관문이 열려야 나타남
         if (g.holding && !happy) {   // 맞잡은 손: 유나 어깨에서 엄마·아빠 쪽 옆으로 살짝 들어 올린 곳 (높이 0.8쯤이라 엄마·아빠 팔이 거의 곧게 내려와 닿음)
           yuna.root.updateMatrixWorld(true); par.root.updateMatrixWorld(true);
@@ -2118,6 +2128,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       // 🎒 어린이집: 가는 길 안내 · 선생님 걷기 · 인사 자세
       if (g.trip) {
         if (g.trip.stage === 'walk' && !g.trip.mid && g.path.length && pathLen(g.path, g.x, g.z) < g.trip.total * 0.55) { g.trip.mid = true; say(VOICE.advSchoolWay()); }
+        YARD.setGate(g.trip.gateT == null ? 0 : clamp((t - g.trip.gateT) / 1.0, 0, 1)); YARD.setDoor(g.trip.doorT == null ? 0 : clamp((t - g.trip.doorT) / 0.8, 0, 1));
         if (TEACH.root.visible) {
           const dx = TS.tx - TS.x, dz = TS.tz - TS.z, d = Math.hypot(dx, dz), mv = d > 0.03;
           if (mv) { const st2 = Math.min(d, dt * 1.3); TS.x += dx / d * st2; TS.z += dz / d * st2; TS.rot = Math.atan2(dx, dz); TS.phase += dt * 8; }
