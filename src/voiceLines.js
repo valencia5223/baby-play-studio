@@ -442,6 +442,7 @@ export const VOICE = {
   advCatRoll: () => '고양이가 발라당 누웠어요! 기분이 좋은가 봐요.',
   advCatRun: () => '고양이가 강아지를 보고 깜짝 놀라 도망갔어요!',
   advScootOn: () => '헬멧 쓰고, 킥보드 출발! 아빠가 뒤에서 밀어 줄게요. 가고 싶은 곳을 콕 눌러요!',
+  advScootWet: (kind) => kind === 'snow' ? '눈이 와서 길이 미끄러워요. 눈이 오면 킥보드는 위험해서 타면 안 돼요!' : '비가 와서 길이 미끄러워요. 비가 오면 킥보드는 위험해서 타면 안 돼요!',
   advScootOff: () => '킥보드에서 내렸어요. 이제 걸어가요!',
   advPuddle: () => '첨벙첨벙! 물웅덩이에서 신나게 뛰었어요!',
   advSnowStart: () => '눈사람을 만들어요! 콕콕 눌러서 눈을 굴려 봐요.',
@@ -617,7 +618,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.advGateOpen(), VOICE.advGate(), VOICE.advCarOut(), VOICE.advShop(), VOICE.advDaycare(), VOICE.advOffice(), VOICE.advAutoDrive(), VOICE.advArrived(),
     ...Object.keys(FIND_INFO).map(k => VOICE.advPick(k)), ...['acorn', 'chestnut', 'pinecone'].map(k => VOICE.advFeed(k)), ...Object.keys(FLOWERS).map(k => VOICE.advFlower(k)), ...Object.keys(NEIGHBORS).map(k => VOICE.advHello(k)),
     ...['엄마', '아빠'].flatMap(p => [VOICE.advSwing(p), VOICE.advSeesaw(p)]), ...['clear', 'partly', 'cloudy', 'rain', 'snow', 'snowy', 'fog', 'night'].map(k => VOICE.advWeather(k)), ...['spring', 'summer', 'autumn', 'winter'].map(k => VOICE.advSeason(k)),
-    VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(), VOICE.advScootOn(), VOICE.advScootOff(), VOICE.advChalk(), VOICE.advChalkDone(), VOICE.advChalkWet(), VOICE.advChalkRain(), VOICE.advBird('pigeon'), VOICE.advBird('magpie'), VOICE.advBirdFly(), VOICE.advCat(), VOICE.advCatRoll(), VOICE.advCatRun(),
+    VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(), VOICE.advScootOn(), VOICE.advScootWet('rain'), VOICE.advScootWet('snow'), VOICE.advScootOff(), VOICE.advChalk(), VOICE.advChalkDone(), VOICE.advChalkWet(), VOICE.advChalkRain(), VOICE.advBird('pigeon'), VOICE.advBird('magpie'), VOICE.advBirdFly(), VOICE.advCat(), VOICE.advCatRoll(), VOICE.advCatRun(),
     VOICE.advSnowStart(), VOICE.advSnowDone(), VOICE.advSnowHug(), VOICE.advCold(), VOICE.advHot(), VOICE.advTreasure(), VOICE.advTreasureEmpty(),
     VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advSongAsk(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
     VOICE.advRedLight(), VOICE.advGreenGo(), VOICE.advSkip(), VOICE.advSkipGrand(), VOICE.advSkipHome(), VOICE.advSkipThere());

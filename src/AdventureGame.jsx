@@ -1522,6 +1522,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     }
     const toggleScoot = () => {
       if (g.mode !== 'lobby' || !g.outside || g.y > -0.8) return;
+      const wk = WALK ? WALK.weather().kind : 'clear';
+      if (!g.scoot && (wk === 'rain' || wk === 'snow')) { audio.playFreq(330, 'sine', 0.2, 0.3); say(VOICE.advScootWet(wk)); return; }   // 비 · 눈 오는 날은 못 탄다
       if (WALK) WALK.stopAct();
       g.scoot = !g.scoot; g.path = []; g.pending = null;
       audio.playFreq(g.scoot ? 880 : 520, 'sine', 0.12, 0.3);
@@ -2006,6 +2008,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (g.mode === 'lobby') nuts.forEach(n => { if (!n.taken) { const k = 1 + Math.sin(t * 3 + n.ph) * 0.18; n.ring.scale.set(k, 1, k); n.ring.material.opacity = 0.5 + Math.sin(t * 3 + n.ph) * 0.3; } });
       yuna.head.rotation.z = Math.sin(t * 1.5) * 0.03; yuna.body.scale.y = 1 + Math.sin(t * 2) * 0.008;
       // 🛴 킥보드 자세 (놀이 중이거나 건물 안으로 들어가면 내린다)
+      if (g.scoot && g.mode === 'lobby' && !g.act && WALK && /^(rain|snow)$/.test(WALK.weather().kind)) { g.scoot = false; if (PK === 'mom') par2.root.visible = false; say(VOICE.advScootWet(WALK.weather().kind)); }   // 타는 중에 비 · 눈이 오기 시작하면 내린다
       if (g.scoot && (g.mode !== 'lobby' || g.y > -0.8 || g.act)) { g.scoot = false; if (PK === 'mom' && g.mode === 'lobby') par2.root.visible = false; }
       SC.root.visible = !!g.scoot; HELMET.visible = !!g.scoot;
       if (g.scoot) {
@@ -2226,8 +2229,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
           </button>
         )}
         {ui.done && ui.mode === 'lobby' && ui.canScoot && !petPick && (
-          <button onClick={() => apiRef.current.toggleScoot()} style={{ ...btn(ui.scoot ? '#f783ac' : 'rgba(255,255,255,0.92)', ui.scoot ? '#ffffff' : '#c2255c'), position: 'absolute', left: '316px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
-            {ui.scoot ? '🚶 내리기' : <><ScooterIcon /> 킥보드 타기</>}
+          <button onClick={() => apiRef.current.toggleScoot()} style={{ ...btn(ui.scoot ? '#f783ac' : 'rgba(255,255,255,0.92)', ui.scoot ? '#ffffff' : '#c2255c'), opacity: !ui.scoot && wx && (wx.kind === 'rain' || wx.kind === 'snow') ? 0.5 : 1, position: 'absolute', left: '316px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
+            {ui.scoot ? '🚶 내리기' : <><ScooterIcon /> 킥보드 타기{wx && (wx.kind === 'rain' || wx.kind === 'snow') ? (wx.kind === 'rain' ? ' 🌧️' : ' ❄️') : ''}</>}
           </button>
         )}
         {ui.done && ui.mode === 'lobby' && !petPick && (
