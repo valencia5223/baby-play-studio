@@ -826,9 +826,9 @@ function SkipMap({ data, onDone }) {
     const sEnd = cum[Math.min(j - i + 1, cum.length - 1)];
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     route.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
-    const pad = Math.max(x1 - x0, z1 - z0) * 0.12 + 30; x0 -= pad; x1 += pad; z0 -= pad; z1 += pad;
-    const roads = [...COMPLEX.roads, ...TRIP.roads].filter(r => !r.tunnel && r.w >= 5);
-    let raf = 0, done = false; const t0 = performance.now(), DUR = 2800;
+    const pad = Math.max(x1 - x0, z1 - z0) * 0.12 + (data.walk ? 18 : 30); x0 -= pad; x1 += pad; z0 -= pad; z1 += pad;
+    const roads = data.walk ? COMPLEX.roads.filter(r => !r.tunnel) : [...COMPLEX.roads, ...TRIP.roads].filter(r => !r.tunnel && r.w >= 5);
+    let raf = 0, done = false; const t0 = performance.now(), DUR = data.walk ? 2000 : 2800;
     const draw = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
       if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -838,14 +838,22 @@ function SkipMap({ data, onDone }) {
       c.fillStyle = '#e9f5db'; c.fillRect(0, 0, W, H);
       c.lineCap = 'round'; c.lineJoin = 'round';
       roads.forEach(r => { c.strokeStyle = r.w >= 10 ? '#adb5bd' : '#ced4da'; c.lineWidth = Math.max(2, r.w * sc); c.beginPath(); r.pts.forEach((p, k) => { const [a, b] = P(p); if (k) c.lineTo(a, b); else c.moveTo(a, b); }); c.stroke(); });
+      if (data.walk) {   // 단지 지도: 아파트 동 (420동은 주황)
+        c.font = "bold 13px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+        COMPLEX.buildings.forEach(b => {
+          const home = b.name === '420동'; c.fillStyle = home ? '#ffd8a8' : '#dee2e6'; c.strokeStyle = home ? '#e8590c' : '#adb5bd'; c.lineWidth = home ? 3 : 1.5;
+          c.beginPath(); b.pts.forEach((p, k) => { const [a, bb] = P(p); if (k) c.lineTo(a, bb); else c.moveTo(a, bb); }); c.closePath(); c.fill(); c.stroke();
+          if (b.name) { const m = b.pts.reduce((q, p) => [q[0] + p[0] / b.pts.length, q[1] + p[1] / b.pts.length], [0, 0]), [a, bb] = P(m); c.fillStyle = home ? '#d9480f' : '#868e96'; c.fillText(b.name, a, bb); }
+        });
+      }
       c.strokeStyle = 'rgba(255,111,165,0.9)'; c.lineWidth = 7; c.beginPath(); route.forEach((p, k) => { const [a, b] = P(p); if (k) c.lineTo(a, b); else c.moveTo(a, b); }); c.stroke();
       const k0 = Math.min(1, (performance.now() - t0) / DUR), e = k0 < 0.5 ? 2 * k0 * k0 : 1 - Math.pow(-2 * k0 + 2, 2) / 2, s = sEnd * e;
       let m = 0; while (m < cum.length - 2 && cum[m + 1] < s) m++;
       const f = (s - cum[m]) / ((cum[m + 1] - cum[m]) || 1), cx = route[m][0] + (route[m + 1][0] - route[m][0]) * f, cz = route[m][1] + (route[m + 1][1] - route[m][1]) * f;
       c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const [ex, ez] = P(route[route.length - 1]); c.fillText(dest === 'grand' ? '👵' : dest === 'home' ? '🏠' : '📍', ex, ez - 14);
-      const [px, pz] = P([cx, cz]); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px, pz, 22, 0, Math.PI * 2); c.fill(); c.fillText('🚗', px, pz + 2);
-      c.fillStyle = '#e8590c'; c.font = "bold 30px 'Jua', sans-serif"; c.fillText(dest === 'grand' ? '슝~ 할머니 댁으로!' : dest === 'home' ? '슝~ 우리 집으로!' : '슝~ 빨리 가요!', W / 2, 42);
+      const [px, pz] = P([cx, cz]); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px, pz, 22, 0, Math.PI * 2); c.fill(); c.fillText(data.walk ? '👧' : '🚗', px, pz + 2);
+      c.fillStyle = '#e8590c'; c.font = "bold 30px 'Jua', sans-serif"; c.fillText(data.walk ? '슝~ 420동 앞으로!' : dest === 'grand' ? '슝~ 할머니 댁으로!' : dest === 'home' ? '슝~ 우리 집으로!' : '슝~ 빨리 가요!', W / 2, 42);
       if (k0 < 1) raf = requestAnimationFrame(draw); else if (!done) { done = true; setTimeout(onDone, 350); }
     };
     raf = requestAnimationFrame(draw);
@@ -1456,14 +1464,33 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     // 단지를 돌아다니다가 420동 앞(아빠 차 세워 둔 자리 옆)으로 바로 돌아온다
     const HOME_FRONT = carStand || nav1.nearestFreePoint(HB.x1 + 0.6, (PK_GAP[0] + PK_GAP[1]) / 2) || { x: HB.x1 + 0.6, z: (PK_GAP[0] + PK_GAP[1]) / 2 };   // 아빠 차 세워 둔 자리 옆
     const goHomeBld = () => {
-      if (g.mode !== 'lobby' || !g.outside) return;
-      g.wide = false; g.tourUntil = 0; audio.playFreq(620, 'sine', 0.12, 0.3); say(VOICE.advGoHome());
-      goTo(HOME_FRONT.x, HOME_FRONT.z, () => { g.rot = Math.atan2(carC[0] - g.x, carC[1] - g.z); });
+      if (g.mode !== 'lobby' || !g.outside || g.homeJump) return;
+      if (WALK) WALK.stopAct();
+      // 걸어가지 않고 지도에서 슝~ (자동차 건너뛰기처럼): 갈 길을 지도에 그리고 끝나면 그 자리로
+      const path = nav1.find(g.x, g.z, HOME_FRONT.x, HOME_FRONT.z), pts = [[g.x, g.z], ...path.map(p => [p.x, p.z])];
+      if (pts.length < 2) pts.push([HOME_FRONT.x, HOME_FRONT.z]);
+      g.wide = false; g.tourUntil = 0; g.path = []; g.pending = null; g.homeJump = true;
+      setSkipMap({ walk: true, pts, from: pts[0], i: 0, j: pts.length - 1, dest: 'home', key: g.t });
+      audio.playFreq(880, 'sine', 0.12, 0.15); later(() => audio.playFreq(1320, 'sine', 0.2, 0.15), 120);
+      say(VOICE.advGoHome());
+    };
+    const finishHomeJump = () => {
+      setSkipMap(null);
+      if (!g.homeJump) return; g.homeJump = false;
+      if (g.mode !== 'lobby') return;
+      const dx = HOME_FRONT.x - g.x, dz = HOME_FRONT.z - g.z;
+      g.x = HOME_FRONT.x; g.z = HOME_FRONT.z; g.path = []; g.pending = null;
+      g.rot = Math.atan2(carC[0] - g.x, carC[1] - g.z);
+      g.y = heightAt1(g.x, g.z); P.x += dx; P.z += dz;
+      if (!g.holding || !nav1.freeAt(P.x, P.z)) { P.x = g.x + 0.7; P.z = g.z; }
+      g.cam.x += dx; g.cam.z += dz; g.look.set(g.x, g.y, g.z);
+      if (g.pet === 'dog' || g.pet === 'cat') placePet();
+      setFlash(true); later(() => setFlash(false), 280);
     };
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
-    apiRef.current = { goHomeBld, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
+    apiRef.current = { goHomeBld, finishHomeJump, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
       ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand, startSkip, finishSkip,
       toggleView: () => { if (g.mode !== 'drive' || !CAB) return; g.inCar = !g.inCar; if (g.inCar) syncCabin(); audio.playFreq(g.inCar ? 880 : 660, 'sine', 0.08, 0.15); },
       dadSongAsk: () => say(VOICE.advSongAsk()) };
@@ -2199,7 +2226,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
             </div>
           </div>
         )}
-        {skipMap && <SkipMap data={skipMap} onDone={() => apiRef.current.finishSkip?.()} />}
+        {skipMap && <SkipMap data={skipMap} onDone={() => (skipMap.walk ? apiRef.current.finishHomeJump?.() : apiRef.current.finishSkip?.())} />}
         {flash && <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.85)', pointerEvents: 'none' }} />}
         {ui.done && <div style={{ position: 'absolute', right: '10px', bottom: '6px', fontSize: '0.7rem', color: 'rgba(30,41,59,0.6)', pointerEvents: 'none' }}>단지 배치 © OpenStreetMap</div>}
       </div>
