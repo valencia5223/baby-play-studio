@@ -371,6 +371,7 @@ export const VOICE = {
   advBall: () => '통통통! 공이 굴러가요!',
   advTeddy: () => '곰돌이를 꼭 안아 줬어요!',
   advBlocks: () => '우와! 블록을 높이 높이 쌓았어요!',
+  advGoHome: () => '우리 집 420동으로 돌아가요!',
   advComplex: () => '와! 우리 아파트 단지예요. 가고 싶은 곳을 콕 눌러 보세요!',
   advBack: () => '유나가 단지에 나와 있어요! 가고 싶은 곳을 콕 눌러 보세요.',
   advDong: (n) => (n === ADV_HOME_DONG ? `여기는 우리 집, ${n}동이에요!` : `여기는 ${n}동이에요!`),
@@ -402,7 +403,6 @@ export const VOICE = {
   advSeat3: () => '유나는 엄마랑 맨 뒷자리로 쏙!',
   advGrandIn: () => '할아버지는 아빠 옆자리, 할머니는 그 뒷자리! 다 같이 출발해요!',
   advHomeGo: () => '우리 집으로 가요! 부릉부릉.',
-  advGrandBig: () => '차가 크니까 할머니, 할아버지를 모시고 어디든 갈 수 있어요!',
   advSongAsk: () => '그래, 좋아! 무슨 노래 들을까?',
   advRedLight: () => '빨간불이에요! 멈춰서 기다려요.',
   advGreenGo: () => '초록불이에요! 출발!',
@@ -601,14 +601,14 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     ...['babyShark', 'momShark', 'dadShark', 'turtle', 'chickY', 'chickW'].map(id => VOICE.bathToy(id)));
   lines.push(VOICE.advStart(), VOICE.advShoesNeed(), VOICE.advShoesPicked(), VOICE.advShoesOn(), VOICE.advCorridor(), VOICE.advCallHint(), VOICE.advCalled(), VOICE.advArrive(), VOICE.advInside(), VOICE.advLobby(), VOICE.advOutside(), ...['엄마', '아빠'].flatMap(p => [VOICE.advHold(p)]), VOICE.advBall(), VOICE.advTeddy(), VOICE.advBlocks());
   for (let n = 1; n <= ADV_FLOORS; n++) lines.push(VOICE.advGo(n), VOICE.advHere(n), VOICE.advWrong(n));
-  lines.push(VOICE.advComplex(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)), VOICE.advPetAsk(), VOICE.advPetWith('dog'), VOICE.advPetWith('cat'), VOICE.advDadCar(), VOICE.advDadCarBeep(), VOICE.advGarage(), VOICE.advPick('acorn'), VOICE.advPick('chestnut'),
+  lines.push(VOICE.advComplex(), VOICE.advGoHome(), VOICE.advBack(), ...ADV_DONGS.map(n => VOICE.advDong(n)), VOICE.advPetAsk(), VOICE.advPetWith('dog'), VOICE.advPetWith('cat'), VOICE.advDadCar(), VOICE.advDadCarBeep(), VOICE.advGarage(), VOICE.advPick('acorn'), VOICE.advPick('chestnut'),
     VOICE.advEngine(), VOICE.advJoin('mom'), VOICE.advJoin('dad'), VOICE.advSeat(), VOICE.advFamilyIn(), VOICE.advDrive(), VOICE.advRoadOnly(), VOICE.advGateWrong(), VOICE.advGateIn(),
     VOICE.advGateOpen(), VOICE.advGate(), VOICE.advCarOut(), VOICE.advShop(), VOICE.advDaycare(), VOICE.advOffice(), VOICE.advAutoDrive(), VOICE.advArrived(),
     ...Object.keys(FIND_INFO).map(k => VOICE.advPick(k)), ...['acorn', 'chestnut', 'pinecone'].map(k => VOICE.advFeed(k)), ...Object.keys(FLOWERS).map(k => VOICE.advFlower(k)), ...Object.keys(NEIGHBORS).map(k => VOICE.advHello(k)),
     ...['엄마', '아빠'].flatMap(p => [VOICE.advSwing(p), VOICE.advSeesaw(p)]), ...['clear', 'partly', 'cloudy', 'rain', 'snow', 'snowy', 'fog', 'night'].map(k => VOICE.advWeather(k)), ...['spring', 'summer', 'autumn', 'winter'].map(k => VOICE.advSeason(k)),
     VOICE.advPlayground(), VOICE.advSlideUp(), VOICE.advSlideDown(), VOICE.advSwingHigh(), VOICE.advSand(), VOICE.advSandDone(), VOICE.advSandBoom(), VOICE.advSquirrelHungry(), VOICE.advPuddle(),
     VOICE.advSnowStart(), VOICE.advSnowDone(), VOICE.advSnowHug(), VOICE.advCold(), VOICE.advHot(), VOICE.advTreasure(), VOICE.advTreasureEmpty(),
-    VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advGrandBig(), VOICE.advSongAsk(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
+    VOICE.advGrandGo(), VOICE.advGrandArrive(), VOICE.advGrandHello(), VOICE.advSeat3(), VOICE.advGrandIn(), VOICE.advSongAsk(), VOICE.advHomeGo(), VOICE.advWaitMom(), VOICE.advWaitDad(),
     VOICE.advRedLight(), VOICE.advGreenGo(), VOICE.advSkip(), VOICE.advSkipGrand(), VOICE.advSkipHome(), VOICE.advSkipThere());
   lines.push(VOICE.radishWelcome(), VOICE.radishGrab(), VOICE.radishGiantGrab(), VOICE.radishChorus(), VOICE.radishWiggle(), VOICE.radishAlmost(),
     VOICE.radishClean(), VOICE.radishCleanDone(), VOICE.radishGiantDone(), VOICE.radishAllDone(), VOICE.radishNewField());

@@ -1228,8 +1228,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         ['until', () => !AGM.path.length], ['do', () => enterCar(AGM, 'rr', 0.85)],
         ['until', () => AGM.seated], ['wait', 0.4], ['do', () => doorClose('rr')],
         ['until', () => AGP.seated && DOOR.fr.t === 0 && DOOR.fr.v < 0.02 && DOOR.rr.v < 0.02],
-        ['do', () => { g.grandIn = true; say(VOICE.advGrandIn()); later(() => { if (g.grandIn) say(VOICE.advGrandBig()); }, 4300); g.happyUntil = g.t + 1.5; for (let i = 0; i < 5; i++) later(() => pop(['🎉', '💗', '🚗'][i % 3], C.x + (Math.random() - 0.5) * 2, -DROP + 2.4, C.z + (Math.random() - 0.5) * 2), i * 160); }],
-        ['wait', 8.8],
+        ['do', () => { g.grandIn = true; say(VOICE.advGrandIn()); g.happyUntil = g.t + 1.5; for (let i = 0; i < 5; i++) later(() => pop(['🎉', '💗', '🚗'][i % 3], C.x + (Math.random() - 0.5) * 2, -DROP + 2.4, C.z + (Math.random() - 0.5) * 2), i * 160); }],
+        ['wait', 4.5],
         ['do', () => { g.mode = 'drive'; audio.playFreq(330, 'square', 0.18, 0.2); later(() => audio.playFreq(415, 'square', 0.25, 0.2), 200); }]
       ], [
         ['wait', 5.2], ['do', () => walkPts(AGP, [...around, [gx, gz]])],   // 할아버지는 조수석으로
@@ -1453,10 +1453,17 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (n === Math.round(g.el.floor)) { say(VOICE.advHere(n)); return; }
       g.el.target = n; g.el.state = 'closing'; doorSound(); say(VOICE.advGo(n));
     };
+    // 단지를 돌아다니다가 420동 1층 통로 앞으로 바로 돌아온다
+    const HOME_FRONT = nav1.nearestFreePoint(HB.x1 + 0.6, (PK_GAP[0] + PK_GAP[1]) / 2) || { x: HB.x1 + 0.6, z: (PK_GAP[0] + PK_GAP[1]) / 2 };
+    const goHomeBld = () => {
+      if (g.mode !== 'lobby' || !g.outside) return;
+      g.wide = false; g.tourUntil = 0; audio.playFreq(620, 'sine', 0.12, 0.3); say(VOICE.advGoHome());
+      goTo(HOME_FRONT.x, HOME_FRONT.z, () => { g.rot = -Math.PI / 2; });
+    };
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
-    apiRef.current = { openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
+    apiRef.current = { goHomeBld, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
       ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand, startSkip, finishSkip,
       toggleView: () => { if (g.mode !== 'drive' || !CAB) return; g.inCar = !g.inCar; if (g.inCar) syncCabin(); audio.playFreq(g.inCar ? 880 : 660, 'sine', 0.08, 0.15); },
       dadSongAsk: () => say(VOICE.advSongAsk()) };
@@ -2007,8 +2014,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       else if (inCorridor(g.x, g.z)) { if (st === 'open') hint = 'enter'; else if (st !== 'idle') { hint = 'text'; hintText = `🛗 엘리베이터가 오고 있어요... ${n}층`; } else hint = g.z < HALL_Z - 0.1 && g.x > 0.1 ? 'call' : 'corridor'; }
       else if (g.x < 1.22 && g.z > 2.84 && g.z < 4.38) hint = g.shoes ? 'door' : 'shoes';
       const canSkip = g.mode === 'drive' && !!g.auto && !g.skipping && g.remain > 300;
-      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}|${g.grandIn}|${canSkip}|${!!g.inCar}`;
-      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, grandIn: !!g.grandIn, inCar: !!g.inCar, canSkip, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
+      const key = `${hint}|${hintText}|${g.mode}|${n}|${st}|${g.el.target}|${g.outside}|${g.wide}|${g.pet}|${g.grandIn}|${canSkip}|${!!g.inCar}|${g.outside && Math.hypot(g.x - HOME_FRONT.x, g.z - HOME_FRONT.z) > 6}`;
+      if (key !== g.lastUi) { g.lastUi = key; setUi({ hint, hintText, mode: g.mode, grandIn: !!g.grandIn, inCar: !!g.inCar, canSkip, far: g.outside && Math.hypot(g.x - HOME_FRONT.x, g.z - HOME_FRONT.z) > 6, floor: n, busy: st !== 'open', done: g.outside, wide: g.wide, pet: g.pet || null, target: st === 'closing' || st === 'moving' ? g.el.target : null }); }
     };
     raf = requestAnimationFrame(loop);
     later(() => say(g.restored && g.mode === 'drive' ? VOICE.advDrive() : g.restored && g.mode === 'lobby' ? VOICE.advBack() : VOICE.advStart()), 600);
@@ -2050,6 +2057,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         {ui.done && ui.mode === 'lobby'
           ? <button onClick={() => apiRef.current.toggleWide()} style={btn(ui.wide ? '#4dabf7' : '#e7f5ff', ui.wide ? '#ffffff' : '#1c7ed6')}>{ui.wide ? '🚶 유나 보기' : '🔭 단지 전체'}</button>
           : <div style={{ width: '120px' }} />}
+        {ui.done && ui.mode === 'lobby' && ui.far && <button onClick={() => apiRef.current.goHomeBld()} style={btn('#fff4e6', '#d9480f')}>🏠 420동 앞으로</button>}
         <button onClick={toggleFull} aria-label={full ? '작게 보기' : '전체화면'} style={btn('#e7f5ff', '#1c7ed6')}>{full ? '↙️ 작게' : '⛶ 전체화면'}</button>
       </div>
       <div ref={wrapRef} style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: '26px', overflow: 'hidden', boxShadow: '0 16px 30px -18px rgba(43,108,176,0.55)', background: '#cdeafd' }}>
