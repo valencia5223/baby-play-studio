@@ -815,6 +815,23 @@ const HINTS = {
 
 // 운전 스틱 (플레이스테이션 패드 왼쪽 스틱처럼): 동그라미 안 손잡이를 밀면 민 방향·거리만큼 (-1~1), 놓으면 가운데로
 // ⏩ 건너뛰기 지도: 길(회색) · 가는 길(분홍) 위로 아빠 차가 슝 지나가는 2.8초
+// 킥보드 타기 버튼 그림: 이모지 🛴 는 색을 못 바꿔서, 유나 킥보드(로즈 핑크 · 검은 핸들 · 검은 밀대)를 작은 그림으로
+function ScooterIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 32 32" style={{ verticalAlign: 'middle', marginRight: '4px' }} aria-hidden="true">
+      <path d="M23 26 L25 5" stroke="#26262b" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M21.5 5 H28.5" stroke="#26262b" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M5 23.5 H25" stroke="#e6a2ad" strokeWidth="4" strokeLinecap="round" />
+      <path d="M8 22 C7 17 9 14 12 14 H19 C20.5 14 20.5 17 19 17 H12 Z" fill="#e6a2ad" />
+      <path d="M12.5 14.6 H18.5" stroke="#26262b" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M9 15 L10 9" stroke="#c9ccd1" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M7 9 H13" stroke="#26262b" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="8" cy="26" r="3.6" fill="#26262b" /><circle cx="8" cy="26" r="2" fill="#c9707f" />
+      <circle cx="24.5" cy="27" r="2.6" fill="#26262b" /><circle cx="24.5" cy="27" r="1.3" fill="#c9707f" />
+    </svg>
+  );
+}
+
 // 놀이터 흙바닥 그림판: AdventureWalk 가 만든 캔버스(흙 + 손가락으로 판 홈)를 그대로 붙여 손가락으로 그린다
 function ChalkBoard({ ck, onClose }) {
   const boxRef = useRef(null);
@@ -2198,7 +2215,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         )}
         {ui.done && ui.mode === 'lobby' && ui.canScoot && !petPick && (
           <button onClick={() => apiRef.current.toggleScoot()} style={{ ...btn(ui.scoot ? '#f783ac' : 'rgba(255,255,255,0.92)', ui.scoot ? '#ffffff' : '#c2255c'), position: 'absolute', left: '316px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>
-            {ui.scoot ? '🚶 내리기' : '🛴 킥보드 타기'}
+            {ui.scoot ? '🚶 내리기' : <><ScooterIcon /> 킥보드 타기</>}
           </button>
         )}
         {ui.done && ui.mode === 'lobby' && !petPick && (
