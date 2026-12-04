@@ -21,10 +21,12 @@
 //    아빠는 운전석, 엄마는 조수석 뒤 → 운전(g.mode 'drive'): 화살표로 움직이고 찻길(makeRoadCheck)·열린 차단기로만 다닌다. 🅿️ 로 제자리에 주차하고 내림
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
-const DaycareRoom = React.lazy(() => import('./DaycareRoom.jsx'));   // 어린이집 교실 (등원할 때만 불러온다)
+const DaycareRoom = React.lazy(() => import('./DaycareRoom.jsx'));
+const ConvenienceStore = React.lazy(() => import('./ConvenienceStore.jsx'));   // 🏪 세븐일레븐 장보기 (슈퍼 가기 때만 불러온다)   // 어린이집 교실 (등원할 때만 불러온다)
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
+import { STORE_BY_ID } from './storeData.js';
 import { buildComplex, TRIP, COMPLEX } from './AdventureOutdoor.js';
 import { buildTraffic } from './AdventureTraffic.js';
 import { buildWalk, buildTreasureBasket, makeFind, findThumbs } from './AdventureWalk.js';
@@ -976,6 +978,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
   const [petPick, setPetPick] = useState(false);   // 산책 친구 고르기 창
   const [pocket, setPocket] = useState(loadPocket);   // 주머니 (주운 것)
   const [pocketOpen, setPocketOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);    // 🏪 세븐일레븐 안
   const [classOpen, setClassOpen] = useState(false);  // 🏫 어린이집 교실
   const [chalk, setChalk] = useState(null);           // 놀이터 바닥 그림판 (AdventureWalk 의 CK)
   const [flash, setFlash] = useState(false);          // 주차하고 내릴 때 잠깐 하얗게
@@ -1640,10 +1643,44 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (g.pet === 'dog' || g.pet === 'cat') placePet();
       setFlash(true); later(() => setFlash(false), 280);
     };
+    // ── 🛒 슈퍼 가기: 지도에서 슝~ 정문 옆 세븐일레븐 앞으로 → 문 열고 들어가 장보기(ConvenienceStore) ──
+    const SHOP = LMK.find(l => l.kind === 'shop' && l.st) || null;
+    const startShop = () => {
+      if (g.mode !== 'lobby' || !g.outside || g.homeJump || g.shopJump || g.trip || g.inShop || !SHOP) return;
+      if (WALK) WALK.stopAct();
+      if (g.scoot) g.scoot = false;
+      const st = SHOP.st, path = nav1.find(g.x, g.z, st.x, st.z), pts = [[g.x, g.z], ...path.map(p => [p.x, p.z])];
+      if (pts.length < 2) pts.push([st.x, st.z]);
+      g.wide = false; g.tourUntil = 0; g.path = []; g.pending = null; g.shopJump = true;
+      setSkipMap({ walk: true, shop: true, pts, from: pts[0], i: 0, j: pts.length - 1, dest: 'shop', mark: '🏪', title: '슝~ 세븐일레븐으로!', key: g.t });
+      audio.playFreq(880, 'sine', 0.12, 0.15); later(() => audio.playFreq(1320, 'sine', 0.2, 0.15), 120);
+      say(VOICE.storeGo());
+    };
+    const finishShopJump = () => {
+      setSkipMap(null);
+      if (!g.shopJump) return; g.shopJump = false;
+      if (g.mode !== 'lobby' || !SHOP) return;
+      const st = SHOP.st, dx = st.x - g.x, dz = st.z - g.z;
+      g.x = st.x; g.z = st.z; g.path = []; g.pending = null; g.y = heightAt1(g.x, g.z);
+      const look = SHOP.show || SHOP.c; g.rot = Math.atan2(look[0] - g.x, look[1] - g.z);
+      P.x += dx; P.z += dz; if (!g.holding || !nav1.freeAt(P.x, P.z)) { P.x = g.x + 0.7; P.z = g.z; }
+      g.cam.x += dx; g.cam.z += dz; g.look.set(g.x, g.y, g.z);
+      if (g.pet === 'dog' || g.pet === 'cat') placePet();
+      g.showAt = look; g.showUntil = g.t + 3; g.happyUntil = g.t + 1.2;
+      setFlash(true); later(() => setFlash(false), 280);
+      later(() => { if (g.mode !== 'lobby') return; setFlash(true); later(() => setFlash(false), 280); g.inShop = true; setShopOpen(true); }, 1400);   // 문 앞에서 잠깐 → 안으로
+    };
+    const leaveShop = (bought) => {
+      setShopOpen(false); g.inShop = false;
+      if (SHOP) { const look = SHOP.show || SHOP.c; g.rot = Math.atan2(g.x - look[0], g.z - look[1]); }
+      setFlash(true); later(() => setFlash(false), 280);
+      if (bought && bought.length) { g.happyUntil = g.t + 2; say(VOICE.storeBye()); for (let i = 0; i < Math.min(5, bought.length); i++) later(() => pop(STORE_BY_ID[bought[i]].emoji, g.x, g.y + 1.7, g.z), 300 + i * 220); }
+      else say(VOICE.storeOut());
+    };
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
     const pickPet = (kind) => { setPetPick(false); setPet(kind, true); };
-    apiRef.current = { startSchool, skipSchool, finishSchoolSkip, leaveSchool, toggleScoot, closeChalk: () => { setChalk(null); WALK.closeChalk(); }, goHomeBld, finishHomeJump, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
+    apiRef.current = { startShop, finishShopJump, leaveShop, startSchool, skipSchool, finishSchoolSkip, leaveSchool, toggleScoot, closeChalk: () => { setChalk(null); WALK.closeChalk(); }, goHomeBld, finishHomeJump, openPocket: () => setPocketOpen(true), pressFloor, pickShoe, closePick, toggleWide, reset, pickPet, openPet, closePet: () => { setPetPick(false); if (!g.pet) g.pet = 'none'; },
       ctl: (k, v) => { if (g.mode === 'drive' || !v) ctl[k] = v; }, stick: (x, y) => { ctl.ax = x; ctl.ay = y; }, honk, parkCar, goGrand, startSkip, finishSkip,
       toggleView: () => { if (g.mode !== 'drive' || !CAB) return; g.inCar = !g.inCar; if (g.inCar) syncCabin(); audio.playFreq(g.inCar ? 880 : 660, 'sine', 0.08, 0.15); },
       dadSongAsk: () => say(VOICE.advSongAsk()) };
@@ -1733,7 +1770,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     ray.layers.enable(2);   // 아빠 차 겉모습
     const onDown = (e) => {
       if (g.mode !== 'home' && g.mode !== 'lobby' && g.mode !== 'drive') return;
-      if (g.trip || g.inClass) return;   // 어린이집 가는 중에는 화면을 눌러도 길을 바꾸지 않는다
+      if (g.trip || g.inClass || g.inShop) return;   // 어린이집 가는 중에는 화면을 눌러도 길을 바꾸지 않는다
       const r = cv.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
       ray.setFromCamera(ndc, camera);
@@ -1796,7 +1833,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) * (g.ts || 1); last = now; g.t += dt; const t = g.t;   // g.ts: 시험할 때만 빨리 감기. 첫 프레임 시각이 만들기 전 시각보다 앞설 수 있어 0 아래는 자름
       const w = cv.clientWidth, h = cv.clientHeight;
       if (w === 0 || h === 0) return;
-      if (g.inClass) return;   // 어린이집 교실(DaycareRoom)을 보는 동안은 단지를 그리지 않는다
+      if (g.inClass || g.inShop) return;   // 어린이집 교실(DaycareRoom) · 편의점(ConvenienceStore)을 보는 동안은 단지를 그리지 않는다
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
@@ -2353,6 +2390,9 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         {ui.done && ui.mode === 'lobby' && ui.canScoot && !petPick && !ui.trip && (
           <button onClick={() => apiRef.current.startSchool()} style={{ ...btn('rgba(255,255,255,0.92)', '#e8590c'), position: 'absolute', right: '12px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>🎒 어린이집 가기</button>
         )}
+        {ui.done && ui.mode === 'lobby' && ui.canScoot && !petPick && !ui.trip && !shopOpen && (
+          <button onClick={() => apiRef.current.startShop()} style={{ ...btn('rgba(255,255,255,0.92)', '#008061'), position: 'absolute', right: '12px', bottom: '74px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>🛒 슈퍼 가기</button>
+        )}
         {ui.trip === 'walk' && (
           <button onClick={() => apiRef.current.skipSchool()} style={{ ...btn('rgba(255,243,191,0.97)', '#e8590c'), position: 'absolute', right: '12px', bottom: '12px', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' }}>⏩ 슝~ 어린이집으로</button>
         )}
@@ -2448,8 +2488,9 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
           </div>
         )}
         {classOpen && <React.Suspense fallback={<div style={{ position: 'absolute', inset: 0, zIndex: 6, background: '#fff4e6', borderRadius: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏫</div>}><DaycareRoom audio={audio} say={(x) => speak(x)} VOICE={VOICE} makeTeacher={makeDaycareTeacher} onLeave={() => apiRef.current.leaveSchool()} /></React.Suspense>}
+        {shopOpen && <React.Suspense fallback={<div style={{ position: 'absolute', inset: 0, zIndex: 6, background: '#f1f3f5', borderRadius: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏪</div>}><ConvenienceStore audio={audio} say={(x) => speak(x)} VOICE={VOICE} onLeave={(b) => apiRef.current.leaveShop(b)} /></React.Suspense>}
         {chalk && <ChalkBoard ck={chalk} onClose={() => apiRef.current.closeChalk()} />}
-        {skipMap && <SkipMap data={skipMap} onDone={() => (skipMap.trip ? apiRef.current.finishSchoolSkip?.() : skipMap.walk ? apiRef.current.finishHomeJump?.() : apiRef.current.finishSkip?.())} />}
+        {skipMap && <SkipMap data={skipMap} onDone={() => (skipMap.trip ? apiRef.current.finishSchoolSkip?.() : skipMap.shop ? apiRef.current.finishShopJump?.() : skipMap.walk ? apiRef.current.finishHomeJump?.() : apiRef.current.finishSkip?.())} />}
         {flash && <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.85)', pointerEvents: 'none' }} />}
         {ui.done && <div style={{ position: 'absolute', right: '10px', bottom: '6px', fontSize: '0.7rem', color: 'rgba(30,41,59,0.6)', pointerEvents: 'none' }}>단지 배치 © OpenStreetMap</div>}
       </div>
