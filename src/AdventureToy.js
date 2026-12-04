@@ -6,6 +6,7 @@ import TOY_TRIP from './adventureTripToy.json';
 
 export const TOY = TOY_TRIP.dest;   // { park: 찻길 끝(건물 앞), bldPts, bld, boundary }
 
+import { TOY_BY_ID } from './toyData.js';
 export { TOYS, TOY_BY_ID, TOY_RENT_MAX, loadRented, saveRented } from './toyData.js';
 
 const L = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -130,6 +131,13 @@ export function makeHomeToy(id) {
     let ang = 0, last = 0;
     update = (t, k) => { const dt = Math.min(0.05, t - last); last = t; if (k < 4) ang += dt * 2.2; cars.forEach(g => { const a = ang + g.userData.a; g.position.set(Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28); g.rotation.y = -a; }); };
     update(0, 99);
+  }
+  else {   // 그 밖의 장난감: 둥근 받침 위에 그림 팻말 (늘 화면 쪽을 봄)
+    const T = TOY_BY_ID[id];
+    add(Cy(0.26, 0.04, 24), '#ffffff', 0, 0.02, 0);
+    const tex = canvasT(256, 256, (c) => { c.font = '200px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(T ? T.emoji : '🎁', 128, 140); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); sp.scale.set(0.55, 0.55, 1); sp.position.y = 0.32; root.add(sp);
+    update = (t, k) => { sp.position.y = 0.32 + (k < 1.2 ? Math.abs(Math.sin(k * Math.PI * 2.5)) * 0.15 * (1 - k / 1.2) : Math.sin(t * 2) * 0.01); sp.material.rotation = k < 1.2 ? Math.sin(k * 14) * 0.15 : 0; };
   }
   root.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
   return { root, update };

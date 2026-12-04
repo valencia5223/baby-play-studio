@@ -1085,6 +1085,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       else if (id === 'dino') { f(110, 'sawtooth', 0.6, 0.18); later(() => audio.playNoise(0.4, 0.15, 260, 0.6), 50); }
       else if (id === 'xylo') [523, 587, 659, 698, 784, 880, 988].forEach((fr, i) => f(fr, 'triangle', 0.3, 0.22, i * 200));
       else if (id === 'train') { f(587, 'square', 0.25, 0.1); f(740, 'square', 0.35, 0.1, 280); for (let i = 0; i < 8; i++) later(() => audio.playNoise(0.05, 0.15, 500, 0.7), 700 + i * 220); }
+      else { audio.playPopSound(); [784, 988, 1175].forEach((fr, i) => f(fr, 'sine', 0.18, 0.15, 120 + i * 110)); }
     };
     const playHomeToy = (i) => {
       const h = slotToy[i]; if (!h) return;
