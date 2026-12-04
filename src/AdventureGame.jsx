@@ -1356,11 +1356,18 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const nearToy = (r = 8) => Math.hypot(C.x - TOY.park[0], C.z - TOY.park[1]) < r;
     const startToyPark = () => {
       if (g.mode !== 'drive' || g.toyPark) return;
+      const v0 = Math.max(0, C.v || 0);
       g.auto = null; C.v = 0; g.skipping = null; setSkipMap(null);
       Object.keys(ctl).forEach(k => { if (typeof ctl[k] === 'boolean') ctl[k] = false; });
-      const pts = [[C.x, C.z, 0], ...TOYC.down], cum = [0];
+      // 지금 차 자리 · 방향에서 경사로 입구까지 부드러운 곡선(베지어) → 경사로
+      const [sx, sz] = TOYC.start, [ex, ez] = TOYC.dir;
+      const fx = Math.cos(C.h), fz = -Math.sin(C.h), turn = Math.acos(clamp(fx * ex + fz * ez, -1, 1)), dist0 = Math.hypot(sx - C.x, sz - C.z), dd = clamp(Math.max(dist0 / 2.5, turn * 3.2), 1, Math.max(1, dist0 * 0.55));   // 많이 꺾어야 하면 크게 돈다
+      const c1 = [C.x + fx * dd, C.z + fz * dd], c2 = [sx - ex * dd, sz - ez * dd], pts = [];
+      for (let i = 0; i < 24; i++) { const u = i / 24, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, d = u ** 3; pts.push([a * C.x + b * c1[0] + c * c2[0] + d * sx, a * C.z + b * c1[1] + c * c2[1] + d * sz, 0]); }
+      pts.push(...TOYC.down);
+      const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      g.toyPark = { t0: g.t, pts, cum, len: cum[cum.length - 1] };
+      g.toyPark = { s: 0, v: v0, pitch: 0, pts, cum, len: cum[cum.length - 1] };
       say(VOICE.toyPark()); audio.playFreq(660, 'sine', 0.1, 0.15);
     };
     const goToy = () => {
@@ -1373,7 +1380,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       setToyOpen(false); g.inToy = false; g.toyPark = null;
       const [dx, dz] = TOYC.dir;
       Object.assign(C, { x: TOY.park[0] - dx * 1.5, z: TOY.park[1] - dz * 1.5, h: Math.atan2(dz, -dx), v: 0, steer: 0 });
-      DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h; g.x = C.x; g.z = C.z; g.y = -DROP;
+      DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = C.h; DC.root.rotation.z = 0; g.x = C.x; g.z = C.z; g.y = -DROP;
       const fx = Math.cos(C.h), fz = -Math.sin(C.h);
       g.cam.set(C.x - fx * 9.5, -DROP + 6.4, C.z - fz * 9.5); g.look.set(C.x + fx * 4, -DROP + 0.6, C.z + fz * 4);
       setFlash(true); later(() => setFlash(false), 280);
@@ -1423,7 +1430,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       g.skipping = null; setSkipMap(null); g.toyPark = null;
       g.auto = null; resetGrand(); DC.setSeat('tl', null); DC.setSeat('tr', null); DC.setSeat('rl', null, true);
       Object.assign(C, { x: CAR0.x, z: CAR0.z, h: 0, v: 0, steer: 0 });
-      DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = 0;
+      DC.root.position.set(C.x, -DROP, C.z); DC.root.rotation.y = 0; DC.root.rotation.z = 0;
       Object.keys(DOOR).forEach(id => { DOOR[id].v = DOOR[id].t = 0; DC.setDoor(id, 0); DC.setSeat(id, null); });
       Object.keys(ctl).forEach(k => { ctl[k] = false; });
       g.scripts = []; g.tweens = [];
@@ -1979,10 +1986,11 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
           const dEnd = Math.hypot(last[0] - C.x, last[1] - C.z);
           const Ld = clamp(3.2 + Math.abs(C.v) * 0.45, 3.5, 9), [lx, lz] = at(Math.min(A.s + Ld, cap)), dT = Math.hypot(lx - C.x, lz - C.z);
           const diff = wrapA(Math.atan2(-(lz - C.z), lx - C.x) - C.h);
-          if (dEnd < 2.6 && A.i === P.length - 1) {
+          if (A.then === 'toy' && dEnd < 11 && C.v > 0.5 && A.i >= P.length - 3) { g.auto = null; thr = 0; str = 0; startToyPark(); }   // 멈추지 않고 그대로 꺾어 경사로로
+          else if (dEnd < 2.6 && A.i === P.length - 1) {
             g.auto = null; thr = 0; str = 0; audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.15, 0.2), 120);
             if (A.then === 'pickup') later(() => { C.v = 0; startPickup(); }, 700);
-            else if (A.then === 'toy') later(() => { C.v = 0; startToyPark(); }, 500);
+            else if (A.then === 'toy') startToyPark();
             else if (!(nearGrand(14) && !g.grandIn)) say(VOICE.advArrived());   // 할머니 댁 앞이면 아래 '왔어요' 안내
           }
           else {
@@ -2005,6 +2013,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
                 const vt = turn > 1 ? 2.8 : turn > 0.6 ? 4 : 6, va = Math.sqrt(vt * vt + 2 * 3.5 * Math.max(0, cum[k] - A.s - 2.5));
                 thr = Math.min(thr, va / g.vmax);
               }
+              if (A.then === 'toy') thr = Math.min(thr, Math.sqrt(3.2 * 3.2 + 2 * 3 * Math.max(0, dEnd - 11)) / g.vmax);   // 가족센터 앞: 경사로로 꺾기 전에 천천히
             }
           }
         }
@@ -2061,13 +2070,17 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       }
       // 🧸 가족센터 지하주차장: 찻길 끝 → 경사로를 따라 내려감 → 다 내려가면 건물 안 화면
       if (g.mode === 'drive' && g.toyPark) {
-        const T = g.toyPark, sd = Math.min(T.len, Math.max(0, t - T.t0 - 0.8) * 2.6);
-        let k = 1; while (k < T.pts.length - 1 && T.cum[k] < sd) k++;
-        const a = T.pts[k - 1], b = T.pts[k], seg = T.cum[k] - T.cum[k - 1], u = seg > 0 ? clamp((sd - T.cum[k - 1]) / seg, 0, 1) : 1;
-        if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.2) C.h += wrapA(Math.atan2(-(b[1] - a[1]), b[0] - a[0]) - C.h) * Math.min(1, dt * 5);
-        C.x = a[0] + (b[0] - a[0]) * u; C.z = a[1] + (b[1] - a[1]) * u; C.v = 0;
-        const yy = a[2] + (b[2] - a[2]) * u;
-        DC.root.position.set(C.x, -DROP + yy, C.z); DC.root.rotation.y = C.h; g.x = C.x; g.z = C.z;
+        // 속도: 천천히 출발 → 평지 2.8m/s · 경사로 2.0m/s → 끝에서 사르르 멈춤
+        const T = g.toyPark, rampS = T.cum[T.pts.length - TOYC.down.length], left = T.len - T.s;
+        const vt = Math.min(T.s < rampS ? 2.8 : 2.0, Math.sqrt(2 * 1.2 * Math.max(0, left)) + 0.15);
+        T.v += clamp(vt - T.v, -2.5 * dt, 1.6 * dt); T.s = Math.min(T.len, T.s + T.v * dt);
+        const sd = T.s, at = (q) => { let k = 1; while (k < T.pts.length - 1 && T.cum[k] < q) k++; const a = T.pts[k - 1], b = T.pts[k], seg = T.cum[k] - T.cum[k - 1], u = seg > 0 ? clamp((q - T.cum[k - 1]) / seg, 0, 1) : 1; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
+        const p = at(sd), p2 = at(Math.min(T.len, sd + 0.8)), p1 = at(Math.max(0, sd - 0.8));   // 앞뒤 0.8m 를 보고 방향 · 기울기
+        const hx = p2[0] - p1[0], hz = p2[1] - p1[1], hl = Math.hypot(hx, hz);
+        if (hl > 0.05) C.h += wrapA(Math.atan2(-hz, hx) - C.h) * Math.min(1, dt * 8);
+        T.pitch += ((hl > 0.05 ? Math.atan2(p2[2] - p1[2], hl) : 0) - T.pitch) * Math.min(1, dt * 6);
+        C.x = p[0]; C.z = p[1]; C.v = 0;
+        DC.root.position.set(C.x, -DROP + p[2], C.z); DC.root.rotation.y = C.h; DC.root.rotation.z = T.pitch; g.x = C.x; g.z = C.z;
         if (sd >= T.len && !T.done) { T.done = true; later(() => { if (!g.toyPark) return; setFlash(true); later(() => setFlash(false), 300); g.inToy = true; setToyOpen(true); savePos(); }, 600); }
       }
       // 자동 운전 경로 띠: 차 앞부터 남은 경로만 (0.3초마다 다시 그림)

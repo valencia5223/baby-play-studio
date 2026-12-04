@@ -63,8 +63,10 @@ export function buildToyCenter(parent, groundY) {
   }
   // 차가 내려가는 길: 찻길 끝 → 경사로 아래 (점: x, z, 높이)
   const W = (z, y) => [R.position.x + dx * z, R.position.z + dz * z, y];
-  const down = [[TOY.park[0], TOY.park[1], 0], W(0, 0), W(LEN * 0.92, -DEPTH * 0.92)];
-  return { down, dir: [dx, dz] };
+  // 경사로: 위아래 꺾이는 곳은 살짝 둥글게(차가 덜컥 기울지 않게), 점을 촘촘히
+  const down = [], N = 16, E = LEN * 0.92;
+  for (let i = 0; i <= N; i++) { const z = E * i / N; down.push(W(z, -DEPTH * z / LEN)); }
+  return { down, start: W(0, 0), dir: [dx, dz] };
 }
 
 // ── 집 거실에 놓는 빌린 장난감 (러그 위, 0.7m 안쪽 크기) ──
