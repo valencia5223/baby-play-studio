@@ -1412,43 +1412,52 @@ export function makePilotCabin() {
   return { root, setPeople, setPet, eye, update };
 }
 
-// ─────────────────────────────── 유아 킥보드 (스쿳앤라이드 하이웨이킥 1 푸시앤고 느낌) ───────────────────────────────
-// 원점 = 땅, 앞 +z. 앞바퀴 둘 · 뒷바퀴 하나, 발판 가운데 의자, 발판 양옆 발 받침, 뒤에 어른이 미는 쇠 손잡이(높이 약 60cm)
+// ─────────────────────────────── 유아 킥보드 (스쿳앤라이드 하이웨이킥 1, 로즈 핑크, 사용자가 준 사진대로) ───────────────────────────────
+// 원점 = 땅, 앞 +z. 앞바퀴 둘(검은 타이어 + 분홍 살 휠) · 뒷바퀴 하나, 앞쪽 분홍 몸통에서 뒤로 이어진 안장(검은 방석),
+// 은색 기둥 위 낮은 T 핸들(아이용), 발판 뒤쪽에서 올라가는 키 큰 검은 밀대 + T 손잡이(어른용)
 export function makeScooter() {
   const root = new THREE.Group();
-  const berry = L('#f29bb8'), berry2 = L('#ffc9db'), white = L('#f8f9fa'), black = L('#212529'), steel = L('#ced4da'), grey = L('#868e96');
+  const rose = L('#e6a2ad'), roseD = L('#c9707f'), black = L('#26262b'), silver = L('#c9ccd1'), white = L('#f1f3f5');
   const tube = (a, b, r, mat) => {   // a → b 로 이어지는 둥근 막대
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), len = va.distanceTo(vb);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), mat); m.position.copy(va).add(vb).multiplyScalar(0.5);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), mat); m.position.copy(va).add(vb).multiplyScalar(0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize()); m.castShadow = true; root.add(m); return m;
   };
-  // 발판: 앞이 넓고 뒤로 좁아지는 둥근 판
-  { const sh = new THREE.Shape(); sh.moveTo(-0.07, -0.3); sh.lineTo(0.07, -0.3); sh.quadraticCurveTo(0.13, 0.05, 0.12, 0.17); sh.quadraticCurveTo(0, 0.24, -0.12, 0.17); sh.quadraticCurveTo(-0.13, 0.05, -0.07, -0.3);
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }); geo.rotateX(Math.PI / 2);
-    mk(root, geo, berry, 0, 0.105, 0); mk(root, new THREE.BoxGeometry(0.16, 0.004, 0.36), grey, 0, 0.112, -0.04, { cast: false }); }   // 미끄럼 방지 고무
-  // 바퀴
+  // 바퀴: 검은 타이어 + 흰 테 + 분홍 살 휠
   const wheels = [];
-  [[-0.115, 0.2, 0.06], [0.115, 0.2, 0.06], [0, -0.3, 0.042]].forEach(([x, z, r]) => {
+  [[-0.125, 0.2, 0.068], [0.125, 0.2, 0.068], [0, -0.34, 0.045]].forEach(([x, z, r]) => {
     const w = new THREE.Group(); w.position.set(x, r, z); root.add(w);
-    mk(w, new THREE.CylinderGeometry(r, r, 0.035, 18), white, 0, 0, 0, { r: [0, 0, Math.PI / 2] });
-    mk(w, new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.04, 12), berry2, 0, 0, 0, { r: [0, 0, Math.PI / 2] });
-    mk(w, new THREE.BoxGeometry(0.042, r * 1.2, 0.012), white, 0, 0, 0, { cast: false });   // 굴러가는 게 보이게 바퀴살
+    mk(w, new THREE.TorusGeometry(r * 0.78, r * 0.24, 8, 20), black, 0, 0, 0, { r: [0, Math.PI / 2, 0] });
+    mk(w, new THREE.CylinderGeometry(r * 0.62, r * 0.62, 0.03, 18), white, 0, 0, 0, { r: [0, 0, Math.PI / 2] });
+    mk(w, new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.034, 18), roseD, 0, 0, 0, { r: [0, 0, Math.PI / 2] });
+    for (let i = 0; i < 4; i++) mk(w, new THREE.BoxGeometry(0.036, r * 1.05, 0.008), L('#f2c4cc'), 0, 0, 0, { r: [i * Math.PI / 4, 0, 0], cast: false });   // 살 (굴러가는 게 보임)
+    mk(w, new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.04, 10), white, 0, 0, 0, { r: [0, 0, Math.PI / 2] });
     wheels.push({ w, r });
   });
-  mk(root, new THREE.BoxGeometry(0.04, 0.05, 0.07), berry, 0, 0.07, -0.29);   // 뒷바퀴 덮개
-  // 앞 손잡이 기둥 + T자 핸들
-  tube([0, 0.11, 0.17], [0, 0.6, 0.12], 0.018, berry);
-  tube([-0.16, 0.6, 0.12], [0.16, 0.6, 0.12], 0.016, berry);
-  [-1, 1].forEach(k => tube([k * 0.11, 0.6, 0.12], [k * 0.17, 0.6, 0.12], 0.022, black));
-  // 의자 (기둥 + 둥근 방석)
-  tube([0, 0.11, -0.12], [0, 0.27, -0.12], 0.02, grey);
-  mk(root, new THREE.SphereGeometry(0.1, 16, 10), berry2, 0, 0.29, -0.13, { s: [0.85, 0.28, 1.1] });
-  // 발 받침 (발판 양옆)
-  [-1, 1].forEach(k => mk(root, new THREE.BoxGeometry(0.07, 0.015, 0.09), black, k * 0.16, 0.12, 0.06));
-  // 어른용 미는 손잡이: 발판 뒤에서 뒤쪽 위로
-  tube([0, 0.13, -0.27], [0, 0.6, -0.5], 0.015, steel);
-  tube([-0.13, 0.6, -0.5], [0.13, 0.6, -0.5], 0.015, steel);
-  [-1, 1].forEach(k => tube([k * 0.07, 0.6, -0.5], [k * 0.14, 0.6, -0.5], 0.02, black));
+  // 앞 몸통: 앞바퀴 사이에서 위로 솟은 분홍 덩어리 (사진의 둥근 머리 부분) + 앞 바퀴 축 덮개
+  mk(root, new THREE.BoxGeometry(0.2, 0.05, 0.16), rose, 0, 0.075, 0.2);
+  mk(root, new THREE.SphereGeometry(0.085, 16, 12), rose, 0, 0.2, 0.17, { s: [0.95, 1.25, 1.05] });
+  mk(root, new THREE.CylinderGeometry(0.05, 0.065, 0.06, 14), black, 0, 0.1, 0.19);   // 목 부분 검은 이음매
+  mk(root, new THREE.BoxGeometry(0.035, 0.05, 0.02), black, 0, 0.22, 0.25);   // 앞 손잡이 고리
+  // 안장: 앞 몸통에서 뒤로 길게 + 검은 방석
+  mk(root, new THREE.SphereGeometry(0.1, 16, 12), rose, 0, 0.23, 0.02, { s: [0.75, 0.38, 1.55] });
+  mk(root, new THREE.SphereGeometry(0.08, 14, 10), black, 0, 0.262, 0.0, { s: [0.7, 0.18, 1.45] });
+  tube([0, 0.09, -0.06], [0, 0.21, -0.02], 0.025, rose);   // 안장 받침
+  // 발판: 앞에서 뒤까지 낮은 분홍 판, 위에 검은 고무
+  mk(root, new THREE.BoxGeometry(0.14, 0.035, 0.5), rose, 0, 0.075, -0.1);
+  mk(root, new THREE.BoxGeometry(0.11, 0.004, 0.3), black, 0, 0.094, -0.17, { cast: false });
+  mk(root, new THREE.SphereGeometry(0.05, 10, 8), rose, 0, 0.08, -0.34, { s: [0.8, 0.7, 1] });   // 뒷바퀴 덮개(브레이크)
+  // 아이용 낮은 핸들: 은색 기둥 + 검은 T
+  tube([0, 0.27, 0.16], [0, 0.42, 0.14], 0.014, silver);
+  tube([0, 0.43, 0.14], [0, 0.4, 0.14], 0.025, black);
+  tube([-0.15, 0.44, 0.13], [0.15, 0.44, 0.13], 0.016, black);
+  [-1, 1].forEach(k => { tube([k * 0.1, 0.44, 0.13], [k * 0.15, 0.44, 0.13], 0.024, black); mk(root, new THREE.SphereGeometry(0.03, 10, 8), black, k * 0.16, 0.44, 0.13); });
+  // 어른용 키 큰 밀대: 발판 뒤에서 위로, 끝에 검은 T 손잡이 + 동그란 로고
+  tube([0, 0.09, -0.27], [0, 0.82, -0.31], 0.018, black);
+  mk(root, new THREE.BoxGeometry(0.05, 0.07, 0.05), black, 0, 0.13, -0.27);   // 밀대 받침
+  tube([-0.17, 0.83, -0.31], [0.17, 0.83, -0.31], 0.016, black);
+  [-1, 1].forEach(k => { tube([k * 0.11, 0.83, -0.31], [k * 0.17, 0.83, -0.31], 0.024, black); mk(root, new THREE.SphereGeometry(0.03, 10, 8), black, k * 0.18, 0.83, -0.31); });
+  mk(root, new THREE.CylinderGeometry(0.026, 0.026, 0.012, 14), white, 0, 0.83, -0.295, { r: [Math.PI / 2, 0, 0] });
   const roll = (d) => wheels.forEach(({ w, r }) => { w.rotation.x += d / r; });
-  return { root, roll, seatY: 0.31, seatZ: -0.13, barZ: -0.5, barY: 0.6 };
+  return { root, roll, seatY: 0.28, seatZ: -0.01, barZ: -0.31, barY: 0.83 };
 }

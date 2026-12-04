@@ -1985,14 +1985,14 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         const sz = SC.seatZ * S;
         yuna.root.position.set(g.x + fx * sz, g.y + SC.seatY * S - 0.31 + (happy ? Math.abs(Math.sin(t * 7)) * 0.04 : 0), g.z + fz * sz);
         yuna.body.rotation.x = 0.08;
-        yuna.legs[0].p.rotation.set(-1.15, 0, -0.18); yuna.legs[1].p.rotation.set(-1.15, 0, 0.18);   // 다리를 벌려 발 받침에
-        if (!happy) { yuna.arms[0].rotation.set(-1.35, 0, -0.1); yuna.arms[1].rotation.set(-1.35, 0, 0.1); }   // 두 손으로 핸들
-        const bz = (SC.barZ * S) - 0.42, ps = g.moving ? Math.sin(g.phase * 0.75) : 0;
+        yuna.legs[0].p.rotation.set(-0.45, 0, -0.28); yuna.legs[1].p.rotation.set(-0.45, 0, 0.28);   // 안장에 걸터앉아 두 발은 발판 양옆에
+        if (!happy) { yuna.arms[0].rotation.set(-1.05, 0, -0.18); yuna.arms[1].rotation.set(-1.05, 0, 0.18); }   // 두 손으로 낮은 핸들
+        const bz = (SC.barZ * S) - 0.36, ps = g.moving ? Math.sin(g.phase * 0.75) : 0;
         const dad = PK === 'dad' ? par : par2, DS = PK === 'dad' ? P : P2;
         DS.x = g.x + fx * bz; DS.z = g.z + fz * bz; DS.rot = g.rot;
         dad.root.position.set(DS.x, g.y + (g.moving ? Math.abs(ps) * 0.02 : 0), DS.z); dad.root.rotation.y = g.rot; dad.root.visible = true;
         dad.legs[0].rotation.x = ps * 0.45; dad.legs[1].rotation.x = -ps * 0.45;
-        dad.arms[0].rotation.set(-0.75, 0, -0.12); dad.arms[1].rotation.set(-0.75, 0, 0.12);   // 두 손으로 뒤 손잡이
+        dad.arms[0].rotation.set(-0.55, 0, -0.14); dad.arms[1].rotation.set(-0.55, 0, 0.14);   // 두 손으로 뒤 밀대 손잡이
       }
       WALK.pose(t, dt);   // 미끄럼틀 · 그네 · 꽃 냄새 맡기 등을 하는 중이면 자세를 덮어씀
 
