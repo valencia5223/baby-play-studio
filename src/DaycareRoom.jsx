@@ -1,10 +1,11 @@
 // 🏫 유나의 모험 · 어린이집 교실 (three.js, AdventureGame 이 등원하면 단지 화면 위에 띄운다)
 //  - 같은 반 친구 7명(남: 현근 · 현빈 · 준우, 여: 사랑 · 지유 · 소율 · 예원)이 장난감 사이를 오가며 논다. 머리 위에 이름표
-//  - 바닥을 누르면 유나가 걸어가고, 장난감을 누르면 그 앞에서 논다: 블록 쌓기(다 쌓으면 와르르) · 자동차 길 · 소꿉 부엌 · 실로폰 · 곰 인형 · 공
+//  - 바닥을 누르면 유나가 걸어가고, 장난감을 누르면 그 앞에 앉은 뒤 장난감 놀이 화면(DaycareToys)이 떠서 직접 논다: 블록 쌓기 · 자동차 길 · 소꿉 부엌 · 실로폰 · 곰 인형 · 공 차기
 //  - 친구를 누르면 이름을 부르며 인사하고, 잠깐 유나를 따라다니며 같이 논다. 선생님을 누르면 인사
 //  - 음성은 AdventureGame 의 say(VOICE...) 를 그대로 쓴다 (미리 만든 InJoon 음성)
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import DaycareToys from './DaycareToys.jsx';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 
@@ -88,7 +89,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave }) {
-  const wrapRef = useRef(null), cvRef = useRef(null);
+  const wrapRef = useRef(null), cvRef = useRef(null), toyOn = useRef(false), api = useRef({});
+  const [toy, setToy] = useState(null);   // 지금 하는 장난감 놀이 화면
   useEffect(() => {
     const cv = cvRef.current, wrap = wrapRef.current; if (!cv || !wrap) return undefined;
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.shadowMap.enabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -227,16 +229,26 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
       if (d > 0.9) walkTo(F.x + (Y.x - F.x) / d * 0.7, F.z + (Y.z - F.z) / d * 0.7, go); else go();
     };
 
+    // 장난감 앞에 앉으면 잠깐 뒤 장난감 놀이 화면을 띄운다
+    const openToy = (t) => {
+      Y.rot = Math.atan2(t.x - Y.x, t.z - Y.z); Y.act = t.id; Y.actT = clock;
+      const bud = buddyNear(); if (bud) later(() => { pop('💗', bud.x, 1.4, bud.z); }, 600);
+      say(VOICE.dcToy(t.id)); audio.playFreq(880, 'sine', 0.1, 0.2);
+      toyOn.current = true;
+      later(() => { if (toyOn.current && Y.act === t.id) setToy(t.id); }, 650);
+    };
+    api.current.closeToy = () => { toyOn.current = false; Y.actT = clock - 2.5; Y.happy = clock + 1.2; setToy(null); };
     // ── 누르기 ──
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
     const onDown = (e) => {
+      if (toyOn.current) return;
       const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
       const hs = ray.intersectObjects(tapObjs, true);
       if (hs.length) {
         const u = hs[0].object.userData;
         if (u.friend) { greetFriend(u.friend); return; }
         if (u.teacher) { walkTo(T.x - 0.7, T.z, () => { Y.rot = Math.atan2(T.x - Y.x, T.z - Y.z); T.wave = clock + 2; say(VOICE.dcTeacher()); }); return; }
-        if (u.toy) { const t = u.toy; if (t.id === 'ball') { const d = Math.hypot(ball.x - Y.x, ball.z - Y.z) || 1; walkTo(ball.x - (ball.x - Y.x) / d * 0.4, ball.z - (ball.z - Y.z) / d * 0.4, () => playToy(t)); } else if (Y.act === t.id && Math.hypot(t.stand[0] - Y.x, t.stand[1] - Y.z) < 0.3) playToy(t); else walkTo(t.stand[0], t.stand[1], () => playToy(t)); return; }
+        if (u.toy) { const t = u.toy; if (t.id === 'ball') { const d = Math.hypot(ball.x - Y.x, ball.z - Y.z) || 1; walkTo(ball.x - (ball.x - Y.x) / d * 0.4, ball.z - (ball.z - Y.z) / d * 0.4, () => openToy(t)); } else if (Math.hypot(t.stand[0] - Y.x, t.stand[1] - Y.z) < 0.3) openToy(t); else walkTo(t.stand[0], t.stand[1], () => openToy(t)); return; }
       }
       if (ray.ray.intersectPlane(plane, hit)) { audio.playFreq(660, 'sine', 0.05, 0.15); walkTo(hit.x, hit.z, null); }
     };
@@ -244,6 +256,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now(), clock = 0;
+    const toy3dHidden = () => toyOn.current && !!wrap.querySelector('[data-toyplay]');   // 놀이 화면이 덮고 있으면 교실은 그리지 않는다
     const camPos = new THREE.Vector3(0, 4.6, 5.6), camLook = new THREE.Vector3(0, 0.3, -0.2), tmp = new THREE.Vector3();
     const poseKid = (k, x, z, rot, moving, phase, extra) => {
       const sw = moving ? Math.sin(phase) : 0;
@@ -261,7 +274,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
       // 유나 걷기
       let ym = false;
       if (Y.tx != null) { const dx = Y.tx - Y.x, dz = Y.tz - Y.z, d = Math.hypot(dx, dz); if (d < 0.05) { Y.tx = null; const f = Y.then; Y.then = null; if (f) f(); } else { const st = Math.min(d, dt * 2.2); Y.x += dx / d * st; Y.z += dz / d * st; Y.rot += wrapA(Math.atan2(dx, dz) - Y.rot) * Math.min(1, dt * 12); Y.phase += dt * 11; ym = true; } }
-      const playing = Y.act && clock - Y.actT < 3.5 && !ym;
+      const playing = Y.act && (clock - Y.actT < 3.5 || toyOn.current) && !ym;
       poseKid(yuna, Y.x, Y.z, Y.rot, ym, Y.phase, (k) => {
         if (playing) { const s = Math.sin(clock * 12); k.root.position.y = -0.12; k.legs.forEach(l => { l.rotation.x = -1.1; }); k.body.rotation.x = 0.3; k.arms[0].rotation.set(-1.0 + s * 0.3, 0, -0.1); k.arms[1].rotation.set(-1.0 - s * 0.3, 0, 0.1); }
         if (clock < Y.happy) { k.root.position.y += Math.abs(Math.sin(clock * 7)) * 0.1; k.arms[0].rotation.z = -2.4; k.arms[1].rotation.z = 2.4; }
@@ -304,9 +317,9 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
       tmp.set(clamp(Y.x * 0.7, -2.6, 2.6), 4.6, 5.6 + clamp(Y.z * 0.4, -1, 0.8)); camPos.lerp(tmp, Math.min(1, dt * 2));
       tmp.set(clamp(Y.x * 0.85, -3, 3), 0.4, -0.6 + Y.z * 0.5); camLook.lerp(tmp, Math.min(1, dt * 2));
       camera.position.copy(camPos); camera.lookAt(camLook);
-      renderer.render(scene, camera);
+      if (!toy3dHidden()) renderer.render(scene, camera);
     };
-    if (import.meta.env.DEV) window.__dc = { friends, Y, greetFriend, playToy, toys, clock: () => clock };
+    if (import.meta.env.DEV) window.__dc = { friends, Y, greetFriend, playToy, openToy, toys, clock: () => clock };
     raf = requestAnimationFrame(loop);
     // 들어오면: 선생님 손잡고 교실 문에서 매트 쪽으로
     walkTo(2.6, 1.0, () => { say(VOICE.dcIn()); Y.happy = clock + 1.5; });
@@ -324,6 +337,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
         <span style={{ display: 'inline-block', background: 'rgba(255,255,255,0.92)', borderRadius: '18px', padding: '6px 16px', fontFamily: JUA, fontSize: '1.25rem', color: '#e8590c', boxShadow: '0 4px 12px -6px rgba(0,0,0,0.3)' }}>🌞 햇살반 · 친구나 장난감을 콕!</span>
       </div>
       <button onClick={onLeave} style={{ ...bt, position: 'absolute', right: '12px', bottom: '12px', background: '#ffe066', color: '#7c4a03' }}>🏠 하원하기</button>
+      {toy && <div data-toyplay="" style={{ position: 'absolute', inset: 0, zIndex: 8 }}><DaycareToys kind={toy} audio={audio} say={say} VOICE={VOICE} onClose={() => api.current.closeToy()} /></div>}
     </div>
   );
 }

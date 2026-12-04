@@ -1593,11 +1593,12 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       later(() => { if (!g.trip) return; TS.wave = g.t + 2.5; g.trip.bowUntil = g.t + 1.4; say(VOICE.advTeacherHi()); for (let i = 0; i < 3; i++) later(() => pop(['👋', '💗'][i % 2], TS.x, g.y + 2.1, TS.z), i * 160); }, 2800);
       later(() => { if (!g.trip) return; g.trip.stage = 'bye'; g.holding = false; g.trip.byeT = g.t; say(VOICE.advSchoolBye()); g.happyUntil = g.t + 1.5; }, 7600);
       later(() => { if (!g.trip) return; g.trip.stage = 'in'; g.path = [{ x: st.x + ux * 1.9, z: st.z + uz * 1.9 }]; g.pending = null; TS.tx = st.x + ux * 2.6; TS.tz = st.z + uz * 2.6; }, 11200);
-      later(() => { if (!g.trip) return; g.trip.stage = 'class'; setFlash(true); later(() => setFlash(false), 280); g.inClass = true; setClassOpen(true); }, 13000);
+      later(() => { if (!g.trip) return; g.trip.stage = 'class'; setFlash(true); later(() => setFlash(false), 280); g.inClass = true; setClassOpen(true); savePos(); }, 13000);
     }
     const leaveSchool = () => {
       setClassOpen(false); g.inClass = false;
       if (!g.trip || !DCARE) return;
+      TEACH.root.visible = true;
       const { ux, uz, st } = doorOf();
       g.x = st.x; g.z = st.z; g.y = heightAt1(g.x, g.z); g.rot = Math.atan2(-ux, -uz); g.path = []; g.pending = null; g.holding = true;
       P.x = g.x - uz * 0.7; P.z = g.z + ux * 0.7;
@@ -1685,7 +1686,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const savePos = () => {
       if (g.noSave) return;
       const ax = g.act && g.act.exit ? g.act.exit : g;
-      const area = g.mode === 'lobby' ? 'out' : g.mode === 'home' ? 'home' : g.mode === 'drive' ? 'car' : null;
+      const area = g.inClass ? 'class' : g.mode === 'lobby' ? 'out' : g.mode === 'home' ? 'home' : g.mode === 'drive' ? 'car' : null;   // class: 어린이집 교실에서 끄면 다음에도 교실에서
       const car = area === 'car' ? { x: +C.x.toFixed(2), z: +C.z.toFixed(2), h: +C.h.toFixed(3), grandIn: !!g.grandIn } : {};
       if (area) try { localStorage.setItem(POS_KEY, JSON.stringify({ area, x: +ax.x.toFixed(2), z: +ax.z.toFixed(2), rot: +g.rot.toFixed(2), shoes: g.shoes || null, pet: g.pet || null, ...car })); } catch { /* 저장 못 해도 괜찮음 */ }
     };
@@ -1695,6 +1696,16 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         const sp = sv.shoes && W.shoePairs.find(o => o.id === sv.shoes);
         if (sp) { g.shoes = sp.id; sp.grp.visible = false; yuna.wearShoes(sp); }
         if (sv.area === 'car' && restoreCar(sv)) { /* 운전하던 자리에서 */ }
+        else if (sv.area === 'class' && DCARE) {   // 어린이집 교실에서 껐으면 교실에서 (하원하면 어린이집 문 앞)
+          const st = DCARE.st;
+          Object.assign(g, { mode: 'lobby', x: st.x, z: st.z, rot: sv.rot || 0, holding: true, restored: true, inClass: true, trip: { stage: 'class', total: 0, mid: true } });
+          if (PK === 'dad') g.momSwap = true;   // 아빠는 회사에 가고 엄마가 데리러 온다
+          g.y = heightAt1(g.x, g.z); g.outside = g.y < -0.8;
+          g.el.floor = 1; E.disp.draw('1'); setOutside(1);
+          P.x = g.x + 0.7; P.z = g.z;
+          g.cam.set(g.x, g.y + 14, g.z + 9.5); g.look.set(g.x, g.y, g.z);
+          setClassOpen(true);
+        }
         else if (sv.area === 'out' && nav1.freeAt(sv.x, sv.z)) {
           Object.assign(g, { mode: 'lobby', x: sv.x, z: sv.z, rot: sv.rot || 0, holding: true, restored: true });
           g.y = heightAt1(g.x, g.z); g.outside = g.y < -0.8;
@@ -1708,7 +1719,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         if (sv.pet === 'dog' || sv.pet === 'cat') setPet(sv.pet, false); else if (sv.pet === 'none') g.pet = 'none';
       }
     }
-    if (g.mode === 'lobby' && g.outside && !g.pet) later(() => { if (!g.pet) openPet(); }, 3500);   // 단지에서 시작했는데 아직 친구를 안 골랐으면
+    if (g.mode === 'lobby' && g.outside && !g.pet) later(() => { if (!g.pet && !g.inClass) openPet(); }, 3500);   // 단지에서 시작했는데 아직 친구를 안 골랐으면
 
     // ── 터치 ──
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
