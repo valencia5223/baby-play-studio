@@ -192,7 +192,7 @@ function signTex(text) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-const CHALK_KEY = 'bps_adv_chalk_v1';   // 놀이터 바닥 그림 (비가 오면 지워짐)
+const CHALK_KEY = 'bps_adv_dirt_v1';   // 놀이터 흙바닥 그림 (비가 오면 지워짐)
 
 // ─────────────────────────────── 새 (비둘기 · 까치) ───────────────────────────────
 // 원점 = 발, 앞 +z. 위에서도 보이게 실제보다 조금 크게
@@ -718,15 +718,16 @@ export function buildWalk(ctx) {
     say(VOICE.advPuddle()); g.happyUntil = g.t + 2.3;
   };
 
-  // ═════════════ 놀이터 바닥 그림판 (분필) ═════════════
-  // 고무 바닥 한 칸을 그림판으로: 누르면 유나가 쪼그려 앉고 화면에 그림판이 열린다. 비가 오면 빗물에 천천히 지워진다
+  // ═════════════ 놀이터 흙바닥 그림판 ═════════════
+  // 고무 바닥 놀이터 한쪽에 따로 둔 흙바닥: 흙을 누르면 유나가 쪼그려 앉고 화면에 흙 그림판이 열려 손가락으로 판다. 비가 오면 빗물에 천천히 지워진다
   const CK = { x: PG.cx - 0.2, z: PG.cz + 2.4, w: 3.0, d: 2.0, ink: false, washK: 0, washT: 0, open: false, drew: false };
   {
     const CW = 768, CHH = 512;
     const bg = document.createElement('canvas'); bg.width = CW; bg.height = CHH;
-    { const c = bg.getContext('2d'); c.fillStyle = '#3d5a4f'; c.fillRect(0, 0, CW, CHH);
-      for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '20,40,32' : '200,230,215'},${0.08 + Math.random() * 0.1})`; c.fillRect(Math.random() * CW, Math.random() * CHH, 2 + Math.random() * 2, 2 + Math.random() * 2); }
-      c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 6; c.setLineDash([22, 14]); c.strokeRect(10, 10, CW - 20, CHH - 20); }
+    { const c = bg.getContext('2d'); c.fillStyle = '#9c7650'; c.fillRect(0, 0, CW, CHH);   // 흙: 갈색 바탕 + 알갱이 + 작은 돌
+      for (let i = 0; i < 14000; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '90,60,35' : '205,170,125'},${0.12 + Math.random() * 0.2})`; c.fillRect(Math.random() * CW, Math.random() * CHH, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+      for (let i = 0; i < 70; i++) { c.fillStyle = ['#c9b79c', '#a89880', '#d8cbb5'][i % 3]; c.beginPath(); c.ellipse(Math.random() * CW, Math.random() * CHH, 3 + Math.random() * 5, 2 + Math.random() * 4, Math.random() * 3, 0, Math.PI * 2); c.fill(); }
+      const gr = c.createRadialGradient(CW / 2, CHH / 2, CHH * 0.3, CW / 2, CHH / 2, CW * 0.6); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,40,20,0.35)'); c.fillStyle = gr; c.fillRect(0, 0, CW, CHH); }
     const art = document.createElement('canvas'); art.width = CW; art.height = CHH;
     const view = document.createElement('canvas'); view.width = CW; view.height = CHH;
     view.style.cssText = 'width:100%;height:100%;display:block;border-radius:18px;touch-action:none;cursor:crosshair;box-shadow:0 10px 24px -12px rgba(0,0,0,0.6)';   // 그림판 창에 그대로 붙인다
@@ -734,32 +735,31 @@ export function buildWalk(ctx) {
     const tex = new THREE.CanvasTexture(view); tex.colorSpace = THREE.SRGBColorSpace;
     const compose = () => { vc.globalCompositeOperation = 'source-over'; vc.drawImage(bg, 0, 0); vc.drawImage(art, 0, 0); tex.needsUpdate = true; };
     compose();
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(CK.w, CK.d), new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(CK.w, CK.d), new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));   // 흙바닥 (그림이 그대로 보임)
     board.rotation.x = -Math.PI / 2; board.position.set(CK.x, Y + 0.016, CK.z); board.receiveShadow = true; pgG.add(board);
-    // 분필 통 (그림판 오른쪽 위 모서리)
-    const bucket = new THREE.Group(); bucket.position.set(CK.x + CK.w / 2 + 0.25, Y, CK.z - CK.d / 2 + 0.2); pgG.add(bucket);
-    mk(bucket, new THREE.CylinderGeometry(0.13, 0.11, 0.18, 14, 1, true), L('#ffd43b', { side: THREE.DoubleSide }), 0, 0.09, 0);
-    mk(bucket, new THREE.CylinderGeometry(0.11, 0.11, 0.02, 14), L('#f59f00'), 0, 0.01, 0);
-    ['#ffffff', '#ff8787', '#74c0fc', '#ffe066', '#8ce99a'].forEach((col, i) => mk(bucket, new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6), L(col), Math.cos(i * 1.3) * 0.05, 0.17, Math.sin(i * 1.3) * 0.05, { r: [Math.sin(i) * 0.25, 0, Math.cos(i) * 0.25] }));
-    nav.blockCircle(bucket.position.x, bucket.position.z, 0.18);
+    // 흙바닥 둘레 돌 테두리 + 한쪽에 나뭇가지 하나
+    const bucket = new THREE.Group(); bucket.position.set(CK.x, Y, CK.z); pgG.add(bucket);
+    { const stone = L('#cfc6b8'), stone2 = L('#b5ab9c'); let k = 0;
+      const edge = (ax, az, bx, bz) => { const n = Math.round(Math.hypot(bx - ax, bz - az) / 0.22); for (let i = 0; i <= n; i++) { const u = i / n; mk(bucket, new THREE.SphereGeometry(0.09, 8, 6), (k++ % 2) ? stone : stone2, ax + (bx - ax) * u, 0.02, az + (bz - az) * u, { s: [1.2, 0.55, 1], r: [0, k * 0.7, 0] }); } };
+      const hx = CK.w / 2 + 0.05, hz = CK.d / 2 + 0.05; edge(-hx, -hz, hx, -hz); edge(hx, -hz, hx, hz); edge(hx, hz, -hx, hz); edge(-hx, hz, -hx, -hz);
+      mk(bucket, new THREE.CylinderGeometry(0.012, 0.016, 0.42, 6), L('#7a5230'), CK.w / 2 - 0.35, 0.03, -CK.d / 2 + 0.3, { r: [Math.PI / 2, 0, 0.9] }); }
     CK.view = view; CK.spot = { x: CK.x, z: CK.z + CK.d / 2 + 0.15 }; CK.stand = standNear(CK.spot.x, CK.spot.z + 0.3);
     // 그리기 (u, v = 0~1)
     let last = null;
-    CK.col = '#ffffff'; CK.setColor = (c) => { CK.col = c; };
     CK.down = (u, v) => { last = [u * CW, v * CHH]; CK.line(u, v); };
     CK.line = (u, v) => {
       if (!last) return; const x = u * CW, y = v * CHH;
-      ac.globalCompositeOperation = 'source-over'; ac.strokeStyle = CK.col; ac.lineWidth = 15; ac.lineCap = 'round'; ac.lineJoin = 'round'; ac.globalAlpha = 0.92;
-      ac.beginPath(); ac.moveTo(last[0], last[1]); ac.lineTo(x + 0.01, y); ac.stroke(); ac.globalAlpha = 1;
+      ac.globalCompositeOperation = 'source-over'; ac.lineCap = 'round'; ac.lineJoin = 'round';
+      // 손가락으로 판 홈: 밝은 흙둑(아래쪽) → 어두운 홈 → 더 어두운 가운데
+      [[2, 3, 'rgba(222,190,145,0.55)', 18], [0, 0, 'rgba(92,60,34,0.9)', 15], [0, 0, 'rgba(60,38,20,0.9)', 6]].forEach(([ox, oy, col, w]) => { ac.strokeStyle = col; ac.lineWidth = w; ac.beginPath(); ac.moveTo(last[0] + ox, last[1] + oy); ac.lineTo(x + ox + 0.01, y + oy); ac.stroke(); });
       // 분필 느낌: 선 위를 군데군데 살짝 긁어 낸다
-      ac.globalCompositeOperation = 'destination-out'; const n = Math.max(2, Math.hypot(x - last[0], y - last[1]) / 3);
-      for (let i = 0; i < n; i++) { const f = Math.random(); ac.fillStyle = `rgba(0,0,0,${0.3 + Math.random() * 0.5})`; ac.fillRect(last[0] + (x - last[0]) * f + (Math.random() - 0.5) * 14, last[1] + (y - last[1]) * f + (Math.random() - 0.5) * 14, 2, 2); }
-      ac.globalCompositeOperation = 'source-over';
+      const n = Math.max(2, Math.hypot(x - last[0], y - last[1]) / 2);   // 홈 둘레로 튄 흙 알갱이
+      for (let i = 0; i < n; i++) { const f = Math.random(), a = Math.random() * 6.28, r = 9 + Math.random() * 6; ac.fillStyle = Math.random() < 0.5 ? 'rgba(80,52,30,0.6)' : 'rgba(215,182,138,0.6)'; ac.fillRect(last[0] + (x - last[0]) * f + Math.cos(a) * r, last[1] + (y - last[1]) * f + Math.sin(a) * r, 2, 2); }
       last = [x, y]; CK.ink = true; CK.drew = true; CK.washK = 0; compose();
       if (act && act.kind === 'chalk') act.scoop = g.t;
     };
     CK.up = () => { last = null; };
-    CK.clear = () => { ac.clearRect(0, 0, CW, CHH); CK.ink = false; compose(); audio.playNoise(0.3, 0.2, 700, 0.8); };
+    CK.clear = () => { ac.clearRect(0, 0, CW, CHH); CK.ink = false; compose(); audio.playNoise(0.4, 0.25, 500, 0.8); };   // 흙 고르기
     CK.save = () => { try { if (CK.ink) localStorage.setItem(CHALK_KEY, art.toDataURL('image/png')); else localStorage.removeItem(CHALK_KEY); } catch { /* 꽉 차면 저장 안 함 */ } };
     // 빗물: 조금씩 지운다 (약 10초)
     CK.wash = () => { ac.globalCompositeOperation = 'destination-out'; ac.fillStyle = 'rgba(0,0,0,0.13)'; ac.fillRect(0, 0, CW, CHH);
@@ -781,7 +781,7 @@ export function buildWalk(ctx) {
   // 그림판 창을 닫으면 (AdventureGame 이 부름)
   const closeChalk = () => {
     if (!CK.open) return; CK.open = false; CK.save();
-    if (CK.drew && CK.ink) { say(VOICE.advChalkDone()); g.happyUntil = g.t + 1.6; for (let i = 0; i < 4; i++) later(() => pop(['⭐', '🖍️'][i % 2], CK.x, Y + 1.2, CK.z), i * 150); }
+    if (CK.drew && CK.ink) { say(VOICE.advChalkDone()); g.happyUntil = g.t + 1.6; for (let i = 0; i < 4; i++) later(() => pop(['⭐', '✋'][i % 2], CK.x, Y + 1.2, CK.z), i * 150); }
     if (act && act.kind === 'chalk') endAct(true);
   };
 
