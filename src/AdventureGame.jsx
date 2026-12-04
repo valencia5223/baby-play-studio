@@ -1453,12 +1453,12 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       if (n === Math.round(g.el.floor)) { say(VOICE.advHere(n)); return; }
       g.el.target = n; g.el.state = 'closing'; doorSound(); say(VOICE.advGo(n));
     };
-    // 단지를 돌아다니다가 420동 1층 통로 앞으로 바로 돌아온다
-    const HOME_FRONT = nav1.nearestFreePoint(HB.x1 + 0.6, (PK_GAP[0] + PK_GAP[1]) / 2) || { x: HB.x1 + 0.6, z: (PK_GAP[0] + PK_GAP[1]) / 2 };
+    // 단지를 돌아다니다가 420동 앞(아빠 차 세워 둔 자리 옆)으로 바로 돌아온다
+    const HOME_FRONT = carStand || nav1.nearestFreePoint(HB.x1 + 0.6, (PK_GAP[0] + PK_GAP[1]) / 2) || { x: HB.x1 + 0.6, z: (PK_GAP[0] + PK_GAP[1]) / 2 };   // 아빠 차 세워 둔 자리 옆
     const goHomeBld = () => {
       if (g.mode !== 'lobby' || !g.outside) return;
       g.wide = false; g.tourUntil = 0; audio.playFreq(620, 'sine', 0.12, 0.3); say(VOICE.advGoHome());
-      goTo(HOME_FRONT.x, HOME_FRONT.z, () => { g.rot = -Math.PI / 2; });
+      goTo(HOME_FRONT.x, HOME_FRONT.z, () => { g.rot = Math.atan2(carC[0] - g.x, carC[1] - g.z); });
     };
     const toggleWide = () => { g.wide = !g.wide; g.tourUntil = 0; audio.playFreq(g.wide ? 700 : 520, 'sine', 0.12, 0.3); };
     const reset = () => { g.noSave = true; try { localStorage.removeItem(POS_KEY); } catch { /* 무시 */ } };
