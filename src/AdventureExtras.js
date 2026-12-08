@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { COMPLEX, TRIP, inPoly, segDist, polyDist, paveMat, PAVE_M } from './AdventureOutdoor.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeStatic } from './advMerge.js';
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const mk = (parent, geo, mat, x, y, z, o = {}) => {
@@ -485,6 +486,7 @@ export function buildParking(parent, nav, { x0, x1, groundY, stalls, gap, walk, 
     if (!isDad && (R() < 0.22 || empty.includes(i))) return;   // 빈칸 (empty: 엄마가 차 오른쪽 문으로 타러 가는 칸)
     const type = isDad ? 'pilot' : TYPES[Math.floor(R() * TYPES.length)], car = makeCar(type, isDad ? '#f8f9fa' : COLORS[Math.floor(R() * COLORS.length)]);
     const cx = x0 + 0.5 + car.length / 2;
+    mergeStatic(car.root);   // 차 한 대가 조각 수십~수백 개 (파일럿은 485개) → 재질별 한 덩어리 (문 · 얼굴처럼 숨겨 둔 것은 그대로)
     car.root.position.set(cx, Y, zc); car.root.rotation.y = 0;   // 후면주차: 뒤가 건물 쪽, 앞이 길 쪽(+x)
     G.add(car.root);
     const rect = [cx - car.length / 2, zc - car.width / 2, cx + car.length / 2, zc + car.width / 2];
@@ -1206,6 +1208,7 @@ export function buildDestParking(parent, groundY) {
     const [x, z] = at(ROAD_HALF + DEPTH / 2 + 0.1, k * SW);
     car.root.position.set(x, groundY, z); car.root.rotation.y = h; G.add(car.root);
   }
+  mergeStatic(G);   // 세워 둔 차는 움직이지 않으니 한 덩어리로
   return G;
 }
 

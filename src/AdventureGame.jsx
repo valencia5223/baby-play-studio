@@ -997,9 +997,13 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
     const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true });   // stencil: 어린이집 계단 구덩이 자리는 땅을 그리지 않음
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // 아이패드 · 핸드폰(터치 기기)은 가볍게: 그림자 지도 1024 · 부드러운 그림자 끔 · 해상도는 프레임이 늦으면 한 단계씩 낮춤
+    const LOW = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /iPad|iPhone|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    const DPR_MAX = Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2), perf = { cap: DPR_MAX, acc: 0, n: 0, good: 0 };
     const W = makeWorld(), BASKET = buildTreasureBasket(W), nav14 = makeNav(W.solids, GRID14);
     const SEASON = seasonNow();
+    if (LOW) { W.sun.shadow.mapSize.set(1024, 1024); }
     // 아파트 단지 (1층 밖). 길찾기는 단지 전체 격자 하나로 1층 로비까지 같이 한다
     // 단지 지상 주차(단지 안 길 양옆, 최대 460칸 · 후면주차)와 지하주차장 입구: 칸을 먼저 정해 나무가 그 자리를 피하게
     const PLAN = planParking({ exclude: [[F1X0 - ST - 4, LZ0 - 5, F1X1 + ST + 6, F1Z1 + 5], [HB.x1 - 0.2, HB.z0 - 1.5, PK_X1 + 0.3, HB.z1 + 1.5], GATE.clear, playgroundRect(1.5), DAYCARE_YARD_BOX] });
@@ -1887,7 +1891,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       routeMesh.geometry.dispose(); routeMesh.geometry = geo; routeMesh.position.y = -DROP + 0.03;
     };
-    if (import.meta.env.DEV) window.__adv = { getWalk: () => WALK, THREE, camera, SC, g, CAB, syncCabin, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST, TR, startSkip, finishSkip, WALK, BASKET };
+    if (import.meta.env.DEV) window.__adv = { getWalk: () => WALK, THREE, camera, renderer, scene: W.scene || null, SC, g, CAB, syncCabin, goTo, goTap, pressFloor, W, OUT, PARK, PLAN, FLEET, RAMPS, nuts, pickNut, yuna, par, P, PS, setPet, getPet: () => pet, LMK, GT, C, ctl, startBoarding, parkCar, onRoad, carBlocked, A1, A2, driveTo, ROADS, AGP, AGM, startPickup, goGrand, DEST, TR, startSkip, finishSkip, WALK, BASKET };
 
     // ── 매 프레임 ──
     let raf = 0, last = performance.now();
@@ -1907,7 +1911,15 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       const w = cv.clientWidth, h = cv.clientHeight;
       if (w === 0 || h === 0) return;
       if (g.inClass || g.inShop || g.inToy) return;   // 어린이집 교실(DaycareRoom) · 편의점(ConvenienceStore)을 보는 동안은 단지를 그리지 않는다
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // 2초마다 평균 프레임 시간을 보고 해상도 조절 (늦으면 0.25씩 내리고, 아주 여유가 오래 이어지면 다시 올림)
+      { const d = now - (perf.last || now); perf.last = now; if (d < 250) { perf.acc += d; perf.n++; } }   // 쉬었다 돌아온 틈(교실 · 다른 탭)은 빼고
+      if (perf.acc > 2000) {
+        const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
+        if (avg > 24 && perf.cap > 1) { perf.cap = Math.max(1, perf.cap - 0.25); perf.good = 0; }
+        else if (avg < 15 && perf.cap < DPR_MAX) { if (++perf.good >= 3) { perf.cap = Math.min(DPR_MAX, perf.cap + 0.25); perf.good = 0; } }
+        else perf.good = 0;
+      }
+      const dpr = perf.cap;
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
       // 걷기

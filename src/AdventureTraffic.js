@@ -6,6 +6,7 @@
 //  - 지나가는 차: 큰길을 이어 붙인 줄(chain)마다 양쪽 차로(우측통행)로 다닌다. 앞차 · 아빠 차 · 신호를 보고 멈춤
 // ═════════════════════════════════════════════════════════════════════════════
 import * as THREE from 'three';
+import { mergeStatic } from './advMerge.js';
 import { COMPLEX, TRIP, segDist } from './AdventureOutdoor.js';
 import { makeCar, FLEET_TYPES } from './AdventureExtras.js';
 
@@ -87,12 +88,13 @@ export function buildTraffic(parent, groundY) {
       const face = Math.atan2(a.dx, a.dz);
       [['red', -0.4], ['yellow', 0], ['green', 0.4]].forEach(([c, o]) => {
         const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), lamps[c]);
-        lamp.position.set(hx + rx * o + a.dx * 0.17, groundY + 5.45, hz + rz * o + a.dz * 0.17); lamp.rotation.y = face; G.add(lamp);
+        lamp.position.set(hx + rx * o + a.dx * 0.17, groundY + 5.45, hz + rz * o + a.dz * 0.17); lamp.rotation.y = face; lamp.userData.keep = true; G.add(lamp);
       });
     });
   });
   const flat = (arr, color, dy) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); m.position.y = groundY + dy; m.receiveShadow = true; G.add(m); };
   flat(stripes, '#f8f9fa', 0.011); flat(stopL, '#f8f9fa', 0.012);
+  mergeStatic(G);   // 신호등 기둥 · 팔 · 상자는 한 덩어리로 (불빛은 색이 바뀌니 그대로, 지나가는 차는 아래에서 따로 넣음)
 
   const ON = { red: '#ff3b30', yellow: '#ffd43b', green: '#2ee66b' }, OFF = { red: '#4a1414', yellow: '#4a3d10', green: '#0f3a1f' };
   const setLight = (s, l) => { s.light = l; ['red', 'yellow', 'green'].forEach(c => s.lamps[c].color.set(c === l ? ON[c] : OFF[c])); };
@@ -177,7 +179,7 @@ export function buildTraffic(parent, groundY) {
       const m = kind === 'bus' ? makeBus(rnd() < 0.5 ? '#2b8a3e' : '#1971c2') : makeCar(kind === 'truck' ? 'truck' : FLEET_TYPES.filter(t => t !== 'truck')[Math.floor(rnd() * 15)], COLS[Math.floor(rnd() * COLS.length)]);
       const len = kind === 'bus' ? 10.5 : m.length || 4.7;
       const c = { lane, s: (k + rnd() * 0.6) / n * lane.len, v: 0, vmax: kind === 'bus' ? 10 : kind === 'truck' ? 11 : 12 + rnd() * 2, len, root: m.root, seg: 0 };
-      m.root.visible = false; G.add(m.root); lane.cars.push(c); cars.push(c);
+      mergeStatic(m.root); m.root.visible = false; G.add(m.root); lane.cars.push(c); cars.push(c);   // 지나가는 차도 한 대를 몇 덩어리로
     }
   });
 

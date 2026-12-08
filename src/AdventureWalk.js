@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { COMPLEX, segDist } from './AdventureOutdoor.js';
 import { makeNut, makePet } from './AdventureExtras.js';
+import { mergeStatic } from './advMerge.js';
 import { FIND_INFO, FLOWERS, SEASON_FLOWERS, NEIGHBORS, PLAYGROUND, fetchWeather, nightAmount } from './adventureWalkData.js';
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
@@ -54,6 +55,7 @@ export function makeFind(kind) {
     mk(body, new THREE.CylinderGeometry(0.02, 0.012, 0.1, 8), sc2, 0, 0, 0);
     root.scale.setScalar(1.6);
   }
+  mergeStatic(root);   // 솔방울 비늘 42개 등 작은 조각을 한 덩어리로 (땅에 수십 개가 깔려 버벅임)
   return { root, kind };
 }
 let FIND_THUMBS = null;
@@ -353,6 +355,7 @@ export function buildWalk(ctx) {
     [-1.34, 1.34].forEach(x => mk(b, new THREE.BoxGeometry(0.08, 0.2, 1.0), L('#d6cbb8'), x, 0.1, 0));
     const n = FLOWERS[id].shape === 'sun' ? 5 : FLOWERS[id].shape === 'vine' ? 3 : 4;
     for (let k = 0; k < n; k++) { const p = makeFlower(id, rnd); p.position.set(-1.0 + k * (2.0 / (n - 1)) + (rnd() - 0.5) * 0.1, 0.12, (rnd() - 0.5) * 0.25); p.rotation.y = FLOWERS[id].shape === 'sun' || FLOWERS[id].shape === 'vine' ? 0 : rnd() * Math.PI * 2; b.add(p); }
+    mergeStatic(b, { byColor: true });   // 꽃 한 포기가 작은 공 수십 개라 꽃밭 하나를 몇 덩어리로 합친다 (아이패드 버벅임)
     nav.blockRect([sp.x - 1.4, sp.z - 0.56, sp.x + 1.4, sp.z + 0.56]);
     const bed = { id, x: sp.x, z: sp.z, root: b, stand: standNear(sp.x + (rnd() - 0.5) * 1.2, sp.z + 1.05) };
     beds.push(bed);
