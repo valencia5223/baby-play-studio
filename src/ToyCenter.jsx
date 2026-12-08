@@ -21,7 +21,7 @@ function useBox(ref) {
 }
 
 // 유나 (앞모습: 양갈래 머리 · 노란 원피스)
-function Yuna({ size = 120, style, wave }) {
+export function Yuna({ size = 120, style, wave }) {
   return (
     <svg width={size} height={size * 1.4} viewBox="0 0 100 140" style={{ position: 'absolute', overflow: 'visible', ...style }}>
       <circle cx="20" cy="34" r="12" fill="#3b2414" /><circle cx="80" cy="34" r="12" fill="#3b2414" />
@@ -61,8 +61,8 @@ const PLAY_ITEMS = [
   { id: 'piano', act: 'st', label: '전자피아노', x: 2410, y: 276, w: 280, h: 150, fx: 2550, fy: 470, art: <svg width="280" height="140" viewBox="0 0 280 140"><rect x="10" y="10" width="260" height="66" rx="9" fill="#212529" />{Array.from({ length: 11 }, (_, i) => <rect key={i} x={20 + i * 22.5} y="30" width="20" height="42" rx="3" fill="#fff" />)}{[0, 1, 3, 4, 5, 7, 8].map(i => <rect key={i} x={34 + i * 22.5} y="30" width="12" height="24" rx="2" fill="#212529" />)}<rect x="40" y="76" width="12" height="60" fill="#495057" /><rect x="228" y="76" width="12" height="60" fill="#495057" /></svg> },
   { id: 'dolls', act: 'st', label: '인형 친구', x: 2730, y: 196, w: 250, h: 200, fx: 2800, fy: 440, art: <div style={{ position: 'absolute', inset: '0 0 26px', background: '#fff0f6', border: '8px solid #fcc2d7', borderRadius: '90px 90px 20px 20px', fontSize: 70, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 8, boxSizing: 'border-box' }}><span>🐼</span><span style={{ fontSize: 80 }}>🦁</span><span style={{ fontSize: 90 }}>🦒</span></div> }
 ];
-// 아빠 차: 흰색 혼다 파일럿 (옆모습)
-function PilotSide({ style }) {
+// 아빠 차였던 흰색 혼다 파일럿 (옆모습, 지금은 잠깐 숨김: DadCarSide 를 씀)
+export function PilotSide({ style }) {
   return (
     <svg width="330" height="150" viewBox="0 0 330 150" style={{ position: 'absolute', ...style }}>
       <ellipse cx="165" cy="142" rx="160" ry="8" fill="rgba(0,0,0,0.25)" />
@@ -76,6 +76,28 @@ function PilotSide({ style }) {
       <rect x="140" y="66" width="18" height="4" rx="2" fill="#adb5bd" /><rect x="226" y="66" width="18" height="4" rx="2" fill="#adb5bd" />
       {[74, 256].map(x => <g key={x}><circle cx={x} cy="112" r="30" fill="#212529" /><circle cx={x} cy="112" r="18" fill="#adb5bd" /><circle cx={x} cy="112" r="6" fill="#495057" /></g>)}
       <text x="200" y="96" fontSize="12" fill="#868e96" fontFamily="Arial" fontWeight="bold">PILOT</text>
+    </svg>
+  );
+}
+// 아빠 차 (지금): 낡은 흰색 세단 '똥차' 옆모습 — 바랜 흰색 · 회색 짝짝이 뒷문 · 녹 · 범퍼 테이프 · 휠캡 하나 빠짐 (파일럿 PilotSide 는 잠깐 숨김)
+export function DadCarSide({ style }) {
+  return (
+    <svg width="330" height="150" viewBox="0 0 330 150" style={{ position: 'absolute', ...style }}>
+      <ellipse cx="165" cy="142" rx="158" ry="8" fill="rgba(0,0,0,0.25)" />
+      <path d="M12 112 L12 82 Q14 72 30 70 L66 66 L82 62 L120 30 Q126 26 136 26 L222 26 Q232 26 240 34 L268 64 L302 68 Q318 70 318 84 L318 112 Q318 118 310 118 L20 118 Q12 118 12 112 Z" fill="#efede8" stroke="#c4c1b8" strokeWidth="3" />
+      <path d="M126 36 L96 64 L174 64 L174 36 Z" fill="#2a333c" /><path d="M182 36 L182 64 L258 64 L232 38 Q228 36 222 36 Z" fill="#2a333c" />
+      <rect x="174" y="32" width="8" height="34" fill="#efede8" />
+      <rect x="178" y="68" width="86" height="44" rx="3" fill="#8f959b" />
+      <path d="M96 68 L96 114 M178 68 L178 114 M264 68 L264 112" stroke="#a9a69e" strokeWidth="2" />
+      <path d="M12 96 L318 96" stroke="#1d2228" strokeWidth="5" />
+      <rect x="14" y="76" width="18" height="12" rx="2" fill="#f3dc9c" /><rect x="304" y="74" width="14" height="16" rx="2" fill="#b3262b" />
+      <path d="M306 76 L316 88 M316 76 L306 88" stroke="#aeb4ba" strokeWidth="3" />
+      <rect x="296" y="104" width="18" height="6" rx="2" fill="#aeb4ba" transform="rotate(-12 305 107)" /><rect x="292" y="108" width="20" height="6" rx="2" fill="#aeb4ba" transform="rotate(10 302 111)" />
+      <ellipse cx="62" cy="88" rx="16" ry="7" fill="#d6d3cb" />
+      <rect x="110" y="110" width="40" height="6" rx="3" fill="#8a4b25" /><rect x="222" y="104" width="16" height="8" rx="3" fill="#a8612f" />
+      <rect x="140" y="74" width="18" height="4" rx="2" fill="#b8bec5" /><rect x="222" y="74" width="18" height="4" rx="2" fill="#b8bec5" />
+      <line x1="210" y1="26" x2="240" y2="-6" stroke="#1d2228" strokeWidth="2" />
+      {[72, 258].map((x, i) => <g key={x}><circle cx={x} cy="116" r="27" fill="#202326" /><circle cx={x} cy="116" r="16" fill={i ? '#b8bec5' : '#2b2f33'} />{i ? [0, 1, 2].map(k => <line key={k} x1={x - 14} y1="116" x2={x + 14} y2="116" stroke="#8f959b" strokeWidth="3" transform={`rotate(${k * 60} ${x} 116)`} />) : [0, 1, 2, 3, 4].map(k => <circle key={k} cx={x + Math.cos(k * 1.257) * 9} cy={116 + Math.sin(k * 1.257) * 9} r="2.5" fill="#a8612f" />)}</g>)}
     </svg>
   );
 }
@@ -269,7 +291,7 @@ export default function ToyCenter({ audio, say, VOICE, rented, onRent, onLeave }
         {scene === 'park' && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, #868e96 0 62%, #5c636a 62%)' }}>
           {[150, 520].map(x => <div key={x} style={{ position: 'absolute', left: x, top: 0, width: 60, height: 350, background: '#adb5bd', borderBottom: '18px solid #ffd43b' }}><div style={{ marginTop: 60, textAlign: 'center', fontFamily: JUA, fontSize: 30, color: '#1c4f9c', background: '#fff' }}>B1</div></div>)}
           {[0, 1, 2, 3].map(i => <div key={i} style={{ position: 'absolute', left: 40 + i * 120, top: 400, width: 6, height: 140, background: '#f8f9fa', transform: 'skewX(-20deg)' }} />)}
-          <PilotSide style={{ left: 40, top: 360 }} />
+          <DadCarSide style={{ left: 40, top: 360 }} />
           <div style={{ position: 'absolute', left: 120, top: 316, background: 'rgba(255,255,255,0.9)', borderRadius: 14, padding: '2px 14px', fontFamily: JUA, fontSize: 22, color: '#495057' }}>🚙 아빠 차 주차 완료!</div>
           <div style={{ position: 'absolute', left: 30, top: 24, background: '#1c4f9c', color: '#fff', fontFamily: JUA, fontSize: 30, padding: '6px 18px', borderRadius: 12 }}>🅿️ 가족센터 지하주차장 B1</div>
           {/* 엘리베이터 */}

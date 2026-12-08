@@ -1,6 +1,6 @@
 // 🐶🚗 유나의 모험: 단지 산책 친구(강아지·고양이) · 420동 앞 주차장과 차 (three.js 모델)
 //  - 산책 친구: makePet(kind). 원점 = 발바닥 가운데, 앞이 +z. 목줄은 collar(목걸이 고리) 위치에 묶는다
-//  - 차: makeCar(type, color). 옆모습 단면(앞이 +x)을 폭만큼 밀어 만든다. 아빠 차는 'pilot'
+//  - 차: makeCar(type, color). 옆모습 단면(앞이 +x)을 폭만큼 밀어 만든다. 아빠 차는 DAD_CAR(지금은 낡은 세단 'oldSedan', 파일럿 'pilot' 은 잠깐 숨김)
 //    (혼다 파일럿 4세대 2023 은 makePilot 에서 실제 생김새대로 따로 만든다)
 //  - buildParking: 420동 동쪽(집 창 쪽) 길 사이 주차장 칸 + 차들, 길찾기에서 차 자리를 막는다
 import * as THREE from 'three';
@@ -139,6 +139,57 @@ function letterTex(text, color = '#3d4248') {   // 테일게이트 글자 (어�
   const n = text.length; for (let i = 0; i < n; i++) { c.textAlign = 'center'; c.fillText(text[i], 40 + i * (432 / (n - 1)), 34); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+const PILOT_DOORS = { doors: { fl: [-1, -0.2, 1.14], rl: [-1, -1.32, -0.2], fr: [1, -0.2, 1.14], rr: [1, -1.32, -0.2] }, panel: [0.82, 0.8], glass: [1.46, 0.42], handleY: 1.07, hole: [1.08, 1.28], faceX: [0.38, -0.78], faceY: 1.47, faceS: 1, thirdX: -1.8 };
+// 아빠 차 문 4개 · 좌석 그림 · 유리에 보이는 얼굴 (파일럿 · 세단 같이 씀). o: 문 자리 · 높이
+function fitDoors(root, { HW, GW, paint, glass, gloss, chrome }, o) {
+  // ── 문 4개 (앞 경첩, 열면 바깥으로) · 열린 문 안쪽(좌석) · 앉은 사람은 옆 유리에 얼굴이 보임 ──
+  //  fl 운전석(왼쪽 앞, 차 기준 -z) · rl 운전석 뒤(카시트) · fr 조수석 · rr 조수석 뒤
+  const DOORS = o.doors;
+  const doors = {}, seats = {};
+  const cardM = L('#5b6168', { side: THREE.DoubleSide });
+  Object.entries(DOORS).forEach(([id, [k, x0, x1]]) => {
+    const Ld = x1 - x0, front = id[0] === 'f';
+    const pivot = new THREE.Group(); pivot.position.set(x1, 0, k * (HW + 0.03)); root.add(pivot); pivot.visible = false;
+    const pb = (w, h, d, mat, x, y, z) => mk(pivot, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { cast: false });
+    pb(Ld, o.panel[1], 0.05, paint, -Ld / 2, o.panel[0], 0);                          // 바깥 판
+    pb(Ld - 0.04, o.panel[1] - 0.06, 0.02, cardM, -Ld / 2, o.panel[0] + 0.01, -k * 0.035);         // 안쪽 판
+    pb(Ld - 0.08, o.glass[1], 0.02, glass, -Ld / 2 - (front ? 0.1 : 0), o.glass[0], -k * 0.06);   // 유리
+    pb(Ld - 0.02, 0.04, 0.05, gloss, -Ld / 2, o.glass[0] + o.glass[1] / 2 + 0.02, -k * 0.06);          // 유리 위 틀
+    pb(0.04, o.glass[1] + 0.04, 0.05, gloss, -Ld + 0.03, o.glass[0], -k * 0.06);
+    pb(0.2, 0.04, 0.04, chrome, -Ld + 0.3, o.handleY, k * 0.03);              // 손잡이
+    // 문 자리(열렸을 때 보이는 차 안): 캔버스에 좌석 · 사람
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const hole = mk(root, new THREE.PlaneGeometry(Ld - 0.04, o.hole[1]), new THREE.MeshBasicMaterial({ map: tex }), (x0 + x1) / 2, o.hole[0], k * (HW + 0.012), { cast: false });
+    if (k < 0) hole.rotation.y = Math.PI; hole.visible = false;
+    if (k > 0) { tex.repeat.x = -1; tex.offset.x = 1; }   // 그림은 차 앞이 왼쪽: 오른쪽 문에서 보면 차 앞이 오른쪽이라 뒤집음
+    // 옆 유리에 비치는 얼굴 (문이 닫혀도 누가 탔는지 보이게)
+    const fcv = document.createElement('canvas'); fcv.width = 128; fcv.height = 128;
+    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
+    const fx = front ? o.faceX[0] : o.faceX[1], fsz = (front ? 0.4 : 0.42) * o.faceS;
+    const face = mk(root, new THREE.PlaneGeometry(fsz, fsz), new THREE.MeshBasicMaterial({ map: ftex, transparent: true, opacity: 0.85, depthWrite: false }), fx, o.faceY, k * (GW / 2 + 0.02), { cast: false });
+    if (k < 0) face.rotation.y = Math.PI; face.visible = false;
+    doors[id] = { pivot, k, open: 0 };
+    seats[id] = { cv, tex, hole, fcv, ftex, face, front, who: null, child: id === 'rl', driver: id === 'fl' };
+    drawSeat(seats[id]);
+  });
+  const setDoor = (id, v) => {
+    const d = doors[id]; d.open = v; d.pivot.rotation.y = d.k * 1.15 * v; d.pivot.visible = v > 0.015;
+    seats[id].hole.visible = v > 0.015;
+  };
+  // 3열 (트렁크 앞 쪽창): 문은 없고 쪽창에 얼굴만. tl = 3열 왼쪽(운전석 쪽) · tr = 3열 오른쪽
+  [['tl', -1], ['tr', 1]].forEach(([id, k]) => {
+    const fcv = document.createElement('canvas'); fcv.width = 128; fcv.height = 128;
+    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
+    const face = mk(root, new THREE.PlaneGeometry(0.36 * o.faceS, 0.36 * o.faceS), new THREE.MeshBasicMaterial({ map: ftex, transparent: true, opacity: 0.85, depthWrite: false }), o.thirdX, o.faceY, k * (GW / 2 + 0.02), { cast: false });
+    if (k < 0) face.rotation.y = Math.PI; face.visible = false;
+    seats[id] = { cv: null, fcv, ftex, face, front: false, who: null, child: false };
+  });
+  // child: 카시트가 그 자리에 있는지 (유나가 3열로 옮기면 카시트도 같이)
+  const setSeat = (id, who, child) => { const st = seats[id]; st.who = who; if (child != null) st.child = child; drawSeat(st); st.face.visible = !!who; };
+  return { setDoor, setSeat, doors };
+}
+
 function makePilot() {
   // 엔카 매물 사진(2023.08 파일럿 4세대 3.5 엘리트 AWD 흰색)을 보고 맞춤
   const root = new THREE.Group();
@@ -269,53 +320,9 @@ function makePilot() {
     const ar = mk(root, new THREE.RingGeometry(R + 0.05, R + 0.14, 22, 1, -0.15, Math.PI + 0.3), black, ax, R - 0.02, k * (HW + 0.008), { cast: false }); if (k < 0) ar.rotation.y = Math.PI;   // 두꺼운 검은 휠 아치
   }));
   const setLights = (on) => { head.emissive.set(on ? '#fff3bf' : '#000000'); tail.emissive.set(on ? '#9b1c1c' : '#000000'); tailLed.emissive.set(on ? '#ff6b6b' : '#000000'); };
-  // ── 문 4개 (앞 경첩, 열면 바깥으로) · 열린 문 안쪽(좌석) · 앉은 사람은 옆 유리에 얼굴이 보임 ──
-  //  fl 운전석(왼쪽 앞, 차 기준 -z) · rl 운전석 뒤(카시트) · fr 조수석 · rr 조수석 뒤
-  const DOORS = { fl: [-1, -0.2, 1.14], rl: [-1, -1.32, -0.2], fr: [1, -0.2, 1.14], rr: [1, -1.32, -0.2] };
-  const doors = {}, seats = {};
-  const cardM = L('#5b6168', { side: THREE.DoubleSide });
-  Object.entries(DOORS).forEach(([id, [k, x0, x1]]) => {
-    const Ld = x1 - x0, front = id[0] === 'f';
-    const pivot = new THREE.Group(); pivot.position.set(x1, 0, k * (HW + 0.03)); root.add(pivot); pivot.visible = false;
-    const pb = (w, h, d, mat, x, y, z) => mk(pivot, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { cast: false });
-    pb(Ld, 0.8, 0.05, paint, -Ld / 2, 0.82, 0);                          // 바깥 판
-    pb(Ld - 0.04, 0.74, 0.02, cardM, -Ld / 2, 0.83, -k * 0.035);         // 안쪽 판
-    pb(Ld - 0.08, 0.42, 0.02, glass, -Ld / 2 - (front ? 0.1 : 0), 1.46, -k * 0.06);   // 유리
-    pb(Ld - 0.02, 0.04, 0.05, gloss, -Ld / 2, 1.69, -k * 0.06);          // 유리 위 틀
-    pb(0.04, 0.46, 0.05, gloss, -Ld + 0.03, 1.46, -k * 0.06);
-    pb(0.2, 0.04, 0.04, chrome, -Ld + 0.3, 1.07, k * 0.03);              // 손잡이
-    // 문 자리(열렸을 때 보이는 차 안): 캔버스에 좌석 · 사람
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-    const hole = mk(root, new THREE.PlaneGeometry(Ld - 0.04, 1.28), new THREE.MeshBasicMaterial({ map: tex }), (x0 + x1) / 2, 1.08, k * (HW + 0.012), { cast: false });
-    if (k < 0) hole.rotation.y = Math.PI; hole.visible = false;
-    if (k > 0) { tex.repeat.x = -1; tex.offset.x = 1; }   // 그림은 차 앞이 왼쪽: 오른쪽 문에서 보면 차 앞이 오른쪽이라 뒤집음
-    // 옆 유리에 비치는 얼굴 (문이 닫혀도 누가 탔는지 보이게)
-    const fcv = document.createElement('canvas'); fcv.width = 128; fcv.height = 128;
-    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
-    const fx = front ? 0.38 : -0.78, fsz = front ? 0.4 : 0.42;
-    const face = mk(root, new THREE.PlaneGeometry(fsz, fsz), new THREE.MeshBasicMaterial({ map: ftex, transparent: true, opacity: 0.85, depthWrite: false }), fx, 1.47, k * (GW / 2 + 0.02), { cast: false });
-    if (k < 0) face.rotation.y = Math.PI; face.visible = false;
-    doors[id] = { pivot, k, open: 0 };
-    seats[id] = { cv, tex, hole, fcv, ftex, face, front, who: null, child: id === 'rl', driver: id === 'fl' };
-    drawSeat(seats[id]);
-  });
-  const setDoor = (id, v) => {
-    const d = doors[id]; d.open = v; d.pivot.rotation.y = d.k * 1.15 * v; d.pivot.visible = v > 0.015;
-    seats[id].hole.visible = v > 0.015;
-  };
-  // 3열 (트렁크 앞 쪽창): 문은 없고 쪽창에 얼굴만. tl = 3열 왼쪽(운전석 쪽) · tr = 3열 오른쪽
-  [['tl', -1], ['tr', 1]].forEach(([id, k]) => {
-    const fcv = document.createElement('canvas'); fcv.width = 128; fcv.height = 128;
-    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
-    const face = mk(root, new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ map: ftex, transparent: true, opacity: 0.85, depthWrite: false }), -1.8, 1.46, k * (GW / 2 + 0.02), { cast: false });
-    if (k < 0) face.rotation.y = Math.PI; face.visible = false;
-    seats[id] = { cv: null, fcv, ftex, face, front: false, who: null, child: false };
-  });
-  // child: 카시트가 그 자리에 있는지 (유나가 3열로 옮기면 카시트도 같이)
-  const setSeat = (id, who, child) => { const st = seats[id]; st.who = who; if (child != null) st.child = child; drawSeat(st); st.face.visible = !!who; };
+  const DD = fitDoors(root, { HW, GW, paint, glass, gloss, chrome }, PILOT_DOORS);
   root.scale.x = 5.09 / 5.07;   // 실제 전장 5,090mm (단면은 5.07 기준으로 그림)
-  return { root, setLights, length: 5.09, width: W, setDoor, setSeat, doors };
+  return { root, setLights, length: 5.09, width: W, ...DD };
 }
 
 // 차 안 그림: 어두운 실내 + 좌석(운전석은 핸들, 운전석 뒤는 분홍 카시트) + 앉은 사람
@@ -373,8 +380,79 @@ function drawSeatFace(st) {
   st.ftex.needsUpdate = true;
 }
 
+// ── 아빠 차 (지금): 오래된 흰색 세단 '똥차' — 누렇게 바랜 흰색, 녹 · 찌그러진 곳 · 짝짝이 휠캡 · 범퍼 테이프 · 누렇게 바랜 전조등 ──
+//  파일럿은 잠깐 숨김: DAD_CAR 를 'pilot' 으로 바꾸면 돌아온다. 문 · 좌석 · 얼굴은 fitDoors 를 같이 쓴다
+export const DAD_CAR = 'oldSedan';
+const SEDAN_DOORS = { doors: { fl: [-1, -0.15, 0.95], rl: [-1, -1.2, -0.15], fr: [1, -0.15, 0.95], rr: [1, -1.2, -0.15] }, panel: [0.65, 0.64], glass: [1.18, 0.33], handleY: 0.9, hole: [0.86, 1.12], faceX: [0.32, -0.68], faceY: 1.18, faceS: 0.85, thirdX: -1.42 };
+function makeOldSedan() {
+  const root = new THREE.Group();
+  const W = 1.76, HW = W / 2, GW = 1.62, R = 0.31, AX = [-1.33, 1.36];
+  const paint = L('#efede8'), glass = L('#2a333c', { side: THREE.DoubleSide }), gloss = L('#22262b', { side: THREE.DoubleSide }), chrome = L('#b8bec5');
+  const black = SM('black', () => L('#1d2228', { side: THREE.DoubleSide })), rust = L('#8a4b25'), rust2 = L('#a8612f'), prim = L('#8f959b'), tape = L('#aeb4ba');
+  const head = L('#f3dc9c', { emissive: '#000000' }), tail = L('#b3262b', { emissive: '#000000' });
+  const box = (w, h, d, mat, x, y, z, o) => mk(root, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { cast: false, ...o });
+  const both = (fn) => [-1, 1].forEach(fn);
+  // 몸통: 옆모습(트렁크가 따로 튀어나온 세단)을 폭만큼 민다
+  const pts = [[-2.33, 0.3], [2.28, 0.3], [2.37, 0.42], [2.37, 0.78], [2.2, 0.85], [0.95, 0.97], [0.25, 1.4], [-1.05, 1.42], [-1.68, 1.0], [-2.28, 0.95], [-2.36, 0.55]];
+  { const BT = 0.07, g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: W - BT * 2, bevelEnabled: true, bevelThickness: BT, bevelSize: 0.05, bevelSegments: 2, curveSegments: 4 });
+    g.translate(0, 0, -(W - BT * 2) / 2); const m = mk(root, g, paint, 0, 0, 0); m.receiveShadow = true; }
+  // 옆 유리 + 기둥
+  const winGeo = new THREE.ShapeGeometry(new THREE.Shape([[-1.58, 1.0], [0.88, 1.0], [0.22, 1.35], [-1.0, 1.36]].map(([x, y]) => new THREE.Vector2(x, y))));
+  both(k => { mk(root, winGeo, glass, 0, 0, k * (HW + 0.004), { cast: false }); box(0.1, 0.36, 0.01, paint, -0.15, 1.18, k * (HW + 0.008)); });
+  // 앞 · 뒤 유리
+  const slab = (a, b, w) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]); const m = box(len * 0.92, 0.02, w, glass, (a[0] + b[0]) / 2 + Math.sin(ang) * 0.055, (a[1] + b[1]) / 2 - Math.cos(ang) * 0.055, 0); m.rotation.z = ang; };
+  slab(pts[5], pts[6], W * 0.86); slab(pts[7], pts[8], W * 0.84);
+  // 옆: 문 틈 · 손잡이 · 고무 띠 · 녹 · 찌그러진 앞 펜더 · 뒷문 한 짝은 다른 색(바꿔 단 중고 문)
+  both(k => {
+    const zs = k * (HW + 0.006);
+    [[0.95, 0.34, 0.97], [-0.15, 0.34, 0.98], [-1.2, 0.36, 0.98]].forEach(([x, y0, y1]) => box(0.012, y1 - y0, 0.01, gloss, x, (y0 + y1) / 2, zs));
+    [0.6, -0.5].forEach(x => box(0.18, 0.04, 0.03, chrome, x, 0.9, k * (HW + 0.015)));
+    box(3.3, 0.05, 0.02, black, -0.1, 0.55, zs);                               // 옆 고무 몰딩
+    box(0.22, 0.05, 0.012, rust, AX[0] + 0.38, 0.36, k * (HW + 0.009));        // 휠 아치 옆 녹
+    box(0.1, 0.07, 0.012, rust2, AX[1] - 0.42, 0.4, k * (HW + 0.009));
+    box(0.3, 0.035, 0.012, rust, 0.4, 0.34, k * (HW + 0.009));                 // 문 아래 녹
+  });
+  box(0.98, 0.6, 0.012, prim, -0.67, 0.66, -(HW + 0.009));                     // 운전석 뒷문: 회색 짝짝이
+  { const d = mk(root, new THREE.SphereGeometry(0.16, 12, 8), L('#d6d3cb'), 1.55, 0.72, HW - 0.1, { s: [1.3, 0.8, 0.35], cast: false }); d.renderOrder = 1; }   // 조수석 앞 펜더 찌그러짐
+  // 지붕 안테나 (낚싯대처럼 긴 것)
+  mk(root, new THREE.CylinderGeometry(0.006, 0.01, 0.8, 5), black, -1.0, 1.8, -0.5, { r: [0, 0, 0.35], cast: false });
+  // 앞: 크롬 가로 그릴 · 누렇게 바랜 네모 전조등 · 번호판 · 범퍼
+  const FX = 2.41;
+  box(0.04, 0.18, 0.9, gloss, FX, 0.66, 0);
+  for (let y = 0.6; y < 0.74; y += 0.045) box(0.045, 0.012, 0.86, chrome, FX + 0.005, y, 0);
+  both(k => { box(0.04, 0.14, 0.34, head, FX - 0.01, 0.68, k * 0.66); box(0.03, 0.08, 0.08, L('#ffa94d'), FX - 0.015, 0.6, k * 0.84); });
+  box(0.08, 0.14, W + 0.02, L('#a9adb1'), FX - 0.02, 0.42, 0);                 // 바랜 앞 범퍼
+  const plate = new THREE.MeshBasicMaterial({ map: plateTex('아빠 차') });
+  { const p = mk(root, new THREE.PlaneGeometry(0.5, 0.12), plate, FX + 0.03, 0.44, 0, { cast: false }); p.rotation.y = Math.PI / 2; }
+  // 뒤: 미등(한쪽은 금 가서 테이프) · 번호판 · 범퍼 테이프 · 머플러
+  const BX = -2.40;
+  both(k => box(0.04, 0.16, 0.42, tail, BX + 0.01, 0.8, k * 0.6));
+  box(0.045, 0.03, 0.3, tape, BX - 0.002, 0.82, 0.6, { r: [0.5, 0, 0] }); box(0.045, 0.03, 0.3, tape, BX - 0.002, 0.8, 0.6, { r: [-0.5, 0, 0] });
+  { const p = mk(root, new THREE.PlaneGeometry(0.5, 0.12), plate, BX - 0.01, 0.62, 0, { cast: false }); p.rotation.y = -Math.PI / 2; }
+  box(0.08, 0.14, W + 0.02, L('#a9adb1'), BX + 0.02, 0.42, 0);
+  [0.3, 0.5].forEach(zz => box(0.09, 0.04, 0.22, tape, BX + 0.0, 0.43, zz, { r: [0, 0, 0.2] }));    // 범퍼 덕테이프
+  box(0.2, 0.06, 0.06, rust, BX - 0.05, 0.3, -0.55);                           // 녹슨 머플러
+  // 사이드미러
+  both(k => box(0.14, 0.1, 0.14, black, 0.85, 1.04, k * (HW + 0.08)));
+  // 바퀴: 검은 철제 휠 + 플라스틱 휠캡 (하나는 빠져 있음)
+  const tire = SM('tire', () => L('#202326')), well = SM('well', () => new THREE.MeshBasicMaterial({ color: '#15181b', side: THREE.DoubleSide }));
+  AX.forEach((ax, i) => both(k => {
+    const zc = k * (HW - 0.1);
+    mk(root, new THREE.CylinderGeometry(R, R, 0.22, 20), tire, ax, R, zc, { r: [Math.PI / 2, 0, 0] });
+    const lost = i === 0 && k < 0;
+    mk(root, new THREE.CylinderGeometry(R * 0.6, R * 0.6, 0.02, 16), lost ? L('#2b2f33') : chrome, ax, R, zc + k * 0.11, { r: [Math.PI / 2, 0, 0], cast: false });
+    if (lost) for (let s2 = 0; s2 < 5; s2++) { const a = s2 * Math.PI * 2 / 5; mk(root, new THREE.CylinderGeometry(0.018, 0.018, 0.02, 6), rust2, ax + Math.cos(a) * 0.1, R + Math.sin(a) * 0.1, zc + k * 0.122, { r: [Math.PI / 2, 0, 0], cast: false }); }
+    else for (let s2 = 0; s2 < 6; s2++) box(0.03, R * 1.0, 0.01, L('#8f959b'), ax, R, zc + k * 0.124, { r: [0, 0, s2 * Math.PI / 6] });
+    const wl = mk(root, new THREE.CircleGeometry(R + 0.05, 20, 0, Math.PI), well, ax, R - 0.02, k * (HW + 0.003), { cast: false }); if (k < 0) wl.rotation.y = Math.PI;
+  }));
+  const setLights = (on) => { head.emissive.set(on ? '#fff3bf' : '#000000'); tail.emissive.set(on ? '#ff6b6b' : '#000000'); };
+  const DD = fitDoors(root, { HW, GW, paint, glass, gloss, chrome }, SEDAN_DOORS);
+  return { root, setLights, length: 4.73, width: W, ...DD };
+}
+
 export function makeCar(type, color) {
   if (type === 'pilot') return makePilot();
+  if (type === 'oldSedan') return makeOldSedan();
   const P = PROFILES[type] || PROFILES.sedan, W = P.W, pilot = false;
   const root = new THREE.Group();
   const glass = SM('glass', () => L('#26323f', { side: THREE.DoubleSide })), black = SM('black', () => L('#1d2228', { side: THREE.DoubleSide })), tire = SM('tire', () => L('#202326'));
@@ -484,7 +562,7 @@ export function buildParking(parent, nav, { x0, x1, groundY, stalls, gap, walk, 
     const stop = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 1.4), SM('stop', () => L('#f1f3f5'))); stop.position.set(x0 + 0.35, Y + 0.05, zc); G.add(stop);
     const isDad = i === dad;
     if (!isDad && (R() < 0.22 || empty.includes(i))) return;   // 빈칸 (empty: 엄마가 차 오른쪽 문으로 타러 가는 칸)
-    const type = isDad ? 'pilot' : TYPES[Math.floor(R() * TYPES.length)], car = makeCar(type, isDad ? '#f8f9fa' : COLORS[Math.floor(R() * COLORS.length)]);
+    const type = isDad ? DAD_CAR : TYPES[Math.floor(R() * TYPES.length)], car = makeCar(type, isDad ? '#f8f9fa' : COLORS[Math.floor(R() * COLORS.length)]);
     const cx = x0 + 0.5 + car.length / 2;
     mergeStatic(car.root);   // 차 한 대가 조각 수십~수백 개 (파일럿은 485개) → 재질별 한 덩어리 (문 · 얼굴처럼 숨겨 둔 것은 그대로)
     car.root.position.set(cx, Y, zc); car.root.rotation.y = 0;   // 후면주차: 뒤가 건물 쪽, 앞이 길 쪽(+x)
@@ -1216,7 +1294,9 @@ export function buildDestParking(parent, groundY) {
 //  차 기준 좌표(makePilot 과 같음): x 앞(+) · y 위 · z 오른쪽(+). 운전석 = 왼쪽(-z)
 //  생김새: 대시보드를 가로지르는 벌집 무늬 메시 띠(송풍구를 숨김) · 대시 위에 따로 선 9인치 화면 · 10.2인치 디지털 계기판(차양) ·
 //  3스포크 핸들(H 엠블럼) · 버튼식 변속(P R N D) · 무선 충전 받침 · 높은 가운데 콘솔 · 2열 캡틴 시트 · 파노라마 선루프 · 검정 가죽 + 회색 스티치
-//  makePilotCabin() → { root, setPeople({fl, fr, rl, rr, tl, tr}), setPet(kind), eye(seat), update(dt, t, o) }
+//  makePilotCabin(kind) → { root, setPeople({fl, fr, rl, rr, tl, tr}), setPet(kind), eye(seat), update(dt, t, o) }
+//  kind 'oldSedan' (지금 아빠 차): 같은 실내를 세단 모양으로 — 파일럿 크기로 그린 뒤 0.8배로 줄인다 (지붕 1.40m). 3열이 없어
+//   tl = 뒷자리 왼쪽(카시트 자리 그대로), tr = 뒷자리 가운데. 회색 천 시트 · 막대 기어 · 대시에 붙인 내비 · 방향제
 function hexTex() {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 32; const c = cv.getContext('2d');
   c.fillStyle = '#16191c'; c.fillRect(0, 0, 512, 32);
@@ -1269,29 +1349,38 @@ function cabinPerson(who) {
   });
   return { root: G, torso, head, arms, who };
 }
-export function makePilotCabin() {
-  const root = new THREE.Group();
+export function makePilotCabin(kind = 'pilot') {
+  const root = new THREE.Group(), sedan = kind === 'oldSedan';
   const o = { cast: false };
   const box = (w, h, d, mat, x, y, z, r) => mk(root, new THREE.BoxGeometry(w, h, d), mat, x, y, z, { ...o, r });
   const both = (fn) => [-1, 1].forEach(fn);
   const DS = THREE.DoubleSide;
-  const trim = L('#383c42', { side: DS }), dash = L('#26292d', { side: DS }), soft = L('#474c54'), leather = L('#303439'), insert = L('#3e434a'), stitch = L('#8a9098');
-  const carpet = L('#1a1c1f'), head = L('#5b5f66', { side: DS }), piano = L('#0d0f11'), silver = L('#9ea4ab'), chromeM = L('#c9ced4');
+  const trim = L(sedan ? '#4b4f55' : '#383c42', { side: DS }), dash = L(sedan ? '#2f3135' : '#26292d', { side: DS }), soft = L(sedan ? '#5a5e64' : '#474c54'), leather = L(sedan ? '#62676e' : '#303439'), insert = L(sedan ? '#7b8088' : '#3e434a'), stitch = L('#8a9098');
+  const carpet = L('#1a1c1f'), head = L(sedan ? '#aaa597' : '#5b5f66', { side: DS }), piano = L('#0d0f11'), silver = L('#9ea4ab'), chromeM = L('#c9ced4');
   // 바닥 · 천장(파노라마 선루프 구멍) · 뒤 벽
   box(4.9, 0.04, 1.78, carpet, -0.6, 0.38, 0);
-  [[-2.0, -1.4], [0.15, 0.35]].forEach(([a, b]) => box(b - a, 0.03, 1.78, head, (a + b) / 2, 1.745, 0));
-  box(1.55, 0.03, 0.29, head, -0.62, 1.745, -0.745); box(1.55, 0.03, 0.29, head, -0.62, 1.745, 0.745);
-  box(0.1, 0.035, 1.25, head, -0.62, 1.74, 0);   // 선루프 가운데 살
-  mk(root, new THREE.PlaneGeometry(1.55, 1.2), new THREE.MeshBasicMaterial({ color: '#9ec5fe', transparent: true, opacity: 0.18, depthWrite: false, side: DS }), -0.62, 1.77, 0, { ...o, r: [Math.PI / 2, 0, 0] });
-  box(0.04, 0.38, 1.6, trim, -2.42, 1.0, 0);    // 트렁크 쪽 (3열 등받이 뒤)
+  if (sedan) {   // 세단: 선루프 없는 천장 · 뒷유리 아래 선반 · 트렁크 쪽 벽
+    box(1.65, 0.03, 1.78, head, -0.5, 1.745, 0);
+    box(0.04, 0.84, 1.7, trim, -2.1, 0.8, 0); box(0.6, 0.03, 1.74, dash, -1.82, 1.2, 0);
+    const a = [-1.3, 1.75], b = [-2.1, 1.21], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const m = mk(root, new THREE.PlaneGeometry(len, 1.6), new THREE.MeshBasicMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.07, depthWrite: false, side: DS }), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, o);
+    m.rotation.order = 'ZXY'; m.rotation.set(Math.PI / 2, 0, Math.atan2(b[1] - a[1], b[0] - a[0]));
+  } else {
+    [[-2.0, -1.4], [0.15, 0.35]].forEach(([a, b]) => box(b - a, 0.03, 1.78, head, (a + b) / 2, 1.745, 0));
+    box(1.55, 0.03, 0.29, head, -0.62, 1.745, -0.745); box(1.55, 0.03, 0.29, head, -0.62, 1.745, 0.745);
+    box(0.1, 0.035, 1.25, head, -0.62, 1.74, 0);   // 선루프 가운데 살
+    mk(root, new THREE.PlaneGeometry(1.55, 1.2), new THREE.MeshBasicMaterial({ color: '#9ec5fe', transparent: true, opacity: 0.18, depthWrite: false, side: DS }), -0.62, 1.77, 0, { ...o, r: [Math.PI / 2, 0, 0] });
+    box(0.04, 0.38, 1.6, trim, -2.42, 1.0, 0);    // 트렁크 쪽 (3열 등받이 뒤)
+  }
   // 옆 벽: 창 구멍(앞문 · 뒷문 · 3열 쪽창)이 뚫린 판
-  const winHoles = [[[1.1, 1.25], [0.37, 1.7], [-0.14, 1.7], [-0.14, 1.25]], [[-0.26, 1.25], [-0.26, 1.7], [-1.3, 1.7], [-1.3, 1.25]], [[-1.52, 1.27], [-1.52, 1.66], [-1.98, 1.64], [-2.08, 1.5], [-2.1, 1.27]]];
+  const winHoles = sedan ? [[[1.1, 1.25], [0.33, 1.69], [-0.14, 1.69], [-0.14, 1.25]], [[-0.26, 1.25], [-0.26, 1.69], [-1.25, 1.7], [-1.92, 1.25]]]
+    : [[[1.1, 1.25], [0.37, 1.7], [-0.14, 1.7], [-0.14, 1.25]], [[-0.26, 1.25], [-0.26, 1.7], [-1.3, 1.7], [-1.3, 1.25]], [[-1.52, 1.27], [-1.52, 1.66], [-1.98, 1.64], [-2.08, 1.5], [-2.1, 1.27]]];
   both(k => {
-    const sh = new THREE.Shape([[1.3, 0.38], [1.3, 1.16], [0.3, 1.76], [-2.45, 1.76], [-2.45, 0.38]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const sh = new THREE.Shape((sedan ? [[1.3, 0.38], [1.3, 1.16], [0.3, 1.76], [-1.3, 1.77], [-2.12, 1.22], [-2.12, 0.38]] : [[1.3, 0.38], [1.3, 1.16], [0.3, 1.76], [-2.45, 1.76], [-2.45, 0.38]]).map(([x, y]) => new THREE.Vector2(x, y)));
     winHoles.forEach(h => sh.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y)).reverse())));
     mk(root, new THREE.ShapeGeometry(sh), trim, 0, 0, k * 0.88, o);
     // 문 안쪽: 허리 가죽 띠 · 팔걸이 · 손잡이 · 스피커 · 창문 스위치 · 문 주머니
-    [[1.1, -0.2], [-0.2, -1.32]].forEach(([x1, x0]) => {
+    [[1.1, -0.2], sedan ? [-0.2, -1.5] : [-0.2, -1.32]].forEach(([x1, x0]) => {
       const cx = (x0 + x1) / 2, Ld = x1 - x0;
       box(Ld - 0.06, 0.06, 0.03, soft, cx, 1.19, k * 0.86);
       box(Ld - 0.06, 0.006, 0.032, stitch, cx, 1.165, k * 0.86);
@@ -1304,8 +1393,8 @@ export function makePilotCabin() {
     // 기둥: A(앞유리 옆, 비스듬히) · B · C · D
     { const a = [1.24, 1.15], b = [0.3, 1.75], len = Math.hypot(b[0] - a[0], b[1] - a[1]); const m = box(len, 0.09, 0.1, trim, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, k * 0.82); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); }
     box(0.14, 0.52, 0.08, trim, -0.2, 1.48, k * 0.84);
-    box(0.24, 0.5, 0.08, trim, -1.41, 1.48, k * 0.84);
-    box(0.36, 0.5, 0.08, trim, -2.27, 1.48, k * 0.84);
+    if (sedan) { const a = [-1.28, 1.75], b = [-1.98, 1.24], len = Math.hypot(b[0] - a[0], b[1] - a[1]); const m = box(len, 0.16, 0.1, trim, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, k * 0.82); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); }   // 비스듬한 C 기둥
+    else { box(0.24, 0.5, 0.08, trim, -1.41, 1.48, k * 0.84); box(0.36, 0.5, 0.08, trim, -2.27, 1.48, k * 0.84); }
     // 해가리개 · 손잡이
     box(0.2, 0.02, 0.4, head, 0.38, 1.71, k * 0.42, [0, 0, 0.25]);
   });
@@ -1319,17 +1408,19 @@ export function makePilotCabin() {
     mk(root, g, dash, 0, 0, 0, o); }
   box(0.08, 0.05, 1.72, soft, 0.63, 0.92, 0);           // 가죽 띠 (벌집 메시 아래)
   box(0.002, 0.004, 1.7, stitch, 0.594, 0.905, 0);
-  { const ht = hexTex(); ht.wrapS = THREE.RepeatWrapping; ht.repeat.set(2, 1);
+  if (!sedan) { const ht = hexTex(); ht.wrapS = THREE.RepeatWrapping; ht.repeat.set(2, 1);
     const m = mk(root, new THREE.PlaneGeometry(1.7, 0.07), new THREE.MeshBasicMaterial({ map: ht }), 0.592, 1.0, 0, o); m.rotation.y = -Math.PI / 2;   // 벌집 메시 띠 (대시 전체)
     box(0.012, 0.006, 1.7, silver, 0.594, 1.038, 0); box(0.012, 0.006, 1.7, silver, 0.594, 0.963, 0); }
   // 송풍구 손잡이 (메시 뒤 날개를 움직이는 작은 탭) 4개
-  [-0.72, -0.12, 0.12, 0.72].forEach(z => box(0.02, 0.02, 0.05, silver, 0.585, 1.0, z));
+  if (sedan) [-0.72, -0.12, 0.12, 0.72].forEach(z => { box(0.02, 0.07, 0.16, piano, 0.6, 1.0, z); for (let i = 0; i < 3; i++) box(0.022, 0.006, 0.15, L('#6c727a'), 0.598, 0.98 + i * 0.02, z); });   // 네모 송풍구
+  else [-0.72, -0.12, 0.12, 0.72].forEach(z => box(0.02, 0.02, 0.05, silver, 0.585, 1.0, z));
   // 계기판 10.2인치 (운전석 앞, 차양 아래)
   const clCv = document.createElement('canvas'); clCv.width = 320; clCv.height = 128; const clTex = new THREE.CanvasTexture(clCv); clTex.colorSpace = THREE.SRGBColorSpace;
   { const m = mk(root, new THREE.PlaneGeometry(0.27, 0.105), new THREE.MeshBasicMaterial({ map: clTex }), 0.71, 1.1, -0.42, o); m.rotation.set(0, -Math.PI / 2, 0); m.rotateX(-0.25);
     box(0.16, 0.025, 0.32, dash, 0.69, 1.17, -0.42, [0, 0, -0.15]); }
   // 가운데 9인치 화면 (대시 위에 따로 섬) + 왼쪽 볼륨 손잡이
   const scCv = document.createElement('canvas'); scCv.width = 384; scCv.height = 224; const scTex = new THREE.CanvasTexture(scCv); scTex.colorSpace = THREE.SRGBColorSpace;
+  if (sedan) { box(0.02, 0.09, 0.02, piano, 0.74, 1.17, 0); mk(root, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 12), piano, 0.75, 1.13, 0, o); }   // 똥차: 대시 위에 붙여 쓰는 내비 (받침대)
   { box(0.03, 0.15, 0.26, piano, 0.76, 1.235, 0, [0, 0, -0.12]);
     const m = mk(root, new THREE.PlaneGeometry(0.23, 0.13), new THREE.MeshBasicMaterial({ map: scTex }), 0.744, 1.237, 0, o); m.rotation.set(0, -Math.PI / 2, 0); m.rotateX(-0.12);
     mk(root, new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), silver, 0.74, 1.21, -0.145, { ...o, r: [0, 0, Math.PI / 2] }); }
@@ -1341,7 +1432,8 @@ export function makePilotCabin() {
   box(0.16, 0.012, 0.22, piano, 0.5, 0.72, 0, [0, 0, -0.35]);
   box(0.62, 0.32, 0.28, dash, 0.15, 0.6, 0);
   box(0.6, 0.02, 0.27, soft, 0.15, 0.77, 0);
-  [['P', 0.36], ['R', 0.3], ['N', 0.24], ['D', 0.18]].forEach(([s, x], i) => { const b = mk(root, new THREE.BoxGeometry(0.04, 0.016, 0.045), [silver, silver, new THREE.MeshBasicMaterial({ map: btnTex(s, i === 3) }), silver, silver, silver], x, 0.785, 0.07, o); b.rotation.y = -Math.PI / 2; });
+  if (sedan) { mk(root, new THREE.CylinderGeometry(0.012, 0.016, 0.2, 8), piano, 0.3, 0.86, 0, o); mk(root, new THREE.SphereGeometry(0.035, 12, 10), L('#2b2b2b'), 0.3, 0.97, 0, o); box(0.12, 0.01, 0.1, L('#3a3d42'), 0.3, 0.775, 0); }   // 막대 기어
+  else [['P', 0.36], ['R', 0.3], ['N', 0.24], ['D', 0.18]].forEach(([s, x], i) => { const b = mk(root, new THREE.BoxGeometry(0.04, 0.016, 0.045), [silver, silver, new THREE.MeshBasicMaterial({ map: btnTex(s, i === 3) }), silver, silver, silver], x, 0.785, 0.07, o); b.rotation.y = -Math.PI / 2; });
   [0.0, 0.08].forEach(x => mk(root, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14), piano, x - 0.02, 0.785, -0.06, o));
   box(0.42, 0.1, 0.28, soft, -0.32, 0.78, 0); box(0.42, 0.005, 0.005, stitch, -0.32, 0.832, 0.13); box(0.42, 0.005, 0.005, stitch, -0.32, 0.832, -0.13);
   box(0.5, 0.36, 0.26, dash, -0.32, 0.56, 0);
@@ -1349,13 +1441,14 @@ export function makePilotCabin() {
   box(0.04, 0.03, 0.03, dash, 0.62, 1.69, 0); box(0.03, 0.07, 0.26, dash, 0.6, 1.63, 0);
   mk(root, new THREE.PlaneGeometry(0.24, 0.06), L('#c5d3e0'), 0.583, 1.63, 0, { ...o, r: [0, -Math.PI / 2, 0] });
   box(0.24, 0.035, 0.3, dash, 0.32, 1.72, 0);
+  if (sedan) { box(0.004, 0.1, 0.004, L('#f1f3f5'), 0.6, 1.55, 0.05); mk(root, new THREE.ConeGeometry(0.035, 0.1, 6), L('#2f9e44'), 0.6, 1.46, 0.05, o); }   // 나무 모양 방향제
   // ── 핸들: 3스포크 + 가운데 H (spin 이 돈다) ──
   const swBase = new THREE.Group(); swBase.position.set(0.47, 0.99, -0.42); swBase.rotation.z = 0.42; root.add(swBase);
   mk(swBase, new THREE.CylinderGeometry(0.035, 0.045, 0.22, 10), dash, 0.1, 0, 0, { ...o, r: [0, 0, Math.PI / 2] });   // 기둥
   const spin = new THREE.Group(); swBase.add(spin);
   mk(spin, new THREE.TorusGeometry(0.18, 0.024, 10, 36), leather, 0, 0, 0, { ...o, r: [0, Math.PI / 2, 0] });
   mk(spin, new THREE.CylinderGeometry(0.06, 0.065, 0.05, 18), dash, 0.01, -0.01, 0, { ...o, r: [0, 0, Math.PI / 2] });
-  { const em = mk(spin, new THREE.PlaneGeometry(0.05, 0.04), new THREE.MeshBasicMaterial({ map: emblemTex(), transparent: true }), -0.017, -0.005, 0, o); em.rotation.y = -Math.PI / 2; }
+  if (!sedan) { const em = mk(spin, new THREE.PlaneGeometry(0.05, 0.04), new THREE.MeshBasicMaterial({ map: emblemTex(), transparent: true }), -0.017, -0.005, 0, o); em.rotation.y = -Math.PI / 2; }
   both(k => { mk(spin, new THREE.BoxGeometry(0.03, 0.04, 0.12), dash, 0, -0.01, k * 0.11, o); mk(spin, new THREE.BoxGeometry(0.012, 0.03, 0.05), silver, -0.016, -0.008, k * 0.1, o); });
   mk(spin, new THREE.BoxGeometry(0.03, 0.12, 0.05), dash, 0, -0.11, 0, o);
   // ── 좌석 ──
@@ -1379,8 +1472,14 @@ export function makePilotCabin() {
     return S;
   };
   seat('fl', 0.02, -0.42, true); seat('fr', 0.02, 0.42, true);
-  seat('rl', -0.88, -0.42, false); seat('rr', -0.88, 0.42, false);
-  seat('tl', -1.85, -0.42, false, true); seat('tr', -1.85, 0.42, false, true);
+  if (sedan) {   // 뒷자리 긴 의자 (가운데까지) · tl = 뒷자리 왼쪽 · tr = 뒷자리 가운데
+    seat('rl', -1.12, -0.44, false, true); seat('rr', -1.12, 0.44, false, true);
+    { const mid = seat('tr', -1.12, 0, false, true); mid.scale.z = 0.7; }
+    seatMeshes.tl = seatMeshes.rl;
+  } else {
+    seat('rl', -0.88, -0.42, false); seat('rr', -0.88, 0.42, false);
+    seat('tl', -1.85, -0.42, false, true); seat('tr', -1.85, 0.42, false, true);
+  }
   // ── 유나 카시트: 조이(Joie) 스핀 360 — 검정 천 · 짙은 회색 안쪽 쿠션 · 큰 차양(그물 창) · 옆 그물 패널 · 둥근 회전 받침 + ISOFIX + 바닥 지지다리 ──
   const kidSeat = new THREE.Group(); root.add(kidSeat);
   { const blk = L('#1e2023', { side: DS }), blk2 = L('#2a2c30'), inner = L('#46494f'), baseM = L('#2b2d31'), ks = (geo, mat, x, y, z, r) => mk(kidSeat, geo, mat, x, y, z, { ...o, r });
@@ -1429,7 +1528,7 @@ export function makePilotCabin() {
   // ── 사람 · 산책 친구 ──
   const people = {};
   const setPeople = (map) => {
-    Object.keys(seatMeshes).forEach(id => {
+    ['fl', 'fr', 'rl', 'rr', 'tl', 'tr'].forEach(id => {
       const who = map[id] || null, cur = people[id];
       if (cur && cur.who === who) return;
       if (cur) { root.remove(cur.root); people[id] = null; }
@@ -1442,10 +1541,11 @@ export function makePilotCabin() {
   let pet = null;
   const setPet = (kind) => {
     if (pet && pet.kind === kind) return; if (pet) { root.remove(pet.root); pet = null; } if (!kind) return;
-    pet = makePet(kind); pet.root.traverse(m => { m.castShadow = false; }); pet.root.scale.setScalar(1.2); pet.root.position.set(-0.85, 0.4, 0.02); pet.root.rotation.y = Math.PI / 2; root.add(pet.root);
+    pet = makePet(kind); pet.root.traverse(m => { m.castShadow = false; }); pet.root.scale.setScalar(1.2); pet.root.position.set(sedan ? -0.95 : -0.85, 0.4, 0.02); pet.root.rotation.y = Math.PI / 2; root.add(pet.root);
   };
   // 유나 눈 자리 (차 기준): 카시트 위 · 앞을 조금 오른쪽(가운데)으로 바라봄
-  const eye = (seatId) => seatId === 'tl' ? { p: [-1.83, 1.36, -0.26], look: [1.9, 0.95, 0.3] } : { p: [-0.9, 1.4, -0.27], look: [1.9, 0.95, 0.3] };
+  const eye = (seatId) => sedan ? { p: [-1.14, 1.4, -0.29], look: [1.9, 0.95, 0.3] } : seatId === 'tl' ? { p: [-1.83, 1.36, -0.26], look: [1.9, 0.95, 0.3] } : { p: [-0.9, 1.4, -0.27], look: [1.9, 0.95, 0.3] };
+  const SC = sedan ? 0.8 : 1, eyeOut = (seatId) => { const e = eye(seatId); return { p: e.p.map(v => v * SC), look: e.look.map(v => v * SC) }; };   // 밖에서 쓰는 눈 자리 (줄인 만큼)
   // ── 화면 그리기 ──
   let lastDraw = -1, lastKey = '';
   const draw = (t, op) => {
@@ -1508,8 +1608,8 @@ export function makePilotCabin() {
     const key = `${op.title}|${op.route}`;
     if (t - lastDraw > (music ? 0.12 : 0.3) || key !== lastKey) { lastDraw = t; lastKey = key; draw(t, op); }
   };
-  root.visible = false;
-  return { root, setPeople, setPet, eye, update };
+  root.visible = false; root.scale.setScalar(SC);
+  return { root, setPeople, setPet, eye: eyeOut, update };
 }
 
 // ─────────────────────────────── 유아 킥보드 (스쿳앤라이드 하이웨이킥 1, 로즈 핑크, 사용자가 준 사진대로) ───────────────────────────────
