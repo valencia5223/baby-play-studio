@@ -1473,8 +1473,8 @@ export function makePilotCabin(kind = 'pilot') {
   };
   seat('fl', 0.02, -0.42, true); seat('fr', 0.02, 0.42, true);
   if (sedan) {   // 뒷자리 긴 의자 (가운데까지) · tl = 뒷자리 왼쪽 · tr = 뒷자리 가운데
-    seat('rl', -1.12, -0.44, false, true); seat('rr', -1.12, 0.44, false, true);
-    { const mid = seat('tr', -1.12, 0, false, true); mid.scale.z = 0.7; }
+    seat('rl', -0.84, -0.44, false, true); seat('rr', -0.84, 0.44, false, true);   // 똥차라 뒷자리 무릎 앞이 좁다
+    { const mid = seat('tr', -0.84, 0, false, true); mid.scale.z = 0.7; }
     seatMeshes.tl = seatMeshes.rl;
   } else {
     seat('rl', -0.88, -0.42, false); seat('rr', -0.88, 0.42, false);
@@ -1541,10 +1541,10 @@ export function makePilotCabin(kind = 'pilot') {
   let pet = null;
   const setPet = (kind) => {
     if (pet && pet.kind === kind) return; if (pet) { root.remove(pet.root); pet = null; } if (!kind) return;
-    pet = makePet(kind); pet.root.traverse(m => { m.castShadow = false; }); pet.root.scale.setScalar(1.2); pet.root.position.set(sedan ? -0.95 : -0.85, 0.4, 0.02); pet.root.rotation.y = Math.PI / 2; root.add(pet.root);
+    pet = makePet(kind); pet.root.traverse(m => { m.castShadow = false; }); pet.root.scale.setScalar(1.2); pet.root.position.set(sedan ? -0.6 : -0.85, 0.4, 0.02); pet.root.rotation.y = Math.PI / 2; root.add(pet.root);
   };
   // 유나 눈 자리 (차 기준): 카시트 위 · 앞을 조금 오른쪽(가운데)으로 바라봄
-  const eye = (seatId) => sedan ? { p: [-1.14, 1.4, -0.29], look: [1.9, 0.95, 0.3] } : seatId === 'tl' ? { p: [-1.83, 1.36, -0.26], look: [1.9, 0.95, 0.3] } : { p: [-0.9, 1.4, -0.27], look: [1.9, 0.95, 0.3] };
+  const eye = (seatId) => sedan ? { p: [-0.86, 1.4, -0.29], look: [1.9, 0.95, 0.3] } : seatId === 'tl' ? { p: [-1.83, 1.36, -0.26], look: [1.9, 0.95, 0.3] } : { p: [-0.9, 1.4, -0.27], look: [1.9, 0.95, 0.3] };
   const SC = sedan ? 0.8 : 1, eyeOut = (seatId) => { const e = eye(seatId); return { p: e.p.map(v => v * SC), look: e.look.map(v => v * SC) }; };   // 밖에서 쓰는 눈 자리 (줄인 만큼)
   // ── 화면 그리기 ──
   let lastDraw = -1, lastKey = '';

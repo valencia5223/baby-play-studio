@@ -78,7 +78,7 @@ function Cat({ kind, pose = 'sit', size = 100 }) {
   );
 }
 
-// ── 할아버지 (앞모습: 흰머리 · 안경 · 갈색 카디건) ──
+// ── 할아버지 (앞모습, 69세: 숱 많은 희끗희끗한 회색 머리 · 안경 · 갈색 카디건) ──
 function Grandpa({ size = 120, wave, style }) {
   return (
     <svg width={size} height={size * 1.75} viewBox="0 0 120 210" style={{ position: 'absolute', overflow: 'visible', ...style }}>
@@ -93,9 +93,9 @@ function Grandpa({ size = 120, wave, style }) {
       <rect x="53" y="62" width="14" height="12" fill="#f1c9a5" />
       <circle cx="34" cy="42" r="6" fill="#f1c9a5" /><circle cx="86" cy="42" r="6" fill="#f1c9a5" />
       <circle cx="60" cy="40" r="26" fill="#f1c9a5" />
-      <path d="M34 38 Q33 18 46 15 M86 38 Q87 18 74 15" stroke="#dee2e6" strokeWidth="8" fill="none" strokeLinecap="round" />
-      <path d="M46 16 Q60 10 74 16" stroke="#e9ecef" strokeWidth="3" fill="none" />
-      <path d="M43 31 L54 31 M66 31 L77 31" stroke="#adb5bd" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M33 42 Q29 10 60 10 Q91 10 87 42 Q84 30 76 24 Q62 30 44 24 Q36 30 33 42 Z" fill="#5f6266" />
+      <path d="M40 20 Q52 14 62 16 M64 14 Q76 14 82 24 M38 30 Q40 22 46 20" stroke="#a7abb0" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M43 31 L54 30 M66 30 L77 31" stroke="#3d4045" strokeWidth="3.5" strokeLinecap="round" />
       <circle cx="49" cy="40" r="8" fill="rgba(255,255,255,0.35)" stroke="#495057" strokeWidth="2.6" /><circle cx="71" cy="40" r="8" fill="rgba(255,255,255,0.35)" stroke="#495057" strokeWidth="2.6" /><path d="M57 40 L63 40" stroke="#495057" strokeWidth="2.4" />
       <circle cx="49" cy="41" r="2.4" fill="#222" /><circle cx="71" cy="41" r="2.4" fill="#222" />
       <path d="M50 54 Q60 61 70 54" stroke="#a0524c" strokeWidth="2.8" fill="none" strokeLinecap="round" />
@@ -107,7 +107,20 @@ function Grandpa({ size = 120, wave, style }) {
 // ── 고속도로 지도 (실제 경도 · 위도를 줄여서): 군포 → 의왕 → 수원 → 신갈 → 용인 언남동 ──
 const LL = ([lon, lat]) => [50 + (lon - 126.9) * 88.6 * 39, 120 + (37.36 - lat) * 111 * 39];
 const TRIP = [[126.9265, 37.3437], [126.95, 37.336], [126.982, 37.322], [127.01, 37.307], [127.045, 37.293], [127.08, 37.285], [127.106, 37.282], [127.118, 37.287], [127.1276, 37.2928]].map(LL);
-const PLACES = [['군포 우리 집', [126.9265, 37.3437], '🏠', -60, -34], ['의왕', [126.9683, 37.3447], '', 0, -14], ['수원', [127.01, 37.275], '', 0, 0], ['구성역', [127.1058, 37.2989], '🚉', -10, -40], ['용인 할아버지 댁', [127.1276, 37.2928], '👴', 0, -46]];
+const PLACES = [['군포 우리 집', [126.9265, 37.3437], '🏠', -60, -34], ['의왕', [126.9683, 37.3447], '', 0, -14], ['수원', [127.01, 37.275], '', 0, 0], ['구성역', [127.1058, 37.2989], '🚉', -10, -40], ['용인 할아버지 댁', [127.1276, 37.2928], 'gp', 0, -46]];
+function GpHead({ x, y, r = 20 }) {   // 지도 위 할아버지 얼굴 (Grandpa 와 같은 머리 · 안경)
+  return (
+    <g transform={`translate(${x} ${y}) scale(${r / 26})`}>
+      <circle r="30" fill="#fff" stroke="#2b8a3e" strokeWidth="3" />
+      <circle r="22" fill="#f1c9a5" />
+      <path d="M-23 4 Q-27 -26 0 -26 Q27 -26 23 4 Q20 -8 12 -14 Q0 -8 -14 -14 Q-20 -8 -23 4 Z" fill="#5f6266" />
+      <path d="M-16 -18 Q-4 -22 6 -20" stroke="#a7abb0" strokeWidth="2" fill="none" />
+      <circle cx="-8" cy="0" r="6.5" fill="none" stroke="#495057" strokeWidth="2.4" /><circle cx="8" cy="0" r="6.5" fill="none" stroke="#495057" strokeWidth="2.4" />
+      <circle cx="-8" cy="1" r="2" fill="#222" /><circle cx="8" cy="1" r="2" fill="#222" />
+      <path d="M-8 12 Q0 18 8 12" stroke="#a0524c" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
 function TripMap({ k }) {
   const cum = [0]; for (let i = 1; i < TRIP.length; i++) cum.push(cum[i - 1] + Math.hypot(TRIP[i][0] - TRIP[i - 1][0], TRIP[i][1] - TRIP[i - 1][1]));
   const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, s = cum[cum.length - 1] * e;
@@ -123,7 +136,7 @@ function TripMap({ k }) {
       <path d={d} stroke="#adb5bd" strokeWidth="22" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <path d={d} stroke="rgba(255,111,165,0.9)" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="14 10" />
       <g transform="translate(560 220)"><rect x="-70" y="-24" width="140" height="44" rx="8" fill="#2b8a3e" stroke="#fff" strokeWidth="3" /><text x="0" y="6" textAnchor="middle" fontFamily={JUA} fontSize="22" fill="#fff">↘ 용인 · 신갈</text></g>
-      {PLACES.map(([n, ll, em, dx, dy]) => { const [x, y] = LL(ll); return <g key={n}>{em ? <text x={x + dx} y={y + dy} fontSize="40" textAnchor="middle">{em}</text> : <circle cx={x} cy={y} r="7" fill="#868e96" />}<text x={x + (em ? dx : 0)} y={y + (em ? dy + 30 : 30)} textAnchor="middle" fontFamily={JUA} fontSize="22" fill="#495057" stroke="#fff" strokeWidth="5" paintOrder="stroke">{n}</text></g>; })}
+      {PLACES.map(([n, ll, em, dx, dy]) => { const [x, y] = LL(ll); return <g key={n}>{em === 'gp' ? <GpHead x={x + dx} y={y + dy - 12} /> : em ? <text x={x + dx} y={y + dy} fontSize="40" textAnchor="middle">{em}</text> : <circle cx={x} cy={y} r="7" fill="#868e96" />}<text x={x + (em ? dx : 0)} y={y + (em ? dy + 30 : 30)} textAnchor="middle" fontFamily={JUA} fontSize="22" fill="#495057" stroke="#fff" strokeWidth="5" paintOrder="stroke">{n}</text></g>; })}
       <circle cx={cx} cy={cy} r="24" fill="#fff" stroke="#e8590c" strokeWidth="3" /><text x={cx} y={cy + 10} fontSize="28" textAnchor="middle">🚗</text>
       <text x={SW / 2} y="56" textAnchor="middle" fontFamily={JUA} fontSize="34" fill="#e8590c" stroke="#fff" strokeWidth="6" paintOrder="stroke">슝~ 용인 할아버지 댁으로!</text>
     </svg>
@@ -291,7 +304,7 @@ export default function GrandpaHouse({ audio, say, VOICE, onLeave }) {
     walkYu(it.fx, it.fy, () => {
       if (it.id === 'grandpa') {
         setHug(true); setReach(true); sayK('gp', VOICE.ygGrandpa()); audio.playPopSound();
-        for (let k = 0; k < 5; k++) later(() => pop(['💗', '👴', '💗'][k % 3], 700 - camX + (Math.random() - 0.5) * 90, 230), k * 160);
+        for (let k = 0; k < 5; k++) later(() => pop(['💗', '🤗', '💗'][k % 3], 700 - camX + (Math.random() - 0.5) * 90, 230), k * 160);
         later(() => { setHug(false); setReach(false); }, 2200);
       } else if (it.id === 'wand') {   // 낚싯대: 두 고양이가 와서 폴짝폴짝
         busy.current = true; setWand(true); setReach(true); sayK('wand', VOICE.ygWand(), 6000);
@@ -389,11 +402,11 @@ export default function GrandpaHouse({ audio, say, VOICE, onLeave }) {
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 18, textAlign: 'center', fontFamily: JUA, fontSize: 26, color: '#fff' }}>🛗 엘리베이터 타고 5층으로!</div>
         </div>}
 
-        {/* ── 5층 복도: 505 · 506(할아버지 댁) · 507 ── */}
+        {/* ── 5층 복도: 505 · 506(할아버지 댁) 두 집뿐 ── */}
         {scene === 'hall' && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, #f1ede6 0 400px, #cfc8bd 400px)' }}>
           <div style={{ position: 'absolute', left: 40, top: 150, width: 150, height: 250, background: '#ced4da', border: '8px solid #adb5bd', borderBottom: 'none' }}><div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 2, background: '#868e96' }} /></div>
           <div style={{ position: 'absolute', left: 80, top: 100, width: 70, height: 40, borderRadius: 8, background: '#212529', color: '#ff6b6b', fontFamily: JUA, fontSize: 26, textAlign: 'center', lineHeight: '40px' }}>5</div>
-          {[[250, '505'], [470, '506'], [720, '507']].map(([x, n]) => <div key={n} style={{ position: 'absolute', left: x, top: 130, width: 170, height: 270 }}>
+          {[[290, '505'], [560, '506']].map(([x, n]) => <div key={n} style={{ position: 'absolute', left: x, top: 130, width: 170, height: 270 }}>
             <div style={{ position: 'absolute', left: 50, top: -44, width: 70, height: 34, background: '#fff', border: '3px solid #adb5bd', borderRadius: 6, textAlign: 'center', fontFamily: JUA, fontSize: 24, color: n === '506' ? '#e8590c' : '#868e96', lineHeight: '30px' }}>{n}</div>
             {n === '506' && hall.open && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, #fff3d6, #f6e1b8)' }}>
               <Grandpa size={92} wave style={{ left: 38, top: 40 }} />
@@ -403,9 +416,10 @@ export default function GrandpaHouse({ audio, say, VOICE, onLeave }) {
               <div style={{ position: 'absolute', right: 16, top: 120, width: 22, height: 50, borderRadius: 6, background: '#343a40' }} />
             </div>
           </div>)}
-          <button onClick={ring} style={{ position: 'absolute', left: 652, top: 210, width: 50, height: 70, borderRadius: 10, border: '4px solid #adb5bd', background: '#f8f9fa', cursor: 'pointer', padding: 0, animation: hall.bell ? undefined : 'ygGlow 1s ease-in-out infinite' }}><div style={{ width: 22, height: 22, margin: '0 auto', borderRadius: 11, background: '#ffd43b', border: '3px solid #e8590c' }} /><div style={{ fontSize: 13, fontFamily: JUA, color: '#495057' }}>딩동</div></button>
-          {!hall.open && <Yuna size={100} style={{ left: hall.walk ? 520 : 100, top: 300, transition: 'left 2.2s linear' }} wave={hall.bell} />}
-          {hall.open && <Yuna size={100} style={{ left: 520, top: 300 }} wave />}
+          <button onClick={ring} style={{ position: 'absolute', left: 742, top: 210, width: 50, height: 70, borderRadius: 10, border: '4px solid #adb5bd', background: '#f8f9fa', cursor: 'pointer', padding: 0, animation: hall.bell ? undefined : 'ygGlow 1s ease-in-out infinite' }}><div style={{ width: 22, height: 22, margin: '0 auto', borderRadius: 11, background: '#ffd43b', border: '3px solid #e8590c' }} /><div style={{ fontSize: 13, fontFamily: JUA, color: '#495057' }}>딩동</div></button>
+          {!hall.open && <Yuna size={100} style={{ left: hall.walk ? 640 : 100, top: 300, transition: 'left 2.2s linear' }} wave={hall.bell} />}
+          {hall.open && <Yuna size={100} style={{ left: 640, top: 300 }} wave />}
+          <div style={{ position: 'absolute', left: 820, top: 150, width: 120, height: 250, background: '#e6e0d6', border: '6px solid #d3cbbf', boxSizing: 'border-box', fontFamily: JUA, fontSize: 20, color: '#a68a6d', textAlign: 'center', paddingTop: 100 }}>🧯 소화전</div>
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, textAlign: 'center', fontFamily: JUA, fontSize: 26, color: '#6d4c3a' }}>🏠 506호가 할아버지 댁이에요</div>
         </div>}
 
@@ -480,7 +494,7 @@ export default function GrandpaHouse({ audio, say, VOICE, onLeave }) {
             <div style={{ position: 'absolute', left: 1950, top: 300, width: 190, height: 18, background: '#a07850', borderRadius: 6, zIndex: 420 }}><div style={{ position: 'absolute', left: 60, top: -34, fontSize: 30 }}>🍊🍎</div></div>
             {[1965, 2110].map(x => <div key={x} style={{ position: 'absolute', left: x, top: 318, width: 12, height: 110, background: '#8a6542', zIndex: 420 }} />)}
             {/* 할아버지 방: 가족사진 · 창 · 침대 · 옷장 */}
-            <div style={{ position: 'absolute', left: 2230, top: 60, width: 120, height: 96, background: '#fff', border: '8px solid #c08552', boxSizing: 'border-box', fontSize: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>👴👧</div>
+            <div style={{ position: 'absolute', left: 2230, top: 60, width: 120, height: 96, background: '#fff', border: '8px solid #c08552', boxSizing: 'border-box', fontSize: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>👨‍👧</div>
             <div style={{ position: 'absolute', left: 2400, top: 40, width: 180, height: 150, background: 'linear-gradient(180deg, #a5d8ff 0 65%, #b2f2bb 65%)', border: '8px solid #fff', boxSizing: 'border-box' }} />
             <div style={{ position: 'absolute', left: 2380, top: 250, width: 330, height: 100, background: '#c3a17c', borderRadius: '10px 10px 0 0', zIndex: 300 }} />
             <div style={{ position: 'absolute', left: 2380, top: 300, width: 330, height: 120, background: '#b5d3ea', borderRadius: 16, zIndex: 425, boxShadow: 'inset 0 18px 0 #f8f9fa' }} />
