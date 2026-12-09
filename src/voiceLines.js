@@ -247,8 +247,30 @@ export const VOICE = {
     friedegg: '달걀프라이를 만들어요! 달걀을 콕콕 눌러서 톡톡 깨 보세요!',
     popcorn: '팝콘을 만들어요! 옥수수를 콕콕 냄비에 넣어 보세요!',
     bingsu: '팥빙수를 만들어요! 손잡이를 빙글빙글 돌려서 얼음을 갈아 보세요!',
-    bungeo: '붕어빵을 만들어요! 틀을 콕 눌러서 반죽을 부어 보세요!'
+    bungeo: '붕어빵을 만들어요! 틀을 콕 눌러서 반죽을 부어 보세요!',
+    goguma: '군고구마를 만들어요! 고구마를 콕콕 눌러서 은박지로 싸 보세요!',
+    tteokgalbi: '고구마떡갈비를 만들어요! 고기랑 고구마를 콕콕 그릇에 넣어 보세요!',
+    oikimchi: '오이김치를 만들어요! 오이를 콕콕 눌러서 썰어 보세요!',
+    donkatsu: '돈가스를 만들어요! 콕콕 눌러서 밀가루, 달걀, 빵가루 옷을 입혀 보세요!',
+    jelly: '탱글탱글 젤리를 만들어요! 좋아하는 젤리 물을 콕콕 컵에 부어 보세요!',
+    pudding: '푸딩을 만들어요! 컵을 콕 눌러서 달콤한 캐러멜을 부어 보세요!'
   })[m.id],
+  kitchenGogumaFire: () => '숯불 위에 올려서 구워요! 타닥타닥!',
+  kitchenGogumaDing: () => '다 구워졌어요! 고구마를 콕 눌러서 호호 까 보세요!',
+  kitchenGogumaOpen: () => '호호! 노랗게 잘 익었어요!',
+  kitchenKnead: () => '손가락으로 빙글빙글 조물조물 섞어 보세요!',
+  kitchenShape: () => '콕콕 눌러서 동글동글 떡갈비를 빚어 보세요!',
+  kitchenKimchiAdd: () => '그릇에 담았어요! 빨간 고춧가루랑 채소를 넣어 보세요!',
+  kitchenKimchiMix: () => '손가락으로 빙글빙글 조물조물 버무려 보세요!',
+  kitchenDip: (i) => ['밀가루 옷!', '달걀 옷!', '빵가루 옷!'][i] || '바삭바삭!',
+  kitchenKatsuReady: () => '옷을 다 입었어요! 기름을 콕 눌러서 튀겨 보세요!',
+  kitchenKatsuFry: () => '지글지글! 돈가스를 튀겨요!',
+  kitchenKatsuSauce: () => '바삭바삭! 손가락으로 쓱쓱 소스를 뿌려 보세요!',
+  kitchenFridge: () => '냉장고에 쏙! 차갑게 굳혀요!',
+  kitchenChillDing: () => '띵! 탱글탱글 굳었어요! 컵을 톡 눌러서 접시에 뒤집어 보세요!',
+  kitchenWobble: () => '톡 누르면 탱글탱글! 맛있는 걸 올려 보세요!',
+  kitchenCaramel: () => '주르륵! 달콤한 캐러멜을 부어요!',
+  kitchenPuddingNext: () => '이제 컵을 콕 눌러서 푸딩물을 부어 보세요!',
   kitchenEggCover: () => '폭신폭신 달걀 이불을 덮어요!',
   kitchenShake: () => '냄비를 흔들흔들! 팝콘이 펑펑 튀어요!',
   kitchenPopDone: () => '펑펑! 팝콘이 가득 됐어요!',
@@ -691,7 +713,10 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.kitchenBlend(), VOICE.kitchenJuicePour(), VOICE.kitchenCookieDing(), VOICE.kitchenPress(), VOICE.kitchenWrap(), VOICE.kitchenWater(), VOICE.kitchenBoil(), VOICE.kitchenFry(), VOICE.kitchenGlaze(),
     VOICE.kitchenEggCover(), VOICE.kitchenDraw(), VOICE.kitchenCupcakeDing(), VOICE.kitchenSpin(), VOICE.kitchenFold(), VOICE.kitchenSteam(), VOICE.kitchenSaucePour(), VOICE.kitchenStir(),
     VOICE.kitchenPattyFlip(), VOICE.kitchenBun(), VOICE.kitchenPasta(), VOICE.kitchenPastaSauce(), VOICE.kitchenTwirl(), VOICE.kitchenCurryPot(), VOICE.kitchenBeans(), VOICE.kitchenGrind(), VOICE.kitchenBrewBtn(), VOICE.kitchenBrew(), VOICE.kitchenCoffeeAdd(),
-    VOICE.kitchenShake(), VOICE.kitchenPopDone(), VOICE.kitchenPopFlavor(), VOICE.kitchenBingsuTop(), VOICE.kitchenBungeoClose(), VOICE.kitchenBungeoFlip(), VOICE.kitchenBungeoDing(), VOICE.kitchenTwoYolks(), VOICE.kitchenEggDone());
+    VOICE.kitchenShake(), VOICE.kitchenPopDone(), VOICE.kitchenPopFlavor(), VOICE.kitchenBingsuTop(), VOICE.kitchenBungeoClose(), VOICE.kitchenBungeoFlip(), VOICE.kitchenBungeoDing(), VOICE.kitchenTwoYolks(), VOICE.kitchenEggDone(),
+    VOICE.kitchenGogumaFire(), VOICE.kitchenGogumaDing(), VOICE.kitchenGogumaOpen(), VOICE.kitchenKnead(), VOICE.kitchenShape(), VOICE.kitchenKimchiAdd(), VOICE.kitchenKimchiMix(),
+    VOICE.kitchenDip(0), VOICE.kitchenDip(1), VOICE.kitchenDip(2), VOICE.kitchenKatsuReady(), VOICE.kitchenKatsuFry(), VOICE.kitchenKatsuSauce(),
+    VOICE.kitchenFridge(), VOICE.kitchenChillDing(), VOICE.kitchenWobble(), VOICE.kitchenCaramel(), VOICE.kitchenPuddingNext());
   HOSPITAL_PATIENTS.forEach(p => { lines.push(VOICE.hospThanks(p)); HOSPITAL_SYMPTOMS.forEach(sym => lines.push(VOICE.hospArrive(p, sym))); });
   HOSPITAL_TEMPS.fever.forEach(v => lines.push(VOICE.hospTemp(v, true)));
   HOSPITAL_TEMPS.normal.forEach(v => lines.push(VOICE.hospTemp(v, false)));
