@@ -1,5 +1,5 @@
 // 👵 삼익소월 할머니 · 할아버지 댁 (산본 삼익소월아파트 382동 304호, 48평)
-//  382동 앞에 주차 → 공동현관에서 3 · 0 · 4 누르고 호출 (이모가 '누구세요?' → 문 열림) → 엘리베이터 3층 → 304호
+//  382동 앞에 주차 → 현관으로 걸어가 들어가기 → 엘리베이터 3층 → 304호
 //  집에는 할머니 · 할아버지 · 이모. 거실은 할아버지의 오디오(진공관 앰프 · 큰 스피커 · 턴테이블 · 엉킨 줄 · LP 더미)로 어질러져 있다
 //  화면은 1000×560 무대를 상자 크기에 맞춰 줄여 그린다 (GrandpaHouse.jsx 와 같은 방식)
 import React, { useEffect, useRef, useState } from 'react';
@@ -81,7 +81,7 @@ export default function SamikHouse({ audio, say, VOICE, onLeave }) {
   const { w, h } = useBox(boxRef);
   const sc = w && h ? Math.min(w / SW, h / SH) : 1;
   const [scene, setScene] = useState('front');     // front → elev → hall → house
-  const [front, setFront] = useState({ walk: 0, pad: false, code: '', calling: false, open: false });
+  const [front, setFront] = useState({ walk: 0, open: false });
   const [elev, setElev] = useState({ open: 0, inside: false, floor: '1', panel: false, going: false });
   const [hall, setHall] = useState({ walk: 0, open: false });
   const [yu, setYu] = useState({ x: 200, y: 480, dur: 0 });
@@ -106,28 +106,14 @@ export default function SamikHouse({ audio, say, VOICE, onLeave }) {
     const tm = timers.current;
     say(VOICE.smArrive());
     later(() => setFront(f => ({ ...f, walk: 1 })), 600);
-    later(() => { setFront(f => ({ ...f, pad: true })); setHint('3 · 0 · 4 누르고 🔔 호출!'); }, 3000);
+    // 현관까지 걸어가면 문이 열리고 → 1층 엘리베이터
+    later(() => { audio.playFreq(1318, 'square', 0.12, 0.15); later(() => audio.playFreq(1568, 'square', 0.2, 0.15), 140); setFront(f => ({ ...f, open: true })); }, 3000);
+    later(() => { setScene('elev'); say(VOICE.smElev()); }, 4800);
+    later(() => setElev(e => ({ ...e, open: 1 })), 5400);
+    later(() => { setElev(e => ({ ...e, inside: true, panel: true })); setHint('3층 버튼을 콕!'); }, 6400);
     return () => { alive.current = false; tm.forEach(clearTimeout); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const CODE = '304';
-  const pressKey = (k) => {
-    if (front.calling) return;
-    const want = front.code.length < 3 ? CODE[front.code.length] : 'call';
-    if (k !== want && wrong.current < 2) { wrong.current++; audio.playFreq(330, 'sine', 0.15, 0.2); setHint(want === 'call' ? '🔔 호출 버튼을 콕!' : `반짝이는 ${want} 를 콕!`); return; }
-    wrong.current = 0;
-    if (want !== 'call') { audio.playFreq(900 + front.code.length * 120, 'square', 0.07, 0.12); const code = front.code + want; setFront(f => ({ ...f, code })); setHint(code.length < 3 ? `반짝이는 ${CODE[code.length]} 를 콕!` : '🔔 호출 버튼을 콕!'); return; }
-    // 호출: 딩동 → 이모 '누구세요?' → 유나 '유나 왔어요!' → 문 열림
-    setFront(f => ({ ...f, calling: true })); setHint('');
-    [0, 700, 1400].forEach(t => later(() => { audio.playFreq(784, 'sine', 0.35, 0.25); later(() => audio.playFreq(622, 'sine', 0.45, 0.25), 300); }, t));
-    later(() => say(VOICE.smWho()), 2300);
-    later(() => say(VOICE.smYuna()), 3700);
-    later(() => say(VOICE.smOpenDoor()), 5300);
-    later(() => { audio.playFreq(1318, 'square', 0.12, 0.15); later(() => audio.playFreq(1568, 'square', 0.2, 0.15), 140); setFront(f => ({ ...f, open: true, pad: false })); }, 7600);
-    later(() => { setScene('elev'); say(VOICE.smElev()); }, 9600);
-    later(() => setElev(e => ({ ...e, open: 1 })), 10200);
-    later(() => { setElev(e => ({ ...e, inside: true, panel: true })); setHint('3층 버튼을 콕!'); }, 11200);
-  };
   const pressFloor = (n) => {
     if (elev.going) return;
     if (n !== 3 && wrong.current < 2) { wrong.current++; audio.playFreq(330, 'sine', 0.15, 0.2); setHint('할머니 댁은 3층! 반짝이는 3을 콕!'); return; }
@@ -230,19 +216,8 @@ export default function SamikHouse({ audio, say, VOICE, onLeave }) {
           {[30, 140].map(x => <div key={x} style={{ position: 'absolute', left: x, top: 210, fontSize: 110, lineHeight: 1 }}>🌳</div>)}
           {[0, 1, 2].map(i => <div key={i} style={{ position: 'absolute', left: -20 + i * 170, top: 440, width: 6, height: 120, background: '#f8f9fa', transform: 'skewX(-20deg)' }} />)}
           <DadCarSide style={{ left: 0, top: 400, transform: 'scale(0.9)', transformOrigin: '0 0' }} />
-          <Yuna size={front.walk ? 80 : 90} style={{ left: front.walk ? 740 : 300, top: front.walk ? 290 : 380, transition: 'left 2.2s linear, top 2.2s linear, width 2.2s, height 2.2s' }} wave={front.calling} />
-          {front.pad && <div style={{ position: 'absolute', left: 24, top: 70, width: 360, padding: 16, borderRadius: 24, background: 'linear-gradient(180deg, #495057, #343a40)', boxShadow: '0 12px 24px -10px rgba(0,0,0,0.6)', zIndex: 50 }}>
-            <div style={{ height: 56, borderRadius: 12, background: '#c3fae8', fontFamily: JUA, fontSize: 38, color: '#087f5b', textAlign: 'center', lineHeight: '56px', letterSpacing: 8, marginBottom: 12 }}>{front.code ? front.code + '호' : '호수 입력'}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'call'].map((k, i) => {
-                if (!k) return <div key={i} />;
-                const want = front.code.length < 3 ? CODE[front.code.length] : 'call', on = k === want;
-                return <button key={i} onClick={() => pressKey(k)} style={{ height: 54, borderRadius: 14, border: on ? '4px solid #ffd43b' : '3px solid #868e96', background: k === 'call' ? '#2b8a3e' : on ? '#fff3bf' : '#f8f9fa', fontFamily: JUA, fontSize: k === 'call' ? 22 : 30, color: k === 'call' ? '#fff' : on ? '#e8590c' : '#495057', cursor: 'pointer', animation: on ? 'smGlow 1s ease-in-out infinite' : undefined }}>{k === 'call' ? '🔔 호출' : k}</button>;
-              })}
-            </div>
-          </div>}
-          {front.calling && !front.open && <div style={{ position: 'absolute', left: 620, top: 120, background: '#fff', borderRadius: 20, padding: '8px 18px', fontFamily: JUA, fontSize: 26, color: '#495057', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>📞 딩동~ 304호</div>}
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 18, textAlign: 'center', fontFamily: JUA, fontSize: 28, color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>🚗 삼익소월 382동 도착! 공동현관에서 304호를 불러요</div>
+          <Yuna size={front.walk ? 80 : 90} style={{ left: front.walk ? 740 : 300, top: front.walk ? 290 : 380, transition: 'left 2.2s linear, top 2.2s linear, width 2.2s, height 2.2s' }} wave={front.open} />
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 18, textAlign: 'center', fontFamily: JUA, fontSize: 28, color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>🚗 삼익소월 382동 도착! 할머니 댁으로 올라가요</div>
         </div>}
 
         {/* ── 1층 엘리베이터 → 3층 ── */}
