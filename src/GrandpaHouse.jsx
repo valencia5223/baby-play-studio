@@ -78,7 +78,7 @@ function Cat({ kind, pose = 'sit', size = 100 }) {
   );
 }
 
-// ── 할아버지 (앞모습, 69세: 숱 많은 희끗희끗한 회색 머리 · 안경 · 갈색 카디건) ──
+// ── 할아버지 (앞모습, 69세: 숱 많은 희끗희끗한 회색 머리 · 안경 안 씀 · 갈색 카디건) ──
 function Grandpa({ size = 120, wave, style }) {
   return (
     <svg width={size} height={size * 1.75} viewBox="0 0 120 210" style={{ position: 'absolute', overflow: 'visible', ...style }}>
@@ -96,8 +96,8 @@ function Grandpa({ size = 120, wave, style }) {
       <path d="M33 42 Q29 10 60 10 Q91 10 87 42 Q84 30 76 24 Q62 30 44 24 Q36 30 33 42 Z" fill="#5f6266" />
       <path d="M40 20 Q52 14 62 16 M64 14 Q76 14 82 24 M38 30 Q40 22 46 20" stroke="#a7abb0" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <path d="M43 31 L54 30 M66 30 L77 31" stroke="#3d4045" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="49" cy="40" r="8" fill="rgba(255,255,255,0.35)" stroke="#495057" strokeWidth="2.6" /><circle cx="71" cy="40" r="8" fill="rgba(255,255,255,0.35)" stroke="#495057" strokeWidth="2.6" /><path d="M57 40 L63 40" stroke="#495057" strokeWidth="2.4" />
-      <circle cx="49" cy="41" r="2.4" fill="#222" /><circle cx="71" cy="41" r="2.4" fill="#222" />
+      <ellipse cx="49" cy="41" rx="3" ry="3.4" fill="#222" /><ellipse cx="71" cy="41" rx="3" ry="3.4" fill="#222" /><circle cx="48" cy="39.6" r="1" fill="#fff" /><circle cx="70" cy="39.6" r="1" fill="#fff" />
+      <path d="M43 46 Q49 48 55 46 M65 46 Q71 48 77 46" stroke="#d9a888" strokeWidth="1.4" fill="none" />
       <path d="M50 54 Q60 61 70 54" stroke="#a0524c" strokeWidth="2.8" fill="none" strokeLinecap="round" />
       <circle cx="40" cy="50" r="4" fill="#ffadad" opacity="0.5" /><circle cx="80" cy="50" r="4" fill="#ffadad" opacity="0.5" />
     </svg>
@@ -108,15 +108,14 @@ function Grandpa({ size = 120, wave, style }) {
 const LL = ([lon, lat]) => [50 + (lon - 126.9) * 88.6 * 39, 120 + (37.36 - lat) * 111 * 39];
 const TRIP = [[126.9265, 37.3437], [126.95, 37.336], [126.982, 37.322], [127.01, 37.307], [127.045, 37.293], [127.08, 37.285], [127.106, 37.282], [127.118, 37.287], [127.1276, 37.2928]].map(LL);
 const PLACES = [['군포 우리 집', [126.9265, 37.3437], '🏠', -60, -34], ['의왕', [126.9683, 37.3447], '', 0, -14], ['수원', [127.01, 37.275], '', 0, 0], ['구성역', [127.1058, 37.2989], '🚉', -10, -40], ['용인 할아버지 댁', [127.1276, 37.2928], 'gp', 0, -46]];
-function GpHead({ x, y, r = 20 }) {   // 지도 위 할아버지 얼굴 (Grandpa 와 같은 머리 · 안경)
+function GpHead({ x, y, r = 20 }) {   // 지도 위 할아버지 얼굴 (Grandpa 와 같은 머리)
   return (
     <g transform={`translate(${x} ${y}) scale(${r / 26})`}>
       <circle r="30" fill="#fff" stroke="#2b8a3e" strokeWidth="3" />
       <circle r="22" fill="#f1c9a5" />
       <path d="M-23 4 Q-27 -26 0 -26 Q27 -26 23 4 Q20 -8 12 -14 Q0 -8 -14 -14 Q-20 -8 -23 4 Z" fill="#5f6266" />
       <path d="M-16 -18 Q-4 -22 6 -20" stroke="#a7abb0" strokeWidth="2" fill="none" />
-      <circle cx="-8" cy="0" r="6.5" fill="none" stroke="#495057" strokeWidth="2.4" /><circle cx="8" cy="0" r="6.5" fill="none" stroke="#495057" strokeWidth="2.4" />
-      <circle cx="-8" cy="1" r="2" fill="#222" /><circle cx="8" cy="1" r="2" fill="#222" />
+      <ellipse cx="-8" cy="1" rx="2.6" ry="3" fill="#222" /><ellipse cx="8" cy="1" rx="2.6" ry="3" fill="#222" />
       <path d="M-8 12 Q0 18 8 12" stroke="#a0524c" strokeWidth="2.4" fill="none" strokeLinecap="round" />
     </g>
   );
