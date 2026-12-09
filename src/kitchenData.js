@@ -23,7 +23,10 @@ export const KITCHEN_GUESTS = [
   { id: 'hippo', name: '하마', fav: 'kiwi' },
   { id: 'frog', name: '개구리', fav: 'grape' },
   { id: 'turtle', name: '거북이', fav: 'watermelon' },
-  { id: 'giraffe', name: '기린', fav: 'peach' }
+  { id: 'giraffe', name: '기린', fav: 'peach' },
+  { id: 'hedgehog', name: '고슴도치', fav: 'apple' },
+  { id: 'octopus', name: '문어', fav: 'shrimp' },
+  { id: 'sheep', name: '양', fav: 'lettuce' }
 ];
 export const GUEST_BY_ID = Object.fromEntries(KITCHEN_GUESTS.map(g => [g.id, g]));
 
@@ -58,7 +61,10 @@ export const INGREDIENTS = {
   // 군고구마·고구마떡갈비·오이김치·돈가스·젤리·푸딩
   sweetPotato: { name: '고구마' }, cucumber: { name: '오이' }, gochugaru: { name: '고춧가루' }, sesame: { name: '깨' },
   katsuSauce: { name: '돈가스 소스' }, cabbage: { name: '양배추' },
-  jlStrawberry: { name: '딸기 젤리' }, jlOrange: { name: '귤 젤리' }, jlGrape: { name: '포도 젤리' }, jlSoda: { name: '소다 젤리' }
+  jlStrawberry: { name: '딸기 젤리' }, jlOrange: { name: '귤 젤리' }, jlGrape: { name: '포도 젤리' }, jlSoda: { name: '소다 젤리' },
+  // 문어가 좋아하는 새우 (모든 메뉴에 나오므로 토핑 그림·통 그림이 다 있다) + 비빔밥·김치전·소다팝
+  shrimp: { name: '새우' }, beanSprout: { name: '콩나물' }, gochujang: { name: '고추장' }, kimchi: { name: '김치' },
+  spStrawberry: { name: '딸기 시럽' }, spMelon: { name: '메론 시럽' }, spBlue: { name: '파란 시럽' }, spLemon: { name: '레몬 시럽' }
 };
 
 export const KITCHEN_MENUS = [
@@ -120,13 +126,26 @@ export const KITCHEN_MENUS = [
   // 색깔 젤리 물 붓기(items) → 냉장고 → 접시에 뒤집기 → 탱글탱글 + 과일(JELLY_TOP)
   { id: 'jelly', name: '탱글 젤리', items: ['jlStrawberry', 'jlOrange', 'jlGrape', 'jlSoda'] },
   // 캐러멜 → 푸딩물 붓기 → 냉장고 → 접시에 뒤집기 → 탱글탱글 + 올리기(items)
-  { id: 'pudding', name: '푸딩', items: ['whip', 'cherry', 'strawberry', 'blueberry', 'choco'] }
+  { id: 'pudding', name: '푸딩', items: ['whip', 'cherry', 'strawberry', 'blueberry', 'choco'] },
+  // 돌솥 밥 위에 나물·달걀·고추장 올리기(items) → 숟가락으로 빙글빙글 비비기
+  { id: 'bibimbap', name: '비빔밥', items: ['spinach', 'beanSprout', 'carrot', 'meat', 'egg', 'gochujang', 'sesame'] },
+  // 김치·채소를 반죽에(items) → 빙글빙글 섞기 → 팬에 붓기 → 지글지글 → 팬째 휙 뒤집기 → 접시 + 올리기(JEON_TOP)
+  { id: 'kimchijeon', name: '김치전', items: ['kimchi', 'greenOnion', 'onion', 'meat', 'cheese'] },
+  // 달걀물에 재료(items) → 휘휘 풀기 → 네모 팬에 붓기 → 콕콕 돌돌 말기(ROLL_N) → 콕콕 썰기(GM_CUTS) → 케첩 그림
+  { id: 'gyeranmari', name: '계란말이', items: ['carrot', 'greenOnion', 'ham', 'cheese', 'corn'] },
+  // 색깔 시럽 붓기(items, SODA_MAX 층) → 치익 소다 붓기 → 톡 누르면 뽀글뽀글 + 얼음·과일(SODA_TOP)
+  { id: 'sodapop', name: '소다팝', items: ['spStrawberry', 'spMelon', 'spBlue', 'spLemon'] }
 ];
 export const TG_TOP = ['greenOnion', 'sesame', 'cheese', 'lettuce'];   // 떡갈비 위에 올리는 것
 export const JELLY_TOP = ['strawberry', 'blueberry', 'cherry', 'kiwi', 'whip'];   // 젤리 위에 올리는 것
 export const JELLY_MAX = 4;       // 젤리 층 수
 export const PATTY_N = 3;         // 떡갈비 몇 개 빚나
 export const KATSU_CUTS = 5;      // 돈가스 몇 번 써나
+export const JEON_TOP = ['cheese', 'sesame', 'greenOnion'];   // 김치전 위에 올리는 것
+export const SODA_TOP = ['ice', 'cherry', 'whip', 'blueberry', 'strawberry'];   // 소다팝에 넣는 것
+export const SODA_MAX = 3;        // 소다팝 시럽 층 수
+export const ROLL_N = 3;          // 계란말이 몇 번 말아야 다 말리나
+export const GM_CUTS = 4;         // 계란말이 몇 번 써나
 export const ICE_FLAVORS = ['vanilla', 'icStrawberry', 'icChoco', 'icMelon'];
 export const ICE_MAX = 4;         // 아이스크림 최대 몇 단
 export const KIMBAP_MAX = 6;      // 김밥 재료 줄 수

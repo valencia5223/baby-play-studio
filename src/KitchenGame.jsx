@@ -10,7 +10,8 @@
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
 import { KITCHEN_GUESTS, GUEST_BY_ID, INGREDIENTS, KITCHEN_MENUS, MENU_BY_ID, SANDWICH_MAX, SKEWER_SLOTS, PIZZA_MAX, ICE_FLAVORS, ICE_MAX, KIMBAP_MAX, KIMBAP_SLICES, DECO_MAX, JUICE_MAX, COOKIE_CUTTERS, COOKIE_MAX, RB_MAX, RB_PRESS, DONUT_GLAZES,
-  OMU_SAUCES, COTTON_MAX, MANDU_MAX, MANDU_PLEATS, HOTDOG_ROLLS, BURGER_MAX, TG_TOP, JELLY_TOP, JELLY_MAX, PATTY_N, KATSU_CUTS } from './kitchenData.js';
+  OMU_SAUCES, COTTON_MAX, MANDU_MAX, MANDU_PLEATS, HOTDOG_ROLLS, BURGER_MAX, TG_TOP, JELLY_TOP, JELLY_MAX, PATTY_N, KATSU_CUTS,
+  JEON_TOP, SODA_TOP, SODA_MAX, ROLL_N, GM_CUTS } from './kitchenData.js';
 import { drawPanda, drawLion, drawCat, sitBody, friendlyEyes, smileMouth } from './BirthdayParty.jsx';
 import { BDAY_MP3, BDAY_MP3_LINES, bdayMp3Lyrics } from './birthdayData.js';
 import { drawFish } from './AquariumGame.jsx';
@@ -841,6 +842,10 @@ function drawFood(ctx, menu, st, x, y, R, t, opts) {
   else if (menu === 'oikimchi') drawKimchiBowl(ctx, st, x, y, R, t, { ...opts, red: st.chili ? 1 : 0.15 });
   else if (menu === 'donkatsu') drawKatsuPlate(ctx, st, x, y, R, t, opts);
   else if (menu === 'jelly' || menu === 'pudding') drawDome(ctx, menu, st, x, y, R, t, opts);
+  else if (menu === 'bibimbap') drawBibimbap(ctx, st, x, y, R, t, opts);
+  else if (menu === 'kimchijeon') drawJeonPlate(ctx, st, x, y, R, t, opts);
+  else if (menu === 'gyeranmari') drawGmPlate(ctx, st, x, y, R, t, opts);
+  else if (menu === 'sodapop') drawSoda(ctx, st, x, y, R, t, opts);
 }
 // 먹을 때 남겨 두는 그릇
 function drawDish(ctx, menu, x, y, R) {
@@ -871,6 +876,10 @@ function drawDish(ctx, menu, x, y, R) {
   else if (menu === 'oikimchi') drawKimchiBowl(ctx, { toppings: [], chili: 0 }, x, y, R, 0, { empty: true });
   else if (menu === 'donkatsu') drawOvalPlate(ctx, x, y, R * 1.35, R * 0.92);
   else if (menu === 'jelly' || menu === 'pudding') drawPlate(ctx, x, domeGeom(x, y, R).base + R * 0.04, R * 1.2);
+  else if (menu === 'bibimbap') drawDolsot(ctx, x, y, R);
+  else if (menu === 'kimchijeon') drawJeonDish(ctx, x, y, R);
+  else if (menu === 'gyeranmari') drawOvalPlate(ctx, x, y, R * 1.35, R * 0.85);
+  else if (menu === 'sodapop') drawCoaster(ctx, x, sodaGeom(x, y, R).bot, R);
 }
 
 // ═══════════════ 새 재료 (팬케이크·케이크·김밥·아이스크림) ═══════════════
@@ -3404,6 +3413,395 @@ function drawGiraffe(ctx, S, t, happy, mouth = 0) {
 }
 Object.assign(GUEST_FN, { frog: drawFrog, turtle: drawTurtle, giraffe: drawGiraffe });
 
+// ═══════════════ 새 요리 5 (비빔밥·김치전·계란말이·소다팝) + 새 손님(고슴도치·문어·양) ═══════════════
+// ── 새 재료: 새우(문어가 좋아함: 모든 메뉴에 나오므로 토핑·통 그림 둘 다)·콩나물·고추장·김치·색깔 시럽 ──
+function shrimpShape(c, u) {
+  const a0 = -0.5, a1 = 3.5, rr = u * 0.4;
+  const pt = (k) => { const a = a0 + (a1 - a0) * k; return [Math.cos(a) * rr, Math.sin(a) * rr * 0.92 + u * 0.06, a]; };
+  // 꼬리 부채
+  const [tx, ty, ta] = pt(1);
+  c.save(); c.translate(tx, ty); c.rotate(ta + Math.PI / 2);
+  c.fillStyle = lg(c, 0, 0, u * 0.32, 0, [[0, '#ff7a3a'], [1, '#d9441a']]);
+  c.beginPath(); c.moveTo(-u * 0.02, 0); c.quadraticCurveTo(u * 0.16, -u * 0.22, u * 0.3, -u * 0.16); c.lineTo(u * 0.24, 0); c.lineTo(u * 0.3, u * 0.16); c.quadraticCurveTo(u * 0.16, u * 0.22, -u * 0.02, 0); c.fill();
+  c.restore();
+  // 몸통 마디 (꼬리 쪽부터 그려서 머리가 위로)
+  const n = 7;
+  for (let i = n - 1; i >= 0; i--) {
+    const k = i / (n - 1), [x, y, a] = pt(k), s = u * (0.2 + 0.09 * (1 - k));
+    c.fillStyle = rg(c, x - s * 0.3, y - s * 0.3, 0, x, y, s, [[0, '#ffd9bd'], [0.55, '#ff9a5c'], [1, '#e8602a']]);
+    ell(c, x, y, s, s * 0.78, a); c.fill();
+    c.strokeStyle = 'rgba(190,70,20,0.35)'; c.lineWidth = u * 0.02; c.stroke();
+    c.fillStyle = 'rgba(255,240,228,0.55)'; ell(c, x, y, s * 0.6, s * 0.22, a); c.fill();
+  }
+  // 머리: 눈 + 더듬이
+  const [hx, hy, ha] = pt(0), dx = Math.sin(ha), dy = -Math.cos(ha);
+  c.fillStyle = '#1b1b1b'; ell(c, hx + dx * u * 0.06 + Math.cos(ha) * u * 0.07, hy + dy * u * 0.06 + Math.sin(ha) * u * 0.07, u * 0.045, u * 0.045); c.fill();
+  c.strokeStyle = '#e8602a'; c.lineWidth = u * 0.03; c.lineCap = 'round';
+  [0, 0.14].forEach(o => { c.beginPath(); c.moveTo(hx + dx * u * 0.2, hy + dy * u * 0.2); c.quadraticCurveTo(hx + dx * u * 0.6, hy + dy * u * 0.6, hx + dx * u * 0.4 + u * (0.3 + o), hy + dy * u * 0.85); c.stroke(); });
+  gloss(c, -u * 0.18, u * 0.28, u * 0.18, u * 0.06, 0.45);
+}
+function tpShrimp(c, u, v = 0) { c.rotate(v * 0.9 - 0.6); shrimpShape(c, u * 0.95); }
+function whShrimp(c, u) { shadowOn(c, u * 0.1, u * 0.05); c.save(); c.translate(u * 0.05, u * 0.05); shrimpShape(c, u * 1.25); c.restore(); shadowOff(c); }
+// 콩나물 한 가닥: 노란 머리 + 하얀 줄기
+function sprout(c, u, rot) {
+  c.save(); c.rotate(rot);
+  c.strokeStyle = '#f6f2df'; c.lineWidth = u * 0.1; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -u * 0.4); c.quadraticCurveTo(u * 0.16, 0, -u * 0.02, u * 0.55); c.stroke();
+  c.strokeStyle = 'rgba(190,180,140,0.5)'; c.lineWidth = u * 0.025; c.beginPath(); c.moveTo(u * 0.03, -u * 0.35); c.quadraticCurveTo(u * 0.17, 0, u * 0.01, u * 0.5); c.stroke();
+  c.fillStyle = rg(c, -u * 0.04, -u * 0.52, 0, 0, -u * 0.46, u * 0.16, [[0, '#fff7b8'], [1, '#f0c92e']]); ell(c, 0, -u * 0.47, u * 0.11, u * 0.14, 0.3); c.fill();
+  c.restore();
+}
+function tpBeanSprout(c, u, v = 0) { [-0.28, 0, 0.28].forEach((q, i) => { c.save(); c.translate(q * u, 0); sprout(c, u * 0.9, (i - 1) * 0.5 + v * 0.3); c.restore(); }); }
+function whBeanSprout(c, u) { smallBowl(c, u); c.save(); c.translate(0, -u * 0.15); for (let i = 0; i < 7; i++) { c.save(); c.translate((i - 3) * u * 0.12, (i % 2 ? 0.06 : -0.04) * u); sprout(c, u * 0.75, (i - 3) * 0.22); c.restore(); } c.restore(); }
+// 고추장 한 숟갈
+function gochuDollop(c, u) {
+  c.fillStyle = rg(c, -u * 0.2, -u * 0.25, 0, 0, 0, u * 0.75, [[0, '#ff6a4a'], [0.6, '#c8281a'], [1, '#8a140a']]);
+  c.beginPath(); c.moveTo(-u * 0.6, u * 0.25); c.quadraticCurveTo(-u * 0.55, -u * 0.2, -u * 0.15, -u * 0.25); c.quadraticCurveTo(0, -u * 0.62, u * 0.15, -u * 0.3);
+  c.quadraticCurveTo(u * 0.6, -u * 0.15, u * 0.6, u * 0.25); c.quadraticCurveTo(0, u * 0.45, -u * 0.6, u * 0.25); c.fill();
+  gloss(c, -u * 0.15, -u * 0.18, u * 0.18, u * 0.07, 0.6);
+}
+function tpGochujang(c, u) { gochuDollop(c, u * 0.8); }
+function whGochujang(c, u) { smallBowl(c, u); c.save(); c.translate(0, -u * 0.05); gochuDollop(c, u * 0.72); c.restore(); }
+// 김치 한 조각: 빨간 양념 잎 + 하얀 줄기
+function kimchiPiece(c, u) {
+  c.fillStyle = rg(c, 0, 0, 0, 0, 0, u * 0.8, [[0, '#ff7a55'], [1, '#c8301c']]);
+  c.beginPath(); c.moveTo(-u * 0.6, -u * 0.1); c.quadraticCurveTo(-u * 0.3, -u * 0.7, u * 0.3, -u * 0.5); c.quadraticCurveTo(u * 0.75, -u * 0.2, u * 0.55, u * 0.3); c.quadraticCurveTo(u * 0.1, u * 0.6, -u * 0.4, u * 0.35); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,236,218,0.88)'; c.beginPath(); c.moveTo(-u * 0.45, u * 0.2); c.quadraticCurveTo(0, -u * 0.05, u * 0.45, -u * 0.25); c.lineTo(u * 0.5, -u * 0.1); c.quadraticCurveTo(0, u * 0.12, -u * 0.4, u * 0.32); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(150,20,10,0.7)'; const r = rng(2301); for (let i = 0; i < 10; i++) { ell(c, (r() - 0.5) * u * 0.9, (r() - 0.5) * u * 0.6, u * 0.035, u * 0.03); c.fill(); }
+  gloss(c, -u * 0.1, -u * 0.3, u * 0.2, u * 0.06, 0.5);
+}
+function tpKimchi(c, u, v = 0) { c.rotate(v * 0.9 - 0.9); kimchiPiece(c, u * 0.9); }
+function whKimchi(c, u) { smallBowl(c, u); c.save(); c.translate(0, -u * 0.08); [[-0.25, 0, -0.3], [0.22, -0.05, 0.4], [0, -0.2, 1.2]].forEach(([x, y, r]) => { c.save(); c.translate(x * u, y * u); c.rotate(r); kimchiPiece(c, u * 0.5); c.restore(); }); c.restore(); }
+const SYRUP_COL = { spStrawberry: '#ff3d6e', spMelon: '#4fcf55', spBlue: '#2fa8ff', spLemon: '#ffd21f' };
+function whSyrupBottle(id) {
+  return (c, u) => {
+    const col = SYRUP_COL[id];
+    shadowOn(c, u * 0.1, u * 0.05);
+    c.fillStyle = lg(c, -u * 0.42, 0, u * 0.42, 0, [[0, shadeA(col, -0.25)], [0.4, shadeA(col, 0.2)], [1, shadeA(col, -0.35)]]);
+    c.beginPath(); c.moveTo(-u * 0.14, -u * 0.72); c.lineTo(u * 0.14, -u * 0.72); c.lineTo(u * 0.14, -u * 0.45); c.quadraticCurveTo(u * 0.42, -u * 0.35, u * 0.42, -u * 0.05); c.lineTo(u * 0.42, u * 0.72);
+    c.quadraticCurveTo(u * 0.42, u * 0.85, u * 0.3, u * 0.85); c.lineTo(-u * 0.3, u * 0.85); c.quadraticCurveTo(-u * 0.42, u * 0.85, -u * 0.42, u * 0.72); c.lineTo(-u * 0.42, -u * 0.05); c.quadraticCurveTo(-u * 0.42, -u * 0.35, -u * 0.14, -u * 0.45); c.closePath(); c.fill(); shadowOff(c);
+    c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(-u * 0.32, u * 0.06, u * 0.64, u * 0.42, u * 0.08); c.fill();
+    c.fillStyle = col; ell(c, 0, u * 0.27, u * 0.13, u * 0.13); c.fill();
+    c.fillStyle = '#f1f5f9'; c.beginPath(); c.roundRect(-u * 0.18, -u * 0.9, u * 0.36, u * 0.2, u * 0.05); c.fill();
+    gloss(c, -u * 0.26, -u * 0.12, u * 0.07, u * 0.3, 0.6);
+  };
+}
+function tpOnion(c, u, v = 0) {
+  c.rotate(v * 1.1); c.lineCap = 'round';
+  [[0, 0, 0.55, 0.3, 2.6], [0.12, 0.1, 0.42, 0.9, 2.4]].forEach(([x, y, r, a0, len]) => {
+    c.strokeStyle = '#f3e6f0'; c.lineWidth = u * 0.2; c.beginPath(); c.arc(x * u, y * u, r * u, a0, a0 + len); c.stroke();
+    c.strokeStyle = 'rgba(170,110,170,0.55)'; c.lineWidth = u * 0.05; c.beginPath(); c.arc(x * u, y * u, r * u + u * 0.08, a0, a0 + len); c.stroke();
+  });
+}
+Object.assign(TOP_FN, { onion: tpOnion, shrimp: tpShrimp, beanSprout: tpBeanSprout, gochujang: tpGochujang, kimchi: tpKimchi });
+Object.assign(WHOLE_FN, { shrimp: whShrimp, beanSprout: whBeanSprout, gochujang: whGochujang, kimchi: whKimchi,
+  spStrawberry: whSyrupBottle('spStrawberry'), spMelon: whSyrupBottle('spMelon'), spBlue: whSyrupBottle('spBlue'), spLemon: whSyrupBottle('spLemon') });
+Object.assign(KB_COL, { shrimp: ['#ff9a66', '#e8602a'], kimchi: ['#e8452c', '#a8200e'], beanSprout: ['#f6f2df', '#f0c92e'] });
+Object.assign(JUICE_COL, { shrimp: '#ff9a66' });
+
+// ── 비빔밥: 돌솥 밥 위에 나물을 칸칸이 → 숟가락으로 빙글빙글 비비기 ──
+const BIBIM_SEC = 6;   // 나물 자리 수
+function drawDolsot(ctx, x, y, R) {
+  ctx.save();
+  shadowOn(ctx, R * 0.12, R * 0.05, 'rgba(60,40,20,0.35)');
+  ctx.fillStyle = lg(ctx, x - R * 1.2, 0, x + R * 1.2, 0, [[0, '#a0662e'], [0.5, '#c98a4a'], [1, '#8a5524']]); ell(ctx, x, y + R * 0.12, R * 1.22, R * 0.95); ctx.fill(); shadowOff(ctx);
+  ctx.fillStyle = lg(ctx, x - R, y - R, x + R, y + R, [[0, '#5b5f66'], [0.5, '#2f3238'], [1, '#1b1d21']]); ell(ctx, x, y, R * 1.02, R * 0.84); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = R * 0.03; ctx.beginPath(); ctx.ellipse(x, y, R * 0.96, R * 0.78, 0, 3.5, 5.3); ctx.stroke();
+  ctx.restore();
+}
+function bibimRice(ctx, x, y, R, mixK, chili, cols) {
+  const rx = R * 0.86, ry = R * 0.68, amt = chili > 0 ? Math.min(1, mixK * (0.55 + 0.15 * chili)) : mixK * 0.4;
+  ctx.save(); ell(ctx, x, y, rx, ry); ctx.clip();
+  ctx.fillStyle = rg(ctx, x - rx * 0.2, y - ry * 0.3, 0, x, y, rx, [[0, mixHex('#fbf8f0', chili > 0 ? '#e65a34' : '#f0d8a8', amt)], [1, mixHex('#e2d9c8', chili > 0 ? '#b83a1e' : '#d8bf8a', amt)]]);
+  ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
+  speckle(ctx, 2401, 90, x - rx, y - ry, x + rx, y + ry, R * 0.012, R * 0.03, ['rgba(255,255,255,0.75)', 'rgba(200,190,170,0.35)']);   // 밥알
+  if (mixK > 0) { const q = rng(2411); for (let i = 0; i < 80 * mixK; i++) { const a = q() * TAU, d = Math.sqrt(q()); ctx.fillStyle = cols[i % cols.length]; ell(ctx, x + Math.cos(a) * d * rx * 0.92, y + Math.sin(a) * d * ry * 0.92, R * 0.04, R * 0.024, q() * 3); ctx.fill(); } }
+  ctx.restore();
+}
+function bibimSecPos(x, y, R, i, ang = 0) { const a = -Math.PI / 2 + i / BIBIM_SEC * TAU + ang; return [x + Math.cos(a) * R * 0.52, y + Math.sin(a) * R * 0.4]; }
+function drawBibimbap(ctx, st, x, y, R, t, opts = {}) {
+  if (!opts.noPlate) drawDolsot(ctx, x, y, R);
+  const mixK = opts.mix != null ? opts.mix : (st.stir || 0), ang = opts.ang || 0;
+  const cols = st.layers.map(l => kbCol(l.id)[0]).concat(st.egg ? ['#fbbf24', '#fffdf7'] : []);
+  bibimRice(ctx, x, y, R, mixK, st.chili || 0, cols.length ? cols : ['#f0e6d0']);
+  if (mixK < 1) {
+    ctx.save(); ctx.globalAlpha *= 1 - mixK;
+    st.layers.forEach(l => {
+      const [sx, sy] = bibimSecPos(x, y, R, l.si, ang), n = Math.min(6, 3 + (l.n || 0));
+      for (let k = 0; k < n; k++) { const a = k * 2.4 + l.si, d = k ? 0.09 + (k % 2) * 0.06 : 0; drawDeco(ctx, l.id, sx + Math.cos(a) * d * R, sy + Math.sin(a) * d * R * 0.8, R * 0.21, a, k); }
+    });
+    if (st.egg) stamp(ctx, 'bb:egg', 110, 2.4, (c, u) => { shadowOn(c, u * 0.06, u * 0.03); friedEgg(c, u); shadowOff(c); }, x, y, R * 0.3, ang * 0.5);
+    if (st.chili) stamp(ctx, 'bb:gochu', 90, 2.4, gochuDollop, x + R * 0.05, y - R * (st.egg ? 0.1 : 0), R * 0.12 * (1 + 0.25 * Math.min(3, st.chili)));
+    ctx.restore();
+  }
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  st.toppings.forEach(p => drawDeco(ctx, p.id, x + (p.x * ca - p.y * sa) * R * 0.75, y + (p.x * sa + p.y * ca) * R * 0.6, R * 0.13, p.rot + ang, p.v));
+}
+
+// ── 김치전: 반죽에 재료 → 섞기 → 팬에 붓기 → 지글지글 → 팬째 휙 뒤집기 → 접시 ──
+const jeonIds = (st) => [...new Set(st.layers.map(l => l.id))].slice(0, 6);
+// 전 한 장 (위에서): k 0 날반죽 → 1 노릇노릇
+function jeonCake(ctx, x, y, r, k, ids) {
+  ctx.save(); ctx.translate(x, y);
+  const path = () => { const q = rng(2501); ctx.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, rr = r * (0.92 + q() * 0.1); if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.86); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.86); } ctx.closePath(); };
+  const hasK = ids.includes('kimchi');
+  const c0 = hasK ? mixHex('#ffc29a', '#f0753a', k) : mixHex('#fbe6b5', '#f2b45a', k), c1 = hasK ? mixHex('#f59a6e', '#c4501c', k) : mixHex('#efcf8f', '#c98a2c', k), c2 = mixHex(hasK ? '#e08a5e' : '#e0bd7f', '#7a2e08', k * 0.7);
+  shadowOn(ctx, r * 0.1, r * 0.05);
+  ctx.fillStyle = rg(ctx, -r * 0.2, -r * 0.2, 0, 0, 0, r, [[0, c0], [0.75, c1], [1, c2]]); path(); ctx.fill(); shadowOff(ctx);
+  ctx.save(); path(); ctx.clip();
+  const q2 = rng(2511); ids.forEach(id => { for (let i = 0; i < 4; i++) { const a = q2() * TAU, d = Math.sqrt(q2()) * 0.68; drawDeco(ctx, id, Math.cos(a) * d * r, Math.sin(a) * d * r * 0.86, r * 0.2, q2() * TAU, i); } });
+  ctx.globalAlpha = 0.3; ctx.fillStyle = c0; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.globalAlpha = 1;   // 재료가 반죽 속에 들어간 느낌
+  if (k > 0.3) speckle(ctx, 2521, 34, -r, -r, r, r, r * 0.03, r * 0.08, [`rgba(150,60,10,${(k - 0.3) * 0.6})`, `rgba(255,225,160,${(k - 0.3) * 0.5})`]);
+  ctx.restore();
+  gloss(ctx, -r * 0.3, -r * 0.35, r * 0.35, r * 0.1, 0.25 + k * 0.25, -0.3);
+  ctx.restore();
+}
+function drawJeonBowl(ctx, st, x, y, R, k, ang) {
+  drawMixBowl(ctx, x, y, R);
+  const hasK = st.layers.some(l => l.id === 'kimchi');
+  ctx.save(); ctx.fillStyle = rg(ctx, x - R * 0.2, y - R * 0.2, 0, x, y, R * 0.8, [[0, mixHex('#fff3cf', hasK ? '#ffab80' : '#ffe2a0', k)], [1, mixHex('#f3dca6', hasK ? '#f0703c' : '#f2c46a', k)]]); ell(ctx, x, y, R * 0.78, R * 0.66); ctx.fill(); ctx.restore();
+  const ca = Math.cos(ang * 0.3), sa = Math.sin(ang * 0.3);
+  ctx.save(); ctx.globalAlpha = 1 - k * 0.45;
+  st.layers.forEach(l => drawDeco(ctx, l.id, x + (l.x * ca - l.y * sa) * R, y + (l.x * sa + l.y * ca) * R, R * 0.24 * (1 - k * 0.3), l.rot + ang * 0.3, l.v));
+  ctx.restore();
+}
+function drawJeonDish(ctx, x, y, R) {
+  drawRoundPlate(ctx, x, y, R * 1.1);
+  stamp(ctx, 'kj:soy', 100, 2.4, whSauceBowl('#2a1408', '#6b3a1e'), x + R * 0.82, y + R * 0.62, R * 0.24);   // 간장 종지
+}
+function drawJeonPlate(ctx, st, x, y, R, t, opts = {}) {
+  if (!opts.noPlate) drawJeonDish(ctx, x, y, R);
+  jeonCake(ctx, x - R * 0.08, y, R * 0.8, st.bake == null ? 1 : st.bake, jeonIds(st));
+  st.toppings.forEach(p => drawDeco(ctx, p.id, x - R * 0.08 + p.x * R * 0.55, y + p.y * R * 0.45, R * 0.15, p.rot, p.v));
+}
+
+// ── 계란말이: 달걀물에 재료 → 휘휘 풀기 → 네모 팬에 붓기 → 콕콕 돌돌 말기 → 썰기 → 케첩 그림 ──
+function drawEggBowl(ctx, st, x, y, R, k, ang) {
+  drawMixBowl(ctx, x, y, R);
+  ctx.save(); ell(ctx, x, y, R * 0.78, R * 0.66); ctx.clip();
+  ctx.fillStyle = rg(ctx, x - R * 0.2, y - R * 0.2, 0, x, y, R * 0.8, [[0, mixHex('#fff6d6', '#fff1a0', k)], [1, mixHex('#f6e7b8', '#f6c22a', k)]]); ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  if (k < 1) {   // 풀기 전: 동그란 노른자 세 개
+    ctx.globalAlpha = 1 - k; const ca = Math.cos(ang * 0.3), sa = Math.sin(ang * 0.3);
+    [[-0.28, -0.12], [0.24, -0.05], [0, 0.26]].forEach(([a, b]) => { const px = x + (a * ca - b * sa) * R, py = y + (a * sa + b * ca) * R; ctx.fillStyle = rg(ctx, px - R * 0.05, py - R * 0.05, 0, px, py, R * 0.17, [[0, '#ffe08a'], [0.6, '#fbbf24'], [1, '#e8930a']]); ell(ctx, px, py, R * 0.16, R * 0.15); ctx.fill(); gloss(ctx, px - R * 0.05, py - R * 0.05, R * 0.05, R * 0.03, 0.8); });
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  const ca = Math.cos(ang * 0.3), sa = Math.sin(ang * 0.3);
+  st.layers.forEach(l => drawDeco(ctx, l.id, x + (l.x * ca - l.y * sa) * R, y + (l.x * sa + l.y * ca) * R, R * 0.2, l.rot + ang * 0.3, l.v));
+}
+function drawSquarePan(ctx, x, y, R, hot) {
+  const w = R * 1.9, h = R * 1.35;
+  ctx.save();
+  if (hot) { ctx.fillStyle = rg(ctx, x, y, R * 0.6, x, y, R * 1.4, [[0, 'rgba(255,120,40,0.4)'], [1, 'rgba(255,120,40,0)']]); ell(ctx, x, y, R * 1.4, R * 1.15); ctx.fill(); }
+  shadowOn(ctx, R * 0.12, R * 0.05, 'rgba(30,20,10,0.4)');
+  ctx.fillStyle = lg(ctx, 0, y - R * 0.08, 0, y + R * 0.08, [[0, '#4b4f57'], [1, '#1f2227']]); ctx.beginPath(); ctx.roundRect(x - w / 2 - R * 0.85, y - R * 0.08, R * 0.95, R * 0.16, R * 0.08); ctx.fill();
+  ctx.fillStyle = lg(ctx, x - w / 2, y - h / 2, x + w / 2, y + h / 2, [[0, '#6b7280'], [0.5, '#374151'], [1, '#1f2937']]); ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, R * 0.12); ctx.fill(); shadowOff(ctx);
+  const p = { x0: x - w / 2 + R * 0.08, y0: y - h / 2 + R * 0.08, w: w - R * 0.16, h: h - R * 0.16 };
+  ctx.fillStyle = rg(ctx, x - R * 0.3, y - R * 0.3, 0, x, y, R, [[0, '#4a4f58'], [0.7, '#2b2f36'], [1, '#202329']]); ctx.beginPath(); ctx.roundRect(p.x0, p.y0, p.w, p.h, R * 0.07); ctx.fill();
+  ctx.restore();
+  return p;
+}
+// 팬 위 달걀 지단 (위에서): 왼쪽부터 너비 w 만큼 (W = 다 폈을 때 너비, 재료 자리를 고정하려고)
+function eggSheet(ctx, x0, y0, w, h, cook, ids, W) {
+  if (w <= 1) return;
+  ctx.save();
+  ctx.fillStyle = lg(ctx, 0, y0, 0, y0 + h, [[0, mixHex('#fff0a0', '#ffe066', cook)], [1, mixHex('#ffd23a', '#f5b81c', cook)]]);
+  ctx.beginPath(); ctx.roundRect(x0, y0, w, h, Math.min(w, h) * 0.12); ctx.fill();
+  ctx.save(); ctx.clip();
+  const q = rng(2601); ids.forEach(id => { for (let i = 0; i < 5; i++) { const px = x0 + q() * W, py = y0 + h * 0.1 + q() * h * 0.8, rot = q() * TAU; if (px < x0 + w) drawDeco(ctx, id, px, py, h * 0.08, rot, i); } });
+  if (cook > 0.4) speckle(ctx, 2611, 24, x0, y0, x0 + W, y0 + h, h * 0.01, h * 0.03, [`rgba(220,140,30,${(cook - 0.4) * 0.6})`]);
+  if (cook < 0.6) gloss(ctx, x0 + w * 0.3, y0 + h * 0.3, w * 0.25, h * 0.06, 0.5 * (1 - cook));
+  ctx.restore(); ctx.restore();
+}
+// 돌돌 만 계란말이 (위에서): 세로로 긴 둥근 막대
+function eggRollTop(ctx, x, y, rw, h, layers) {
+  ctx.save(); shadowOn(ctx, rw * 0.2, rw * 0.08);
+  ctx.fillStyle = lg(ctx, x - rw / 2, 0, x + rw / 2, 0, [[0, '#f2b81c'], [0.4, '#ffe066'], [1, '#e8a512']]);
+  ctx.beginPath(); ctx.roundRect(x - rw / 2, y - h / 2, rw, h, rw * 0.4); ctx.fill(); shadowOff(ctx);
+  ctx.strokeStyle = 'rgba(200,130,20,0.45)'; ctx.lineWidth = Math.max(1, rw * 0.04);
+  for (let i = 1; i <= layers; i++) { const xx = x - rw / 2 + rw * i / (layers + 1); ctx.beginPath(); ctx.moveTo(xx, y - h / 2 + rw * 0.2); ctx.lineTo(xx, y + h / 2 - rw * 0.2); ctx.stroke(); }
+  gloss(ctx, x - rw * 0.15, y - h * 0.2, rw * 0.1, h * 0.2, 0.5);
+  ctx.restore();
+}
+// 도마 위 계란말이 (옆으로 눕힘): n 번 썰면 조각 사이가 벌어진다
+function eggLog(ctx, x, y, w, h, n, gap) {
+  const sw = w / (n + 1);
+  for (let i = 0; i <= n; i++) {
+    const x0 = -w / 2 + i * sw, off = (i - n / 2) * gap;
+    ctx.save(); ctx.translate(x + off, y); ctx.beginPath(); ctx.rect(x0 - 1, -h, sw + 2, h * 2); ctx.clip();
+    shadowOn(ctx, h * 0.15, h * 0.06);
+    ctx.fillStyle = lg(ctx, 0, -h / 2, 0, h / 2, [[0, '#ffe680'], [0.5, '#ffd23a'], [1, '#e8a512']]); ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h * 0.42); ctx.fill(); shadowOff(ctx);
+    ctx.strokeStyle = 'rgba(200,130,20,0.35)'; ctx.lineWidth = Math.max(1, h * 0.03); [-0.18, 0.14].forEach(q => { ctx.beginPath(); ctx.moveTo(-w / 2 + h * 0.3, q * h); ctx.lineTo(w / 2 - h * 0.3, q * h + h * 0.02); ctx.stroke(); });
+    gloss(ctx, -w * 0.1, -h * 0.25, w * 0.3, h * 0.06, 0.5);
+    ctx.restore();
+    if (n > 0 && i > 0) { ctx.save(); ctx.translate(x + off, y); ctx.fillStyle = '#fff6c0'; ctx.fillRect(x0, -h * 0.4, Math.max(1.5, w * 0.012), h * 0.8); ctx.restore(); }
+  }
+}
+// 썬 계란말이 단면: 노란 네모 + 돌돌 무늬 + 콕콕 재료
+function eggSlice(ctx, x, y, s, ids, seed) {
+  ctx.save(); ctx.translate(x, y); shadowOn(ctx, s * 0.15, s * 0.06);
+  ctx.fillStyle = rg(ctx, -s * 0.2, -s * 0.2, 0, 0, 0, s * 0.8, [[0, '#fff3a8'], [0.7, '#ffd84a'], [1, '#f0b21c']]);
+  ctx.beginPath(); ctx.roundRect(-s * 0.55, -s * 0.42, s * 1.1, s * 0.84, s * 0.32); ctx.fill(); shadowOff(ctx);
+  ctx.strokeStyle = 'rgba(214,140,20,0.7)'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.beginPath();
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU * 2.3, rr = s * 0.04 + i / 40 * s * 0.34; const px = Math.cos(a) * rr * 1.3, py = Math.sin(a) * rr; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+  ctx.stroke();
+  const q = rng(seed); ids.slice(0, 3).forEach(id => { ctx.fillStyle = kbCol(id)[0]; for (let i = 0; i < 3; i++) { ell(ctx, (q() - 0.5) * s * 0.8, (q() - 0.5) * s * 0.55, s * 0.055, s * 0.04, q() * 3); ctx.fill(); } });
+  ctx.restore();
+}
+function drawGmPlate(ctx, st, x, y, R, t, opts = {}) {
+  if (!opts.noPlate) drawOvalPlate(ctx, x, y, R * 1.35, R * 0.85);
+  const ids = jeonIds(st);
+  stamp(ctx, 'gm:lettuce', 110, 2.4, whLettuce, x - R * 1.02, y - R * 0.18, R * 0.38, -0.4);
+  for (let i = 0; i <= GM_CUTS; i++) eggSlice(ctx, x + (i - GM_CUTS / 2) * R * 0.45 + R * 0.08, y + Math.sin(i * 1.3) * R * 0.05, R * 0.56, ids, 2701 + i);
+  drawStrokes(ctx, st.strokes, x, y, R);
+  st.toppings.forEach(p => drawDeco(ctx, p.id, x + p.x * R * 0.9, y + p.y * R * 0.6, R * 0.15, p.rot, p.v));
+}
+
+// ── 소다팝: 색깔 시럽 → 치익 소다 붓기 → 톡 누르면 뽀글뽀글 + 얼음·과일 ──
+const sodaGeom = (x, y, R) => ({ top: y - R * 0.85, bot: y + R * 0.62, tw: R * 0.46, bw: R * 0.36 });
+function sodaPath(ctx, g, x) { ctx.beginPath(); ctx.moveTo(x - g.tw, g.top); ctx.lineTo(x - g.bw, g.bot); ctx.lineTo(x + g.bw, g.bot); ctx.lineTo(x + g.tw, g.top); ctx.closePath(); }
+const sodaLevel = (st) => { const n = st.layers.length, f = st.fillK || 0; return (0.1 * n * (1 - f) + 0.86 * f) * (st.drinkK == null ? 1 : st.drinkK); };
+function iceCube(ctx, x, y, s, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = 'rgba(235,248,255,0.72)'; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(1, s * 0.07); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(-s * 0.3, -s * 0.3, s * 0.18, s * 0.35);
+  ctx.restore();
+}
+function sodaBottle(ctx, x, y, s, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); shadowOn(ctx, s * 0.1, s * 0.04);
+  ctx.fillStyle = lg(ctx, -s * 0.3, 0, s * 0.3, 0, [[0, 'rgba(110,190,225,0.95)'], [0.5, 'rgba(205,242,255,0.95)'], [1, 'rgba(85,165,205,0.95)']]);
+  ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.9); ctx.lineTo(s * 0.1, -s * 0.9); ctx.lineTo(s * 0.1, -s * 0.55); ctx.quadraticCurveTo(s * 0.3, -s * 0.45, s * 0.3, -s * 0.2); ctx.lineTo(s * 0.3, s * 0.6);
+  ctx.quadraticCurveTo(s * 0.3, s * 0.7, s * 0.2, s * 0.7); ctx.lineTo(-s * 0.2, s * 0.7); ctx.quadraticCurveTo(-s * 0.3, s * 0.7, -s * 0.3, s * 0.6); ctx.lineTo(-s * 0.3, -s * 0.2); ctx.quadraticCurveTo(-s * 0.3, -s * 0.45, -s * 0.1, -s * 0.55); ctx.closePath(); ctx.fill(); shadowOff(ctx);
+  ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(-s * 0.3, 0, s * 0.6, s * 0.3, s * 0.04); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = `${Math.max(8, Math.round(s * 0.17))}px ${JUA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('소다', 0, s * 0.16);
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = s * 0.05; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.15); ctx.lineTo(-s * 0.2, s * 0.5); ctx.stroke();
+  ctx.restore();
+}
+function drawSoda(ctx, st, x, y, R, t, opts = {}) {
+  const g = sodaGeom(x, y, R), H = g.bot - g.top;
+  if (!opts.noPlate) drawCoaster(ctx, x, g.bot, R);
+  const cols = st.layers.map(l => SYRUP_COL[l.id] || '#ff3d6e'), fill = st.fillK || 0, lvl = sodaLevel(st), yTop = g.bot - H * lvl;
+  ctx.save(); sodaPath(ctx, g, x); ctx.clip();
+  if (cols.length && lvl > 0.005) {
+    if (fill <= 0) cols.forEach((c, i) => { const yb = g.bot - H * 0.1 * i; ctx.fillStyle = lg(ctx, x - g.tw, 0, x + g.tw, 0, [[0, shadeA(c, -0.2, 0.92)], [0.4, hexA(c, 0.92)], [1, shadeA(c, -0.3, 0.92)]]); ctx.fillRect(x - g.tw, yb - H * 0.1, g.tw * 2, H * 0.1 + 1); });
+    else {
+      const gr = ctx.createLinearGradient(0, g.bot, 0, yTop);
+      cols.forEach((c, i) => { const p = cols.length === 1 ? 0 : i / (cols.length - 1); gr.addColorStop(p * 0.8, shadeA(c, 0.2 * p * fill, 0.92 - 0.12 * p * fill)); });
+      gr.addColorStop(1, shadeA(cols[cols.length - 1], 0.4 * fill, 0.8));
+      ctx.fillStyle = gr; ctx.fillRect(x - g.tw, yTop, g.tw * 2, g.bot - yTop + 1);
+      ctx.lineWidth = Math.max(1, R * 0.01);
+      for (let i = 0; i < 24; i++) {   // 기포가 보글보글 올라간다
+        const ph = (t * 0.45 + i * 0.137) % 1, bx = x + (((i * 53) % 17) / 17 - 0.5) * g.bw * 1.7 + Math.sin(t * 3 + i) * R * 0.012, by = g.bot - R * 0.03 - (g.bot - R * 0.03 - yTop) * ph, br = R * (0.012 + (i % 3) * 0.007);
+        ctx.strokeStyle = `rgba(255,255,255,${0.85 * fill})`; ell(ctx, bx, by, br, br); ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(255,255,255,${0.7 * fill})`; ctx.fillRect(x - g.tw, yTop - H * 0.012, g.tw * 2, H * 0.025);   // 거품 띠
+    }
+  }
+  for (let i = 0; i < (st.ice || 0); i++) iceCube(ctx, x + (i - 1) * R * 0.22, Math.max(yTop, g.top + R * 0.05) + R * 0.1 + (i % 2) * R * 0.05, R * 0.2, i * 0.5 - 0.3);
+  ctx.restore();
+  // 톡 누르면 뽀글뽀글 터지는 거품
+  if (st.wob != null && t - st.wob < 1 && fill > 0 && lvl > 0.05) {
+    const ph = clamp01(t - st.wob); ctx.save(); ctx.lineWidth = Math.max(1, R * 0.012);
+    for (let i = 0; i < 12; i++) { const q = clamp01(ph * (1.2 + (i % 4) * 0.25)), bx = x + (((i * 37) % 11) / 11 - 0.5) * g.tw * 1.6 + Math.sin(i * 2 + ph * 6) * R * 0.03, by = yTop - q * R * (0.25 + (i % 3) * 0.12), br = R * (0.02 + (i % 3) * 0.01); ctx.strokeStyle = `rgba(255,255,255,${0.95 * (1 - q)})`; ell(ctx, bx, by, br, br); ctx.stroke(); }
+    ctx.restore();
+  }
+  // 빨대
+  if (opts.straw !== false && fill >= 1) {
+    const sx0 = x + R * 0.05, sy0 = g.bot - R * 0.25, sx1 = x + R * 0.42, sy1 = g.top - R * 0.5;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = R * 0.075; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+    ctx.setLineDash([R * 0.07, R * 0.07]); ctx.lineCap = 'butt'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = R * 0.06; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  }
+  // 유리컵
+  ctx.save();
+  ctx.fillStyle = 'rgba(220,240,255,0.16)'; sodaPath(ctx, g, x); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,175,200,0.9)'; ctx.lineWidth = Math.max(1.5, R * 0.03); sodaPath(ctx, g, x); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = R * 0.045; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - g.tw * 0.75, g.top + R * 0.12); ctx.lineTo(x - g.bw * 0.75, g.bot - R * 0.12); ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,175,200,0.9)'; ctx.lineWidth = Math.max(1.5, R * 0.03); ell(ctx, x, g.top, g.tw, R * 0.06); ctx.stroke();
+  ctx.restore();
+  const ty = g.top - R * 0.05;
+  if (st.whip) { ctx.save(); shadowOn(ctx, R * 0.06, R * 0.02); [[-0.22, 0, 0.16], [0.22, 0, 0.16], [0, -0.04, 0.2], [0, -0.17, 0.14], [0.05, -0.27, 0.08]].forEach(([a, b, r]) => { ctx.fillStyle = rg(ctx, x + a * R - r * R * 0.3, ty + b * R - r * R * 0.3, 0, x + a * R, ty + b * R, r * R, [[0, '#ffffff'], [1, '#efe8dc']]); ell(ctx, x + a * R, ty + b * R, r * R, r * R * 0.8); ctx.fill(); }); shadowOff(ctx); ctx.restore(); }
+  st.toppings.forEach(p => drawDeco(ctx, p.id, x + p.x * g.tw * 0.8, ty - (st.whip ? R * 0.14 : 0), R * 0.2, p.rot * 0.4, p.v));
+}
+
+// ── 새 손님: 고슴도치·문어·양 ──
+// 부채꼴로 삐죽삐죽 가시 (cx,cy 가운데, a0→a1 각도, len 가시 길이)
+function spikeFan(ctx, cx, cy, rx, ry, n, a0, a1, len, col) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(cx, cy);
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * i / n, am = a + (a1 - a0) / n / 2;
+    ctx.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry);
+    if (i < n) ctx.lineTo(cx + Math.cos(am) * (rx + len), cy + Math.sin(am) * (ry + len));
+  }
+  ctx.closePath(); ctx.fill();
+}
+function drawHedgehog(ctx, S, t, happy, mouth = 0) {
+  ctx.save();
+  const wig = Math.sin(t * 2) * 0.03 + (happy ? Math.sin(t * 9) * 0.03 : 0);
+  spikeFan(ctx, 0, -S * 0.48, S * 0.38, S * 0.42, 18, Math.PI * 0.88 + wig, Math.PI * 2.12 + wig, S * 0.15, '#5e3f26');
+  spikeFan(ctx, 0, -S * 0.48, S * 0.33, S * 0.37, 18, Math.PI * 0.92 - wig, Math.PI * 2.08 - wig, S * 0.1, '#8a6240');
+  sitBody(ctx, S, t, happy, { body: '#ecd0a8', dark: '#cfa77a', belly: '#fbeedd', paw: '#f2c6b0', line: '#a07850' });
+  const hy = -S * 0.74;
+  ctx.fillStyle = rg(ctx, -S * 0.06, hy - S * 0.08, S * 0.03, 0, hy, S * 0.3, [[0, '#fbe6c6'], [1, '#e0b688']]);
+  ell(ctx, 0, hy, S * 0.26, S * 0.23); ctx.fill(); ctx.strokeStyle = '#a07850'; ctx.lineWidth = lw(S); ctx.stroke();
+  [-1, 1].forEach(k => { ctx.fillStyle = '#e0b688'; ell(ctx, k * S * 0.2, hy - S * 0.15, S * 0.06, S * 0.055); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f5b5a8'; ell(ctx, k * S * 0.2, hy - S * 0.15, S * 0.032, S * 0.03); ctx.fill(); });
+  spikeFan(ctx, 0, hy - S * 0.05, S * 0.18, S * 0.14, 9, Math.PI * 1.12, Math.PI * 1.88, S * 0.09, '#7a5434');   // 앞머리 가시
+  ctx.fillStyle = '#fbeedd'; ell(ctx, 0, hy + S * 0.09, S * 0.1, S * 0.075); ctx.fill();
+  friendlyEyes(ctx, S, hy, t, 0.095);
+  ctx.fillStyle = '#2a1a10'; ell(ctx, 0, hy + S * 0.055, S * 0.035, S * 0.028); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ell(ctx, -S * 0.01, hy + S * 0.047, S * 0.01, S * 0.007); ctx.fill();
+  smileMouth(ctx, S, hy + S * 0.125, '#7a5434', mouth);
+  blush(ctx, S, hy, 0.17, 0.38);
+  ctx.restore();
+}
+function drawOctopus(ctx, S, t, happy, mouth = 0) {
+  ctx.save();
+  const col = '#f27a8a', dark = '#d9566a', light = '#ffb3bd';
+  // 다리 (뒤쪽 셋 먼저, 앞쪽 셋 나중에): 끝이 돌돌 말리고 빨판
+  [1, 3, 5, 0, 2, 4].forEach(i => {
+    const k = (i - 2.5) / 2.5, x0 = k * S * 0.2, wave = Math.sin(t * 2.4 + i * 1.1) * S * 0.035 * (happy ? 2 : 1);
+    const x1 = k * S * 0.44 + wave, y1 = -S * 0.06, cxp = k * S * 0.18 - wave, back = i % 2 === 1;
+    ctx.strokeStyle = back ? dark : col; ctx.lineWidth = S * (back ? 0.1 : 0.115); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, -S * 0.5); ctx.quadraticCurveTo(cxp, -S * 0.15, x1, y1); ctx.stroke();
+    const sgn = k < 0 ? -1 : 1; ctx.lineWidth = S * 0.05; ctx.beginPath(); ctx.arc(x1 + sgn * S * 0.045, y1 - S * 0.02, S * 0.045, Math.PI * 0.5 - sgn * 0.3, Math.PI * 0.5 + sgn * (Math.PI + 0.6), sgn < 0); ctx.stroke();
+    if (!back) { ctx.fillStyle = light; for (let j = 1; j <= 3; j++) { const q = j / 4, px = (1 - q) * (1 - q) * x0 + 2 * (1 - q) * q * cxp + q * q * x1, py = (1 - q) * (1 - q) * (-S * 0.5) + 2 * (1 - q) * q * (-S * 0.15) + q * q * y1; ell(ctx, px - sgn * S * 0.025, py, S * 0.018, S * 0.014); ctx.fill(); } }
+  });
+  // 동그란 머리
+  ctx.fillStyle = rg(ctx, -S * 0.1, -S * 0.98, S * 0.05, 0, -S * 0.8, S * 0.45, [[0, light], [0.6, col], [1, dark]]);
+  ctx.beginPath(); ctx.ellipse(0, -S * 0.8, S * 0.36, S * 0.4, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#c0485c'; ctx.lineWidth = lw(S); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,222,228,0.6)'; [[-0.18, -1.0, 0.05], [0.15, -1.05, 0.04], [0.23, -0.9, 0.03], [-0.25, -0.86, 0.03]].forEach(([a, b, r]) => { ell(ctx, a * S, b * S, r * S, r * S * 0.9); ctx.fill(); });
+  gloss(ctx, -S * 0.13, -S * 1.02, S * 0.1, S * 0.05, 0.5, -0.5);
+  friendlyEyes(ctx, S, -S * 0.74, t, 0.11);
+  // 쪽 내민 동그란 입
+  if (mouth > 0.05) smileMouth(ctx, S, -S * 0.6, '#9b2c40', mouth);
+  else { const pk = happy ? 1 + Math.sin(t * 8) * 0.12 : 1; ctx.fillStyle = dark; ell(ctx, 0, -S * 0.6, S * 0.05 * pk, S * 0.04 * pk); ctx.fill(); ctx.fillStyle = '#9b2c40'; ell(ctx, 0, -S * 0.6, S * 0.025 * pk, S * 0.02 * pk); ctx.fill(); }
+  blush(ctx, S, -S * 0.74, 0.2, 0.4);
+  ctx.restore();
+}
+function drawSheep(ctx, S, t, happy, mouth = 0) {
+  ctx.save();
+  const puff = (x, y, r) => { ctx.fillStyle = rg(ctx, x - r * 0.3, y - r * 0.3, 0, x, y, r, [[0, '#ffffff'], [1, '#ebe5da']]); ell(ctx, x, y, r, r); ctx.fill(); ctx.strokeStyle = '#d8cfc2'; ctx.lineWidth = lw(S, 0.006); ctx.stroke(); };
+  // 몸 둘레 몽글몽글 털 (몸 뒤로 삐져나옴)
+  for (let i = 0; i < 12; i++) { const a = Math.PI * (0.85 + i / 11 * 1.3); puff(Math.cos(a) * S * 0.35, -S * 0.32 + Math.sin(a) * S * 0.33, S * 0.1); }
+  sitBody(ctx, S, t, happy, { body: '#ffffff', dark: '#ece6dc', belly: '#fbf8f3', paw: '#5b4a42', line: '#d3c9bc', arm: '#f6f2ec' });
+  const hy = -S * 0.76;
+  [-1, 1].forEach(k => { ctx.save(); ctx.translate(k * S * 0.17, hy - S * 0.02); ctx.rotate(k * (0.35 + Math.sin(t * 2 + k) * 0.08)); ctx.fillStyle = '#6b5a50'; ell(ctx, k * S * 0.07, 0, S * 0.09, S * 0.045); ctx.fill(); ctx.fillStyle = '#f2b8b0'; ell(ctx, k * S * 0.07, 0, S * 0.055, S * 0.022); ctx.fill(); ctx.restore(); });
+  ctx.fillStyle = rg(ctx, -S * 0.05, hy - S * 0.06, S * 0.02, 0, hy, S * 0.24, [[0, '#8a7468'], [1, '#5b4a42']]); ell(ctx, 0, hy + S * 0.02, S * 0.17, S * 0.2); ctx.fill();
+  [[-0.13, -0.16, 0.08], [0, -0.21, 0.09], [0.13, -0.16, 0.08], [-0.06, -0.12, 0.07], [0.06, -0.12, 0.07]].forEach(([a, b, r]) => puff(a * S, hy + b * S, r * S));   // 머리 위 털뭉치
+  const blink = t % 4.1 < 0.12;
+  [-1, 1].forEach(k => {
+    const ex = k * S * 0.07, ey = hy + S * 0.01;
+    if (blink) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = S * 0.014; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(ex, ey, S * 0.03, 0.2, Math.PI - 0.2); ctx.stroke(); return; }
+    ctx.fillStyle = '#ffffff'; ell(ctx, ex, ey, S * 0.04, S * 0.043); ctx.fill();
+    ctx.fillStyle = '#1b1b1b'; ell(ctx, ex + k * S * 0.006, ey + S * 0.006, S * 0.025, S * 0.03); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ell(ctx, ex - S * 0.008, ey - S * 0.008, S * 0.009, S * 0.009); ctx.fill();
+  });
+  ctx.fillStyle = '#3b2c26'; ell(ctx, 0, hy + S * 0.1, S * 0.032, S * 0.02); ctx.fill();
+  smileMouth(ctx, S, hy + S * 0.15, '#f3e9e0', mouth);
+  blush(ctx, S, hy + S * 0.03, 0.12, 0.45);
+  ctx.restore();
+}
+Object.assign(GUEST_FN, { hedgehog: drawHedgehog, octopus: drawOctopus, sheep: drawSheep });
+
 // ─────────────────────────────── 화면 ───────────────────────────────
 const makeGame = () => ({ order: shuffle(KITCHEN_GUESTS.map(g => g.id)), gi: 0, phase: 'arrive', menu: null, step: null, phaseT: 0, t: 0, st: newCook(), fly: [], parts: [], drag: null, paint: false, knife: null, happyUntil: 0, bites: [], tiles: [], L: null, lastRub: 0, timers: [] });
 const newCook = () => ({ layers: [], topBread: null, toppings: [], sauceCv: null, sauceFull: 0, cov: new Set(), bake: 0, skewer: [], fruits: [], hasFav: false, favSaid: false,
@@ -3415,24 +3813,27 @@ const newCook = () => ({ layers: [], topBread: null, toppings: [], sauceCv: null
 // 손님 앞 음식 크기·높이, 먹을 때 부스러기 색, 먹는 방향
 const SERVE_SC = { sandwich: 0.3, pizza: 0.27, skewer: 0.4, cake: 0.28, kimbap: 0.3, icecream: 0.17, juice: 0.24, cookie: 0.27, riceball: 0.3, ramen: 0.27, donut: 0.27,
   omurice: 0.25, hotdog: 0.27, cupcake: 0.28, cotton: 0.2, mandu: 0.27, tteokbokki: 0.27, burger: 0.3, spaghetti: 0.26, curry: 0.25, coffee: 0.3, popcorn: 0.24, bingsu: 0.25, bungeo: 0.27, friedegg: 0.27,
-  goguma: 0.25, tteokgalbi: 0.26, oikimchi: 0.27, donkatsu: 0.24, jelly: 0.3, pudding: 0.3 };
+  goguma: 0.25, tteokgalbi: 0.26, oikimchi: 0.27, donkatsu: 0.24, jelly: 0.3, pudding: 0.3,
+  bibimbap: 0.25, kimchijeon: 0.27, gyeranmari: 0.25, sodapop: 0.24 };
 const SERVE_DY = { sandwich: 0.5, skewer: 0.25, pizza: -0.2, cake: 0.55, kimbap: 0.2, icecream: 1.25, juice: 0.62, cookie: -0.2, riceball: 0.5, ramen: -0.2, donut: -0.2,
   omurice: -0.2, hotdog: -0.1, cupcake: 0.5, cotton: 0.85, mandu: -0.2, tteokbokki: -0.2, burger: 0.6, spaghetti: -0.2, curry: -0.2, coffee: 0.65, popcorn: 0.85, bingsu: 0.8, bungeo: -0.2, friedegg: -0.2,
-  goguma: -0.2, tteokgalbi: -0.2, oikimchi: -0.2, donkatsu: -0.2, jelly: 0.45, pudding: 0.45 };
+  goguma: -0.2, tteokgalbi: -0.2, oikimchi: -0.2, donkatsu: -0.2, jelly: 0.45, pudding: 0.45,
+  bibimbap: -0.2, kimchijeon: -0.2, gyeranmari: -0.2, sodapop: 0.62 };
 const CRUMBS = { pizza: ['#e9b46a', '#d33a22', '#fcd34d'], skewer: ['#e11d48', '#84cc16', '#fbbf24'], cake: ['#ffffff', '#f2cd88', '#e11d48'], kimbap: ['#ffffff', '#1d281d', '#fde047'], icecream: ['#fffdf0', '#f9a8bf', '#d9a066'],
   cookie: ['#e3a35a', '#b8702e', '#5a3010'], riceball: ['#ffffff', '#1d281d', '#f6a3b0'], ramen: ['#f3d68a', '#e8742a', '#4caf50'], donut: ['#c9772f', '#f9a8d4', '#6b3a1e'],
   omurice: ['#ffd84d', '#c8102e', '#e0763a'], hotdog: ['#d08a3c', '#b04a20', '#e8343e'], cupcake: ['#ffffff', '#f2c27c', '#f9a8d4'], cotton: ['#f9a8d4', '#93c5fd', '#ffffff'], mandu: ['#fffaf0', '#efe5d0', '#8a4a22'],
   tteokbokki: ['#e0402e', '#ffffff', '#f0b26a'], burger: ['#d99a4e', '#5a2a10', '#86d057'], spaghetti: ['#f5dc98', '#e8452c', '#ffffff'], curry: ['#d9922c', '#ffffff', '#ffa24a'],
   popcorn: ['#fffaf0', '#fde68a', '#e3a33a'], bingsu: ['#ffffff', '#7a1f1f', '#e11d48'], bungeo: ['#e9a447', '#b8641e', '#5a1414'], friedegg: ['#ffffff', '#fbbf24', '#f59e0b'],
   goguma: ['#fcc84a', '#8c2c5c', '#ffe9a8'], tteokgalbi: ['#6e3412', '#f6b444', '#a0582a'], oikimchi: ['#c9e89a', '#d6301e', '#2e7d32'],
-  donkatsu: ['#e3a44a', '#f6efe6', '#7a3a14'], jelly: ['#ff4f74', '#ffa21f', '#38bdf8'], pudding: ['#f8d26a', '#7a3a0e', '#ffffff'] };
-const BITE_FROM_TOP = { pizza: true, icecream: true, cookie: true, ramen: true, donut: true, omurice: true, hotdog: true, cotton: true, mandu: true, tteokbokki: true, spaghetti: true, curry: true, popcorn: true, bingsu: true, friedegg: true, goguma: true, tteokgalbi: true, oikimchi: true, donkatsu: true };
+  donkatsu: ['#e3a44a', '#f6efe6', '#7a3a14'], jelly: ['#ff4f74', '#ffa21f', '#38bdf8'], pudding: ['#f8d26a', '#7a3a0e', '#ffffff'],
+  bibimbap: ['#ffffff', '#e0502e', '#4caf50'], kimchijeon: ['#f0753a', '#c4501c', '#4caf50'], gyeranmari: ['#ffd84a', '#fff3a8', '#e8a512'], sodapop: ['#ffffff', '#38bdf8', '#ff4f74'] };
+const BITE_FROM_TOP = { pizza: true, icecream: true, cookie: true, ramen: true, donut: true, omurice: true, hotdog: true, cotton: true, mandu: true, tteokbokki: true, spaghetti: true, curry: true, popcorn: true, bingsu: true, friedegg: true, goguma: true, tteokgalbi: true, oikimchi: true, donkatsu: true, bibimbap: true, kimchijeon: true, gyeranmari: true };
 const DISH_NEW = ['juice', 'cookie', 'riceball', 'ramen', 'donut'];
-const DISH_NEW3 = ['goguma', 'tteokgalbi', 'oikimchi', 'donkatsu', 'jelly', 'pudding'];
+const DISH_NEW3 = ['goguma', 'tteokgalbi', 'oikimchi', 'donkatsu', 'jelly', 'pudding', 'bibimbap', 'kimchijeon', 'gyeranmari', 'sodapop'];
 const DISH_NEW2 = ['omurice', 'hotdog', 'cupcake', 'cotton', 'mandu', 'tteokbokki', 'burger', 'spaghetti', 'curry', 'coffee', 'popcorn', 'bingsu', 'bungeo', 'friedegg'];
 // 손가락으로 그리는 단계, 빙글빙글 문지르는 단계 (값 = 다 채우려면 문질러야 하는 길이, R 배)
-const DRAW_STEPS = { 'omurice:draw': true, 'hotdog:draw': true, 'cupcake:cream': true, 'friedegg:top': true, 'donkatsu:draw': true };
-const STIR_STEPS = { 'cotton:spin': 18, 'mandu:roll': 6, 'tteokbokki:stir': 12, 'spaghetti:twirl': 10, 'curry:stir': 12, 'popcorn:shake': 16, 'bingsu:grind': 14, 'tteokgalbi:knead': 9, 'oikimchi:mix': 11 };
+const DRAW_STEPS = { 'omurice:draw': true, 'hotdog:draw': true, 'cupcake:cream': true, 'friedegg:top': true, 'donkatsu:draw': true, 'gyeranmari:draw': true };
+const STIR_STEPS = { 'cotton:spin': 18, 'mandu:roll': 6, 'tteokbokki:stir': 12, 'spaghetti:twirl': 10, 'curry:stir': 12, 'popcorn:shake': 16, 'bingsu:grind': 14, 'tteokgalbi:knead': 9, 'oikimchi:mix': 11, 'bibimbap:mix': 11, 'kimchijeon:knead': 9, 'gyeranmari:beat': 8 };
 const EGG_TAPS = 3;   // 달걀을 몇 번 톡톡 쳐야 깨지나
 const STROKE_MAX = 2500;   // 그림 점 최대 수
 const tteokPanAt = (x, y, R) => ({ x: x + R * 0.25, y, r: R * 0.85, ir: R * 0.85 * 0.86 });
@@ -3493,6 +3894,10 @@ export default function KitchenGame({ audio, speak }) {
     if (id === 'donkatsu') g.step = 'dip';
     if (id === 'jelly') g.step = 'pour';
     if (id === 'pudding') g.step = 'caramel';
+    if (id === 'bibimbap') g.step = 'add';
+    if (id === 'kimchijeon') g.step = 'mix';
+    if (id === 'gyeranmari') g.step = 'fill';
+    if (id === 'sodapop') g.step = 'syrup';
     g.shakeOff = 0;
     g.sauce = null; g.stirP = null; g.drawing = false; g.stirAng = 0;
     audio.playPopSound();
@@ -3509,6 +3914,11 @@ export default function KitchenGame({ audio, speak }) {
     if (k4 === 'tteokgalbi:mix' || k4 === 'jelly:pour') return MENU_BY_ID[g.menu].items;
     if (k4 === 'tteokgalbi:top') return [...new Set([...TG_TOP, fav])];
     if (k4 === 'jelly:top') return [...new Set([...JELLY_TOP, fav])];
+    if (['bibimbap:add', 'kimchijeon:mix', 'gyeranmari:fill'].includes(k4)) return [...new Set([...MENU_BY_ID[g.menu].items, fav])];
+    if (k4 === 'sodapop:syrup') return MENU_BY_ID.sodapop.items;
+    if (k4 === 'kimchijeon:top') return [...new Set([...JEON_TOP, fav])];
+    if (k4 === 'sodapop:top') return [...new Set([...SODA_TOP, fav])];
+    if (k4 === 'gyeranmari:draw') return [...new Set([...OMU_SAUCES, fav])];
     if (['goguma:top', 'oikimchi:add', 'donkatsu:draw', 'pudding:top'].includes(k4)) return [...new Set([...MENU_BY_ID[g.menu].items, fav])];
     if (`${g.menu}:${g.step}` === 'popcorn:flavor') return [...new Set([...MENU_BY_ID.popcorn.items.filter(i => i !== 'corn'), fav])];
     if (['sandwich:stack', 'pizza:top', 'skewer:stick', 'cake:deco', 'kimbap:fill', 'icecream:scoop', 'juice:fill', 'cookie:deco', 'riceball:fill', 'ramen:add', 'donut:glaze',
@@ -3636,6 +4046,33 @@ export default function KitchenGame({ audio, speak }) {
       } else if (g.menu === 'donkatsu') {
         if (id === 'cabbage') fly(L.cx - L.R * 0.72, L.cy - L.R * 0.12, () => { st.cabbage = Math.min(3, st.cabbage + 1); });
         else { const p = deco({ x: 0.1 + Math.random() * 0.6, y: rnd(1.1) }); fly(L.cx + p.x * L.R * 0.9, L.cy + p.y * L.R * 0.6, () => st.toppings.push(p)); }
+      } else if (g.menu === 'bibimbap') {
+        if (id === 'egg') fly(L.cx, L.cy, () => { st.egg = 1; audio.playNoise(0.3, 0.25, 4000, 0.6); });
+        else if (id === 'gochujang') fly(L.cx, L.cy, () => { st.chili = Math.min(3, st.chili + 1); audio.playNoise(0.2, 0.25, 600, 0.6); });
+        else if (id === 'sesame') { const a = Math.random() * TAU, d = Math.random() * 0.7, p = deco({ x: Math.cos(a) * d, y: Math.sin(a) * d }); fly(L.cx + p.x * L.R * 0.75, L.cy + p.y * L.R * 0.6, () => st.toppings.push(p)); }
+        else {
+          st.sec = st.sec || {};
+          let si = st.sec[id];
+          if (si == null) { si = Object.keys(st.sec).length; if (si >= BIBIM_SEC) si = Math.floor(Math.random() * BIBIM_SEC); else st.sec[id] = si; }
+          const [sx, sy] = bibimSecPos(L.cx, L.cy, L.R, si);
+          fly(sx, sy, () => { const l = st.layers.find(q => q.id === id); if (l) l.n = Math.min(3, l.n + 1); else st.layers.push({ id, si, n: 0 }); });
+        }
+      } else if ((g.menu === 'kimchijeon' && g.step === 'mix') || (g.menu === 'gyeranmari' && g.step === 'fill')) {
+        if (st.layers.length + pending >= 10) { full(); return; }
+        const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 0.5, l = { id, x: Math.cos(a) * d, y: Math.sin(a) * d * 0.85, rot: rnd(2), v: Math.floor(Math.random() * 3) };
+        fly(L.cx + l.x * L.R, L.cy + l.y * L.R, () => { st.layers.push(l); audio.playNoise(0.15, 0.2, 800, 0.6); });
+      } else if (g.menu === 'kimchijeon') {
+        const p = deco({ x: rnd(1.3), y: rnd(1.2) }); fly(L.cx - L.R * 0.08 + p.x * L.R * 0.55, L.cy + p.y * L.R * 0.45, () => st.toppings.push(p));
+      } else if (g.menu === 'gyeranmari') {
+        const p = deco({ x: rnd(1.6), y: rnd(0.6) }); fly(L.cx + p.x * L.R * 0.9, L.cy + p.y * L.R * 0.6, () => st.toppings.push(p));
+      } else if (g.menu === 'sodapop') {
+        const sg = sodaGeom(L.cx, L.cy, L.R);
+        if (g.step === 'syrup') {
+          if (st.layers.length + pending >= SODA_MAX) { full(); return; }
+          fly(L.cx, sg.bot - (sg.bot - sg.top) * 0.1 * (st.layers.length + pending + 0.5), () => { st.layers.push({ id }); audio.playNoise(0.6, 0.2, 900, 0.5); });
+        } else if (id === 'ice') fly(L.cx + rnd(0.6) * L.R, sg.top + L.R * 0.2, () => { st.ice = Math.min(3, st.ice + 1); st.wob = g.t; audio.playFreq(1800, 'sine', 0.06, 0.3); });
+        else if (id === 'whip') fly(L.cx, sg.top - L.R * 0.05, () => { st.whip = 1; audio.playNoise(0.5, 0.25, 2500, 0.5); });
+        else { const p = deco({ x: rnd(1.4) }); fly(L.cx + p.x * sg.tw * 0.8, sg.top - L.R * 0.05 - (st.whip ? L.R * 0.14 : 0), () => st.toppings.push(p)); }
       } else if (g.menu === 'jelly' && g.step === 'pour') {
         if (st.layers.length + pending >= JELLY_MAX) { full(); return; }
         const cg = cupGeom(L.cx, L.cy, L.R);
@@ -3734,7 +4171,8 @@ export default function KitchenGame({ audio, speak }) {
     const g = G.current, k = `${g.menu}:${g.step}`;
     if ((k === 'icecream:scoop' && g.st.scoops.length) || k === 'cookie:deco' || k === 'ramen:add' || k === 'donut:glaze'
       || k === 'omurice:draw' || k === 'hotdog:draw' || k === 'cupcake:cream' || k === 'coffee:add' || k === 'popcorn:flavor' || k === 'bingsu:top' || k === 'friedegg:top'
-      || k === 'goguma:top' || k === 'tteokgalbi:top' || k === 'donkatsu:draw' || k === 'jelly:top' || k === 'pudding:top') finishCooking();
+      || k === 'goguma:top' || k === 'tteokgalbi:top' || k === 'donkatsu:draw' || k === 'jelly:top' || k === 'pudding:top'
+      || k === 'kimchijeon:top' || k === 'gyeranmari:draw' || k === 'sodapop:top') finishCooking();
   };
   // ── 주스·쿠키·주먹밥·라면·도넛: 단계 시작 (시간이 지나면 넘어가는 것은 그림 루프의 dishTick) ──
   const startStep = (menu, from, to, voice) => {
@@ -3849,6 +4287,22 @@ export default function KitchenGame({ audio, speak }) {
   const tapDome = () => { const g = G.current; g.st.wob = g.t; audio.playFreq(260, 'sine', 0.18, 0.4); later(() => audio.playFreq(390, 'sine', 0.14, 0.3), 90); };
   const startKnead = () => { if (G.current.st.layers.length) startStep('tteokgalbi', 'mix', 'knead', VOICE.kitchenKnead()); };
   const startKimchiMix = () => startStep('oikimchi', 'add', 'mix', VOICE.kitchenKimchiMix());
+  const startBibim = () => startStep('bibimbap', 'add', 'mix', VOICE.kitchenBibimMix());
+  const startJeonMix = () => { if (G.current.st.layers.length) startStep('kimchijeon', 'mix', 'knead', VOICE.kitchenKnead()); };
+  const startEggBeat = () => startStep('gyeranmari', 'fill', 'beat', VOICE.kitchenEggBeat());
+  const startSodaPour = () => { if (G.current.st.layers.length && startStep('sodapop', 'syrup', 'pour', VOICE.kitchenSodaPour())) { audio.playNoise(0.3, 0.3, 7000, 0.4); later(() => audio.playNoise(1.4, 0.16, 6000, 0.5), 250); } };
+  const rollEgg = () => {
+    const g = G.current, st = g.st; if (g.menu !== 'gyeranmari' || g.step !== 'roll' || g.t - (g.tapT || 0) < 0.55 || st.press >= ROLL_N) return;
+    g.tapT = g.t; st.press++; audio.playFreq(300 + st.press * 80, 'sine', 0.12, 0.4); audio.playNoise(0.15, 0.2, 900, 0.6);
+    if (st.press >= ROLL_N) later(() => { if (g.menu === 'gyeranmari' && g.step === 'roll') { g.step = 'toBoard'; g.stepT = g.t; audio.playSnap(); sync(); } }, 700);
+  };
+  const cutEggRoll = () => {
+    const g = G.current, st = g.st, L = g.L; if (g.menu !== 'gyeranmari' || g.step !== 'cut' || st.cut >= GM_CUTS || (g.knife && g.t - g.knife.t0 < 0.45)) return;
+    const w = L.R * 1.7; g.knife = { x: L.cx - w / 2 + (st.cut + 1) * w / (GM_CUTS + 1), y: L.cy, t0: g.t };
+    later(() => { st.cut = Math.min(GM_CUTS, st.cut + 1); audio.playNoise(0.08, 0.8, 2600, 1.2); audio.playFreq(120, 'triangle', 0.08, 0.5);
+      if (st.cut >= GM_CUTS) later(() => { if (g.menu === 'gyeranmari' && g.step === 'cut') { g.step = 'plate'; g.stepT = g.t; audio.playSnap(); sync(); } }, 700); }, 160);
+  };
+  const fizz = () => { const g = G.current; g.st.wob = g.t; audio.playNoise(0.5, 0.15, 7000, 0.4); for (let i = 0; i < 4; i++) later(() => audio.playFreq(1300 + Math.random() * 900, 'sine', 0.04, 0.2), i * 90); };
   const startChill = () => { if (G.current.st.layers.length && startStep('jelly', 'pour', 'toFridge', VOICE.kitchenFridge())) audio.playFreq(520, 'sine', 0.1, 0.3); };
   const dishTick3 = () => {
     const g = G.current, st = g.st, t = g.t, e = t - (g.stepT || 0);
@@ -3860,6 +4314,8 @@ export default function KitchenGame({ audio, speak }) {
     if (stirLen && st.stir >= 1) {
       g.stirP = null; sparkle(g.L.cx, g.L.cy, 12); audio.playSnap();
       if (m === 'tteokgalbi') { st.stir = 1; go('shape', VOICE.kitchenShape()); }
+      else if (m === 'kimchijeon') { st.stir = 1; go('pan', VOICE.kitchenJeonPan()); }
+      else if (m === 'gyeranmari') { st.stir = 1; go('pan', VOICE.kitchenEggPan()); }
       else { st.stir = 1; finishCooking(); }
       return;
     }
@@ -3879,6 +4335,19 @@ export default function KitchenGame({ audio, speak }) {
       if (s === 'frying') { st.fryK = clamp01(e / 2.6); sizzle(() => audio.playNoise(0.3, 0.15, 5200, 0.6), 0.3); if (e > 2.6) { st.fryK = 1; go('toBoard'); audio.playSnap(); } }
       else if (s === 'toBoard' && e > 0.8) go('cut', VOICE.kitchenCut());
       else if (s === 'plate' && e > 0.8) { go('draw', VOICE.kitchenKatsuSauce()); g.sauce = 'katsuSauce'; sync(); }
+    } else if (m === 'kimchijeon') {
+      if (s === 'pourJ' && e > 0.9) go('sizzle');
+      else if (s === 'sizzle') { st.bake = 0.1 + clamp01(e / 2.0) * 0.2; sizzle(() => audio.playNoise(0.3, 0.12, 5200, 0.6)); if (e > 2.0) { go('ready', VOICE.kitchenJeonReady()); audio.playXylophone(1318.5, 0.4); } }
+      else if (s === 'flip') { if (e > 0.5) st.bake = Math.max(st.bake, 0.8); if (e > 1.1) { go('sizzle2'); audio.playNoise(0.5, 0.25, 5000, 0.6); } }
+      else if (s === 'sizzle2') { st.bake = 0.8 + clamp01(e / 1.4) * 0.2; sizzle(() => audio.playNoise(0.3, 0.12, 5200, 0.6)); if (e > 1.4) { st.bake = 1; go('toPlate'); ding(); } }
+      else if (s === 'toPlate' && e > 0.8) go('top', VOICE.kitchenTopping());
+    } else if (m === 'gyeranmari') {
+      if (s === 'pourE' && e > 0.9) go('cook');
+      else if (s === 'cook') { st.bake = clamp01(e / 1.6); sizzle(() => audio.playNoise(0.3, 0.12, 5200, 0.6)); if (e > 1.6) { go('roll', VOICE.kitchenEggRoll()); audio.playXylophone(1318.5, 0.4); } }
+      else if (s === 'toBoard' && e > 0.8) go('cut', VOICE.kitchenCut());
+      else if (s === 'plate' && e > 0.8) { g.sauce = 'ketchup'; go('draw', VOICE.kitchenDraw()); }
+    } else if (m === 'sodapop') {
+      if (s === 'pour') { st.fillK = clamp01(e / 1.6); if (e > 1.8) { st.fillK = 1; st.wob = t; go('top', VOICE.kitchenSodaTop()); } }
     } else if (m === 'jelly' || m === 'pudding') {
       if (m === 'pudding' && s === 'pourC') { st.caramel = clamp01(e / 0.9); if (e > 1.0) { st.caramel = 1; go('custard', VOICE.kitchenPuddingNext()); } }
       else if (m === 'pudding' && s === 'pourK') { st.custard = clamp01(e / 1.1); if (e > 1.2) { st.custard = 1; go('toFridge', VOICE.kitchenFridge()); } }
@@ -4220,6 +4689,12 @@ export default function KitchenGame({ audio, speak }) {
       if (key === 'pudding:custard' && near(1.4)) { if (startStep('pudding', 'custard', 'pourK', null)) audio.playNoise(1.1, 0.18, 900, 0.5); return; }
       if ((key === 'jelly:flip' || key === 'pudding:flip') && near(1.5)) { if (startStep(g.menu, 'flip', 'flipping', VOICE.kitchenFlipped())) { audio.playFreq(500, 'sine', 0.15, 0.3); later(() => audio.playFreq(300, 'sine', 0.2, 0.4), 450); } return; }
       if ((key === 'jelly:top' || key === 'pudding:top') && near(1.2)) { tapDome(); return; }
+      if (key === 'kimchijeon:pan' && near(1.4)) { if (startStep('kimchijeon', 'pan', 'pourJ', VOICE.kitchenPour())) audio.playNoise(0.9, 0.18, 700, 0.5); return; }
+      if (key === 'kimchijeon:ready' && near(1.4)) { if (startStep('kimchijeon', 'ready', 'flip', VOICE.kitchenJeonFlip())) { audio.playFreq(400, 'sine', 0.15, 0.3); later(() => audio.playFreq(800, 'sine', 0.15, 0.3), 250); later(() => audio.playNoise(0.3, 0.3, 3000, 0.6), 1000); } return; }
+      if (key === 'gyeranmari:pan' && near(1.4)) { if (startStep('gyeranmari', 'pan', 'pourE', VOICE.kitchenEggPour())) audio.playNoise(0.9, 0.18, 900, 0.5); return; }
+      if (key === 'gyeranmari:roll' && near(1.5)) { rollEgg(); return; }
+      if (key === 'gyeranmari:cut' && near(1.5)) { cutEggRoll(); return; }
+      if (key === 'sodapop:top' && near(1.2)) { fizz(); return; }
       if (g.menu === 'skewer' && g.step === 'cut') {
         const f = g.st.fruits.filter(q => q.cutT == null).find(q => Math.hypot(x - (L.cx + (q.i - 1.5) * L.R * 0.55), y - L.cy) < L.R * 0.3);
         if (f) cutFruit(f);
@@ -4326,6 +4801,7 @@ export default function KitchenGame({ audio, speak }) {
           const eaten = g.phase === 'end' ? 3 : g.bites.length;
           if (g.menu === 'juice') drawFood(ctx, 'juice', { ...st, fillK: 1 - eaten / 3 }, fx, fy, Rs, t);   // 주스는 베어 먹지 않고 쭉쭉 마셔서 줄어든다
           else if (g.menu === 'coffee') drawFood(ctx, 'coffee', { ...st, drinkK: 1 - eaten / 3 }, fx, fy, Rs, t);
+          else if (g.menu === 'sodapop') drawFood(ctx, 'sodapop', { ...st, drinkK: 1 - eaten / 3 }, fx, fy, Rs, t);
           else if (eaten === 0) drawFood(ctx, g.menu, st, fx, fy, Rs, t);
           else {
             // 먹은 만큼 오른쪽부터 베어 문 자국
@@ -4505,7 +4981,7 @@ export default function KitchenGame({ audio, speak }) {
             const bubbles = (x0, y0, rr, n = 16) => { ctx.save(); ctx.lineWidth = Math.max(1, R * 0.01); for (let j = 0; j < n; j++) { const ph = (t * 2 + j * 0.29) % 1, a = j / n * TAU, d = rr * (0.95 + ph * 0.15), br = R * 0.02 * (1 - ph) + 1; ctx.strokeStyle = `rgba(255,250,220,${0.8 * (1 - ph)})`; ell(ctx, x0 + Math.cos(a) * d, y0 + Math.sin(a) * d * 0.7, br, br); ctx.stroke(); } ctx.restore(); };
             if (serving) {
               drawFood(ctx, m, st, cx, cy, R, t);
-              if (['goguma', 'tteokgalbi', 'donkatsu'].includes(m)) steam(cx, cy - R * 0.2, R * 1.2, 0.12);
+              if (['goguma', 'tteokgalbi', 'donkatsu', 'bibimbap', 'kimchijeon', 'gyeranmari'].includes(m)) steam(cx, cy - R * 0.2, R * 1.2, 0.12);
             } else if (m === 'goguma') {
               if (s === 'top') { drawGogumaPlate(ctx, st, cx, cy, R, t); steam(cx, cy - R * 0.2, R * 1.4, 0.15); }
               else if (s === 'open') {
@@ -4609,6 +5085,64 @@ export default function KitchenGame({ audio, speak }) {
                 ctx.save(); ctx.globalAlpha = pk; drawKatsuPlate(ctx, st, cx, cy, R, t); ctx.restore();
                 if (s === 'draw' && !st.strokes.length) finger(cx + R * 0.3 + Math.cos(t * 2) * R * 0.4, cy + Math.sin(t * 4) * R * 0.2);
               }
+            } else if (m === 'bibimbap') {
+              const mix = s === 'mix' ? clamp01(st.stir) : 0;
+              drawBibimbap(ctx, st, cx, cy, R, t, { mix, ang: s === 'mix' ? g.stirAng * 0.4 : 0 });
+              steam(cx, cy - R * 0.3, R * 1.4, 0.1);
+              if (s === 'mix') circleHint(0.4);
+            } else if (m === 'kimchijeon') {
+              const ids = jeonIds(st);
+              if (s === 'mix' || s === 'knead') { drawJeonBowl(ctx, st, cx, cy, R, s === 'knead' ? clamp01(st.stir) : 0, g.stirAng); if (s === 'knead') circleHint(0.4); }
+              else if (s === 'top') { drawJeonPlate(ctx, st, cx, cy, R, t); steam(cx, cy - R * 0.2, R * 1.4, 0.12); }
+              else {
+                const pk = s === 'toPlate' ? easeOut(clamp01(e / 0.8)) : 0, pdy = s === 'flip' ? -Math.sin(clamp01(e / 0.25) * Math.PI) * R * 0.1 : 0;
+                if (pk < 1) { ctx.save(); ctx.globalAlpha = 1 - pk; drawPan(ctx, cx, cy + pdy, R * 1.05, s !== 'pan'); ctx.restore(); }
+                if (pk > 0) { ctx.save(); ctx.globalAlpha = pk; drawJeonDish(ctx, cx, cy, R); ctx.restore(); }
+                if (s === 'pan') finger(cx + R * 0.3, cy + R * 0.45);
+                else {
+                  ctx.save();
+                  if (s === 'flip') { const q = clamp01(e / 1.0); ctx.translate(cx, cy + pdy - Math.sin(q * Math.PI) * R * 1.1); ctx.rotate(Math.sin(q * Math.PI) * 0.5); ctx.scale(1, Math.max(0.06, Math.abs(Math.cos(q * Math.PI)))); }
+                  else { const sc = s === 'pourJ' ? easeOut(clamp01(e / 0.9)) : 1; ctx.translate(cx - R * 0.08 * pk, cy); ctx.scale(sc, sc); }
+                  jeonCake(ctx, 0, 0, R * 0.8, st.bake || 0.1, ids); ctx.restore();
+                  if (s === 'sizzle' || s === 'sizzle2') { bubbles(cx, cy, R * 0.8, 20); steam(cx, cy - R * 0.2, R * 1.4, 0.15); }
+                  if (s === 'ready') finger(cx + R * 0.3, cy + R * 0.45);
+                }
+              }
+            } else if (m === 'gyeranmari') {
+              const ids = jeonIds(st);
+              if (s === 'fill' || s === 'beat') { drawEggBowl(ctx, st, cx, cy, R, s === 'beat' ? clamp01(st.stir) : 0, g.stirAng); if (s === 'beat') circleHint(0.4); }
+              else if (s === 'pan' || s === 'pourE' || s === 'cook' || s === 'roll') {
+                const pan = drawSquarePan(ctx, cx, cy, R, s !== 'pan');
+                if (s === 'pan') finger(cx + R * 0.3, cy + R * 0.4);
+                else {
+                  const spread = s === 'pourE' ? easeOut(clamp01(e / 0.9)) : 1;
+                  const rk = s === 'roll' && st.press > 0 ? (st.press - 1 + easeOut(clamp01((t - (g.tapT || 0)) / 0.5))) / ROLL_N : 0;
+                  const sw = pan.w * (1 - 0.8 * rk) * spread, rw = R * (0.14 + 0.36 * rk);
+                  eggSheet(ctx, pan.x0, pan.y0, sw, pan.h, s === 'pourE' ? 0 : (st.bake || 0), ids, pan.w);
+                  if (rk > 0) eggRollTop(ctx, pan.x0 + sw + rw * 0.3, pan.y0 + pan.h / 2, rw, pan.h * 0.96, Math.max(1, Math.round(rk * 4)));
+                  if (s === 'cook') { bubbles(cx, cy, R * 0.7, 14); steam(cx, cy - R * 0.2, R * 1.4, 0.12); }
+                  if (s === 'roll' && st.press < ROLL_N && t - (g.tapT || 0) > 0.6) finger(pan.x0 + sw, cy + R * 0.35);
+                }
+              } else if (s === 'toBoard' || s === 'cut') {
+                const bk = s === 'toBoard' ? easeOut(clamp01(e / 0.8)) : 1;
+                ctx.save(); ctx.globalAlpha = bk; drawBoard(ctx, cx, cy, R * 2.4, R * 1.2); ctx.restore();
+                eggLog(ctx, cx, cy, R * 1.7, R * 0.55, s === 'cut' ? st.cut : 0, R * 0.04);
+                if (s === 'cut') { knifeAnim(); if (st.cut < GM_CUTS && (!g.knife || t - g.knife.t0 > 1.2)) finger(cx + R * 0.6, cy + R * 0.5); }
+              } else {
+                const pk = s === 'plate' ? easeOut(clamp01(e / 0.8)) : 1;
+                ctx.save(); ctx.globalAlpha = pk; drawGmPlate(ctx, st, cx, cy, R, t); ctx.restore();
+                if (s === 'draw' && !st.strokes.length) finger(cx + Math.cos(t * 2) * R * 0.5, cy + Math.sin(t * 4) * R * 0.2);
+              }
+            } else if (m === 'sodapop') {
+              const sg = sodaGeom(cx, cy, R), pouring = s === 'pour' && e < 1.65;
+              if (pouring) {
+                const mx = cx + R * 0.78 - R * 0.37, my = sg.top - R * 0.55 + R * 0.33, lv = sg.bot - (sg.bot - sg.top) * sodaLevel(st);
+                ctx.save(); ctx.strokeStyle = 'rgba(205,238,255,0.9)'; ctx.lineWidth = R * 0.06; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(cx + R * 0.1, my, cx + Math.sin(t * 25) * 2, lv); ctx.stroke(); ctx.restore();
+              }
+              drawSoda(ctx, st, cx, cy, R, t, { straw: s === 'top' });
+              if (pouring) sodaBottle(ctx, cx + R * 0.78, sg.top - R * 0.55, R * 0.55, -2.3);
+              else if (s === 'syrup') sodaBottle(ctx, cx + R * 1.0, cy + R * 0.22, R * 0.5, 0);
+              if (s === 'top' && (st.wob == null || t - st.wob > 3)) finger(cx + R * 0.25, cy + R * 0.1);
             } else if (m === 'jelly' || m === 'pudding') {
               const bands = m === 'jelly' ? jellyBands(st) : puddingBands(st);
               if (s === 'top') { drawDome(ctx, m, st, cx, cy, R, t); if (st.wob == null || t - st.wob > 3) finger(cx + R * 0.25, cy + R * 0.05); }
@@ -4927,6 +5461,13 @@ export default function KitchenGame({ audio, speak }) {
     if (k === 'jelly:pour' && ui.n > 0) action = <button onClick={startChill} style={btn('#0ea5e9')}>❄️ 냉장고에 넣기</button>;
     if (k === 'jelly:top') action = <button onClick={finishSimple} style={btn('#ec4899')}>✨ 젤리 완성!</button>;
     if (k === 'pudding:top') action = <button onClick={finishSimple} style={btn('#d97706')}>🍮 푸딩 완성!</button>;
+    if (k === 'bibimbap:add') action = <button onClick={startBibim} style={btn('#dc2626')}>🥄 쓱싹쓱싹 비비기</button>;
+    if (k === 'kimchijeon:mix' && ui.n > 0) action = <button onClick={startJeonMix} style={btn('#ea580c')}>🥄 반죽 섞기</button>;
+    if (k === 'kimchijeon:top') action = <button onClick={finishSimple} style={btn('#c2410c')}>✨ 김치전 완성!</button>;
+    if (k === 'gyeranmari:fill') action = <button onClick={startEggBeat} style={btn('#f59e0b')}>🥄 휘휘 풀기</button>;
+    if (k === 'gyeranmari:draw') action = <button onClick={finishSimple} style={btn('#f59e0b')}>🥚 계란말이 완성!</button>;
+    if (k === 'sodapop:syrup' && ui.n > 0) action = <button onClick={startSodaPour} style={btn('#0ea5e9')}>🥤 소다 붓기</button>;
+    if (k === 'sodapop:top') action = <button onClick={finishSimple} style={btn('#0ea5e9')}>✨ 소다팝 완성!</button>;
   }
   const HINT = {
     'sandwich:stack': '🥪 재료를 콕! 눌러서 빵 위에 올려요', 'sandwich:cover': '🍞 빵을 덮어요',
@@ -4960,6 +5501,12 @@ export default function KitchenGame({ audio, speak }) {
     'donkatsu:dip': '👆 콕! 눌러서 밀가루 → 달걀 → 빵가루 옷을 입혀요', 'donkatsu:fry': '👆 기름을 콕! 눌러서 튀겨요', 'donkatsu:frying': '🔥 지글지글 튀기는 중...', 'donkatsu:toBoard': '✨ 바삭바삭!', 'donkatsu:cut': '🔪 돈가스를 콕콕 눌러서 썰어요', 'donkatsu:plate': '✨ 접시에 담아요', 'donkatsu:draw': '🥫 손가락으로 쓱쓱 소스를 뿌려요',
     'jelly:pour': '🍓 젤리 물을 콕! 눌러서 컵에 부어요', 'jelly:toFridge': '❄️ 냉장고에 쏙!', 'jelly:chill': '❄️ 차갑게 굳는 중...', 'jelly:fromFridge': '✨ 탱글탱글 굳었어요!', 'jelly:flip': '👆 컵을 톡! 눌러서 접시에 뒤집어요', 'jelly:flipping': '✨ 쏙!', 'jelly:top': '👆 젤리를 톡! 탱글탱글~ 과일도 올려요',
     'pudding:caramel': '👆 컵을 콕! 눌러서 캐러멜을 부어요', 'pudding:pourC': '🍯 주르륵~', 'pudding:custard': '👆 컵을 콕! 눌러서 푸딩물을 부어요', 'pudding:pourK': '🥛 주르륵~', 'pudding:toFridge': '❄️ 냉장고에 쏙!', 'pudding:chill': '❄️ 차갑게 굳는 중...', 'pudding:fromFridge': '✨ 탱글탱글 굳었어요!', 'pudding:flip': '👆 컵을 톡! 눌러서 접시에 뒤집어요', 'pudding:flipping': '✨ 쏙!', 'pudding:top': '👆 푸딩을 톡! 탱글탱글~ 맛있는 걸 올려요',
+    'bibimbap:add': '🥕 나물이랑 달걀을 콕! 밥 위에 올려요', 'bibimbap:mix': '🥄 손가락으로 빙글빙글 비벼요',
+    'kimchijeon:mix': '🥬 김치랑 채소를 콕! 반죽에 넣어요', 'kimchijeon:knead': '🥄 손가락으로 빙글빙글 섞어요', 'kimchijeon:pan': '👆 팬을 콕! 눌러서 반죽을 부어요', 'kimchijeon:pourJ': '🥣 주르륵~', 'kimchijeon:sizzle': '🔥 지글지글...',
+    'kimchijeon:ready': '👆 팬을 톡! 눌러서 휙 뒤집어요', 'kimchijeon:flip': '✨ 휘익~ 휙!', 'kimchijeon:sizzle2': '🔥 지글지글...', 'kimchijeon:toPlate': '✨ 접시에 담아요', 'kimchijeon:top': '🧀 치즈·깨를 콕! 올려요',
+    'gyeranmari:fill': '🥕 재료를 콕! 달걀물에 넣어요', 'gyeranmari:beat': '🥄 손가락으로 빙글빙글 풀어요', 'gyeranmari:pan': '👆 팬을 콕! 눌러서 달걀물을 부어요', 'gyeranmari:pourE': '🥚 주르륵~', 'gyeranmari:cook': '🔥 지글지글 익는 중...',
+    'gyeranmari:roll': '👆 달걀을 콕콕 눌러서 돌돌 말아요', 'gyeranmari:toBoard': '✨ 도마 위에 쏙!', 'gyeranmari:cut': '🔪 계란말이를 콕콕 눌러서 썰어요', 'gyeranmari:plate': '✨ 접시에 담아요', 'gyeranmari:draw': '🍅 손가락으로 쓱쓱 케첩 그림을 그려요',
+    'sodapop:syrup': '🍓 색깔 시럽을 콕! 컵에 부어요', 'sodapop:pour': '🥤 치익~ 뽀글뽀글!', 'sodapop:top': '👆 컵을 톡! 뽀글뽀글~ 얼음이랑 과일도 올려요',
     'friedegg:crack': '🥚 달걀을 콕콕 눌러서 톡톡 깨요', 'friedegg:drop': '🍳 톡! 퐁!', 'friedegg:fry': '🔥 지글지글 익는 중...', 'friedegg:plate': '✨ 접시에 담아요', 'friedegg:top': '🍅 케첩을 콕! 골라서 그림을 그리고, 재료도 올려요'
   };
   const hint = ui.phase === 'cook' ? HINT[`${ui.menu}:${ui.step}`] : ui.phase === 'serve' ? (ui.land ? '👈 접시를 손님에게 갖다 주세요!' : '👆 접시를 손님에게 갖다 주세요!') : ui.phase === 'eat' || ui.phase === 'carry' ? (ui.lyricK != null ? '🎂 다 같이 생일 노래를 불러요!' : '😋 냠냠 먹는 중...') : null;
@@ -5062,9 +5609,13 @@ Object.assign(SAMPLE, {
   oikimchi: () => ({ ...newCook(), chili: 1, toppings: [{ id: 'greenOnion', x: -0.3, y: -0.3, rot: 0, v: 0 }, { id: 'sesame', x: 0.3, y: 0.2, rot: 0, v: 1 }] }),
   donkatsu: () => ({ ...newCook(), strokes: [{ id: 'katsuSauce', pts: Array.from({ length: 14 }, (_, i) => [-0.25 + i * 0.075, (i % 2 ? 0.16 : -0.16)]) }] }),
   jelly: () => ({ ...newCook(), layers: [{ id: 'jlStrawberry' }, { id: 'jlOrange' }, { id: 'jlSoda' }], toppings: [{ id: 'cherry', x: 0, rot: 0, v: 0 }] }),
-  pudding: () => ({ ...newCook(), caramel: 1, custard: 1, toppings: [{ id: 'whip', x: -0.2, rot: 0, v: 0 }, { id: 'cherry', x: 0.2, rot: 0, v: 0 }] })
+  pudding: () => ({ ...newCook(), caramel: 1, custard: 1, toppings: [{ id: 'whip', x: -0.2, rot: 0, v: 0 }, { id: 'cherry', x: 0.2, rot: 0, v: 0 }] }),
+  bibimbap: () => ({ ...newCook(), egg: 1, chili: 1, layers: ['spinach', 'beanSprout', 'carrot', 'meat', 'mushroom', 'lettuce'].map((id, si) => ({ id, si, n: 1 })) }),
+  kimchijeon: () => ({ ...newCook(), layers: [{ id: 'kimchi' }, { id: 'greenOnion' }], bake: 1, toppings: [{ id: 'sesame', x: 0, y: 0, rot: 0, v: 0 }] }),
+  gyeranmari: () => ({ ...newCook(), layers: [{ id: 'carrot' }, { id: 'greenOnion' }], strokes: [{ id: 'ketchup', pts: Array.from({ length: 14 }, (_, i) => [-0.7 + i * 0.11, (i % 2 ? 0.1 : -0.1)]) }] }),
+  sodapop: () => ({ ...newCook(), layers: [{ id: 'spBlue' }, { id: 'spLemon' }], fillK: 1, ice: 2, toppings: [{ id: 'cherry', x: 0.3, rot: 0, v: 0 }] })
 });
-const ICON_POS = { goguma: [0.5, 44], tteokgalbi: [0.5, 44], oikimchi: [0.5, 44], donkatsu: [0.5, 40], jelly: [0.42, 50], pudding: [0.42, 50], popcorn: [0.45, 46], bingsu: [0.46, 44], bungeo: [0.5, 50], friedegg: [0.5, 48], omurice: [0.5, 40], hotdog: [0.5, 44], cupcake: [0.48, 46], cotton: [0.45, 40], mandu: [0.5, 44], tteokbokki: [0.5, 42], burger: [0.48, 48], spaghetti: [0.5, 42], curry: [0.5, 40], coffee: [0.5, 50], sandwich: [0.52, 48], pizza: [0.5, 44], skewer: [0.45, 46], cake: [0.56, 50], kimbap: [0.5, 54], icecream: [0.5, 38], juice: [0.48, 42], cookie: [0.5, 44], riceball: [0.45, 48], ramen: [0.5, 46], donut: [0.5, 44] };
+const ICON_POS = { bibimbap: [0.5, 44], kimchijeon: [0.5, 46], gyeranmari: [0.5, 42], sodapop: [0.56, 40], goguma: [0.5, 44], tteokgalbi: [0.5, 44], oikimchi: [0.5, 44], donkatsu: [0.5, 40], jelly: [0.42, 50], pudding: [0.42, 50], popcorn: [0.45, 46], bingsu: [0.46, 44], bungeo: [0.5, 50], friedegg: [0.5, 48], omurice: [0.5, 40], hotdog: [0.5, 44], cupcake: [0.48, 46], cotton: [0.45, 40], mandu: [0.5, 44], tteokbokki: [0.5, 42], burger: [0.48, 48], spaghetti: [0.5, 42], curry: [0.5, 40], coffee: [0.5, 50], sandwich: [0.52, 48], pizza: [0.5, 44], skewer: [0.45, 46], cake: [0.56, 50], kimbap: [0.5, 54], icecream: [0.5, 38], juice: [0.48, 42], cookie: [0.5, 44], riceball: [0.45, 48], ramen: [0.5, 46], donut: [0.5, 44] };
 function MenuIcon({ menu }) {
   const ref = useRef(null);
   useEffect(() => {
