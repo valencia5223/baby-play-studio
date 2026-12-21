@@ -41,3 +41,16 @@ export const ABC_SONG = {
   LETTER_BEATS: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 12.5, 13, 13.5, 14, 16, 17, 18, 20, 21, 22, 24, 27, 28, 30],
   ABC_LEN: 32, END_LEN: 16         // ABC 부분 박 수 · 마무리 소절 박 수
 };
+
+// 🎨 Colors · 🔢 Numbers (ABC 넓히기): 색 이름 · 1~10 을 영어로 → public/voice-en/c_<id>.mp3 ("Red!") · n_<수>.mp3 ("One!")
+//  색 id 는 learnData.js 의 LEARN_COLORS 와 같다 (색 값은 거기서 가져옴), icon = 그 색인 것
+export const EN_COLORS = [
+  { id: 'red', en: 'Red', icon: '🍎' },
+  { id: 'yellow', en: 'Yellow', icon: '🍌' },
+  { id: 'blue', en: 'Blue', icon: '🐳' },
+  { id: 'green', en: 'Green', icon: '🐸' },
+  { id: 'pink', en: 'Pink', icon: '🐷' },
+  { id: 'orange', en: 'Orange', icon: '🍊' },
+  { id: 'purple', en: 'Purple', icon: '🍇' }
+];
+export const EN_NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];

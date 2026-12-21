@@ -89,6 +89,13 @@ export const VOICE = {
   lnCountStart: (t) => `${t.name} 몇 ${t.unit}일까? 하나씩 콕콕 눌러서 세어 봐요!`,
   lnNum: (n) => NUM_WORDS[n],
   lnCountAll: (t, n) => `${attachJosa(t.name, '이/가')} 모두 ${NUM_ADJ[n]} ${t.unit}! 잘 세었어요!`,
+  // 📚 크다 작다 · 많다 적다 (하나 둘 셋 다음 단계) — big/more = 물어본 쪽 (true 큰·많은, false 작은·적은)
+  lnBigQ: (t, big) => `더 ${big ? '큰' : '작은'} ${t.name} 어디 있지?`,
+  lnBigOk: (big) => `맞아요! 이게 더 ${big ? '커요' : '작아요'}!`,
+  lnBigNo: (big) => `이건 더 ${big ? '작아요' : '커요'}!`,
+  lnMoreQ: (t, more) => `${attachJosa(t.name, '이/가')} 더 ${more ? '많은' : '적은'} 쪽은 어디?`,
+  lnMoreOk: (more) => `맞아요! 이쪽이 더 ${more ? '많아요' : '적어요'}!`,
+  lnMoreNo: (more) => `이쪽은 더 ${more ? '적어요' : '많아요'}!`,
   // 📚 무슨 색? (색깔 풍선)
   lnColorFind: (c) => `${c.name} 풍선 어디 있지?`,
   lnColorOk: (c) => `맞아요! ${attachJosa(c.name, '이에요/예요')}! 펑!`,
@@ -683,6 +690,8 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   COUNT_THINGS.forEach(t => { learn.push(VOICE.lnCountStart(t)); for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnCountAll(t, n)); });
   for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnNum(n));
   learn.push(VOICE.lnAbcWhere(), VOICE.lnAbcOk(), VOICE.lnAbcAgain());
+  COUNT_THINGS.forEach(t => [true, false].forEach(b => learn.push(VOICE.lnBigQ(t, b), VOICE.lnMoreQ(t, b))));
+  [true, false].forEach(b => learn.push(VOICE.lnBigOk(b), VOICE.lnBigNo(b), VOICE.lnMoreOk(b), VOICE.lnMoreNo(b)));
   LEARN_COLORS.forEach(c => learn.push(VOICE.lnColorFind(c), VOICE.lnColorOk(c), VOICE.lnColorNo(c)));
   const lines = [...learn, VOICE.puzzleWrong(), VOICE.paintFxWiggle(), VOICE.paintFxBounce(), VOICE.paintFxRainbow(), VOICE.paintFxReplay(), VOICE.paintFxEmpty()];
   puzzles.forEach(t => lines.push(VOICE.puzzleStart(t), VOICE.puzzleDone(t)));

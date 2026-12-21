@@ -2,12 +2,13 @@
 //  기본: 어디 있지? · 무슨 색? 4개 중에서, 하나 둘 셋 1~10
 //  game = 'find'  🔎 어디 있지?  — "강아지 어디 있지?" 듣고 사진 고르기 (틀리면 누른 것의 이름을 알려 줌)
 //         'count' 🔢 하나 둘 셋  — 콕콕 눌러 하나씩 세고 "사과가 모두 세 개!"
-//         'abc'   🔤 ABC        — 노래(abc-song.mp3 에 맞춰 글자가 나옴) · 글자 카드 · 글자 찾기 (영어 음성 public/voice-en)
+//         'compare' ⚖️ 크다 작다  — 하나 둘 셋 다음 단계: 더 큰/작은 것 · 더 많은/적은 쪽 고르기
+//         'abc'   🔤 ABC        — 노래(abc-song.mp3 에 맞춰 글자가 나옴) · 글자 카드 · 글자 찾기 · Colors · Numbers (영어 음성 public/voice-en)
 //         'color' 🎈 무슨 색?    — "빨간색 풍선 어디 있지?" 풍선 고르면 펑
 //  음성은 모두 VOICE.ln* (미리 만든 MP3), 데이터는 learnData.js · App.jsx 의 REAL_* 배열
 import React, { useEffect, useRef, useState } from 'react';
 import { COUNT_THINGS, COUNT_MAX, LEARN_COLORS } from './learnData.js';
-import { ABC_WORDS, ABC_COLORS, ABC_SONG } from './abcData.js';
+import { ABC_WORDS, ABC_COLORS, ABC_SONG, EN_COLORS, EN_NUMBERS } from './abcData.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const pickN = (arr, n, not = []) => { const a = arr.filter(x => !not.includes(x)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
@@ -159,6 +160,82 @@ function CountGame({ audio, speak, VOICE }) {
   );
 }
 
+// ── ⚖️ 크다 작다 · 많다 적다 (하나 둘 셋 다음 단계) ──
+//  두 쪽 중에서 고르기. 묻는 말은 판마다 큰/작은(많은/적은) 중 하나. 쉬워요 = 차이가 크게, 어려워요 = 비슷하게
+//  많다 적다는 맞히면 두 쪽에 몇 개인지 숫자가 나온다
+function CompareGame({ audio, speak, VOICE }) {
+  const { later, clear } = useTimers();
+  const [mode, setMode] = useState('size');   // size · more
+  const [level, setLevel] = useState(1);       // 1 쉬워요 · 2 어려워요
+  const [round, setRound] = useState(null);    // { thing, ask, vals: [a, b], ans }
+  const [picked, setPicked] = useState({});    // 0/1 → 'ok' | 'no'
+  const [win, setWin] = useState(false);
+  const lastT = useRef(null);
+  const q = (r) => (mode === 'size' ? VOICE.lnBigQ(r.thing, r.ask) : VOICE.lnMoreQ(r.thing, r.ask));
+  const next = () => {
+    clear(); setWin(false); setPicked({});
+    const thing = pickN(COUNT_THINGS, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = thing;
+    const ask = Math.random() < 0.5;
+    let lo, hi;
+    if (mode === 'size') { lo = level === 1 ? 0.42 : 0.68; hi = 1; }
+    else if (level === 1) { lo = 1 + Math.floor(Math.random() * 3); hi = lo + 3 + Math.floor(Math.random() * 3); }   // 1~3 ↔ 4~8
+    else { lo = 2 + Math.floor(Math.random() * 6); hi = lo + 1 + Math.floor(Math.random() * 2); }                       // 2~7 ↔ 하나 · 둘 더
+    const bigSide = Math.random() < 0.5 ? 0 : 1, vals = bigSide === 0 ? [hi, lo] : [lo, hi];
+    const r = { thing, ask, vals, ans: ask ? bigSide : 1 - bigSide, key: Math.random() };
+    setRound(r);
+    later(() => speak(q(r)), 250);
+  };
+  useEffect(() => { next(); }, [mode, level]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const tap = (side) => {
+    if (!round || win) return;
+    if (side === round.ans) {
+      setPicked({ [side]: 'ok' }); setWin(true);
+      audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.2, 0.2), 120);
+      speak(mode === 'size' ? VOICE.lnBigOk(round.ask) : VOICE.lnMoreOk(round.ask));
+      later(next, 3600);
+    } else {
+      setPicked(p => ({ ...p, [side]: 'no' })); audio.playFreq(330, 'sine', 0.15, 0.2);
+      speak(mode === 'size' ? VOICE.lnBigNo(round.ask) : VOICE.lnMoreNo(round.ask));
+      later(() => { setPicked(p => { const o = { ...p }; delete o[side]; return o; }); speak(q(round)); }, 1900);
+    }
+  };
+  if (!round) return null;
+  const word = mode === 'size' ? (round.ask ? '큰' : '작은') : (round.ask ? '많은' : '적은');
+  const wordColor = round.ask ? '#dc2626' : '#2563eb';
+  const text = mode === 'size'
+    ? <>더 <span style={{ color: wordColor }}>{word}</span> {round.thing.name} 어디 있지?</>
+    : <>더 <span style={{ color: wordColor }}>{word}</span> 쪽은 어디?</>;
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0, position: 'relative' }}>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
+        {[['size', '🐘 크다 · 작다'], ['more', '🍎 많다 · 적다']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: mode === v ? '#c8ebc0' : '#eef8eb', color: '#2f6b25', touchAction: 'manipulation' }}>{l}</button>)}
+      </div>
+      <TopBar text={text} onReplay={() => speak(q(round))} color="#16a34a" levels={[[1, '쉬워요'], [2, '어려워요']]} level={level} setLevel={setLevel} />
+      <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '22px' }}>
+        {round.vals.map((v, side) => {
+          const st = picked[side];
+          return (
+            <button key={side} onClick={() => tap(side)} style={{
+              position: 'relative', height: '100%', minHeight: 0, border: `6px solid ${st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#fff'}`, borderRadius: 32, cursor: 'pointer', touchAction: 'manipulation', overflow: 'hidden',
+              background: 'linear-gradient(180deg, #fffaf0, #fdf1d8)', boxShadow: st === 'ok' ? '0 0 0 8px rgba(34,197,94,0.25), 0 18px 30px -18px rgba(0,0,0,0.4)' : '0 18px 30px -18px rgba(0,0,0,0.35)',
+              transform: st === 'ok' ? 'scale(1.03)' : win ? 'scale(0.96)' : 'none', opacity: win && st !== 'ok' ? 0.5 : 1, transition: 'transform .3s, opacity .3s', animation: st === 'no' ? 'lnShake .4s' : 'lnPopIn .35s ease-out',
+              display: 'flex', alignItems: mode === 'size' ? 'flex-end' : 'center', justifyContent: 'center', padding: mode === 'size' ? '0 0 6%' : '4%'
+            }}>
+              {mode === 'size'
+                ? <span style={{ fontSize: `calc(min(40vh, 26vw) * ${v})`, lineHeight: 1, display: 'block', animation: 'lnWiggle 2.6s ease-in-out infinite', animationDelay: `${side * 0.4}s` }}>{round.thing.icon}</span>
+                : <span style={{ display: 'grid', gridTemplateColumns: `repeat(${v <= 4 ? Math.min(v, 2) : 3}, auto)`, gap: '1.2vh 2vw', justifyContent: 'center' }}>
+                  {Array.from({ length: v }, (_, i) => <span key={i} style={{ fontSize: 'min(10vh, 6.4vw)', lineHeight: 1, display: 'block', animation: 'lnWiggle 2.4s ease-in-out infinite', animationDelay: `${i * 0.25}s` }}>{round.thing.icon}</span>)}
+                </span>}
+              {mode === 'more' && win && <span style={{ position: 'absolute', right: 14, top: 14, width: 56, height: 56, borderRadius: 28, background: st === 'ok' ? '#22c55e' : '#a8a29e', color: '#fff', fontFamily: JUA, fontSize: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff', animation: 'lnPopIn .35s ease-out' }}>{v}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <Stars show={win} />
+    </div>
+  );
+}
+
 // ── 🎈 무슨 색? ──
 function Balloon({ c, state, onTap, idx }) {
   return (
@@ -216,7 +293,8 @@ function ColorGame({ audio, speak, VOICE }) {
 
 
 // ── 🔤 ABC: 🎵 노래 · 🔤 카드 · 🔎 찾기 ──
-const enClip = (audio, L, word) => audio.playItemSound({ id: 'en_' + L.toLowerCase() + (word ? '_w' : ''), soundUrl: `/voice-en/${L.toLowerCase()}${word ? '_w' : ''}.mp3` });
+const enPlay = (audio, key) => audio.playItemSound({ id: 'en_' + key, soundUrl: `/voice-en/${key}.mp3` });
+const enClip = (audio, L, word) => enPlay(audio, L.toLowerCase() + (word ? '_w' : ''));
 const colorOf = (i) => ABC_COLORS[i % ABC_COLORS.length];
 function AbcPic({ w, size }) {
   if (w.icon !== 'xylo') return <span style={{ fontSize: size, lineHeight: 1 }}>{w.icon}</span>;
@@ -350,16 +428,152 @@ function AbcFind({ audio, speak, VOICE }) {
     </div>
   );
 }
+// ── 🎨 Colors · 🔢 Numbers: 👀 듣기(누르면 영어로) · 🔎 찾기(영어 듣고 고르기) ──
+const EN_COLOR_LIST = EN_COLORS.map(e => ({ ...LEARN_COLORS.find(c => c.id === e.id), ...e }));
+function SubSwitch({ sub, setSub }) {
+  return (
+    <div style={{ display: 'flex', gap: 4, background: '#f6efe7', borderRadius: 22, padding: 3, alignSelf: 'center', flexShrink: 0 }}>
+      {[['look', '👀 듣기'], ['find', '🔎 찾기']].map(([v, l]) => <button key={v} onClick={() => setSub(v)} style={{ border: 'none', borderRadius: 19, height: 38, padding: '0 18px', background: sub === v ? '#fff' : 'transparent', boxShadow: sub === v ? '0 2px 6px rgba(120,86,60,0.15)' : 'none', color: '#7c6f66', fontFamily: JUA, fontSize: '1rem', cursor: 'pointer', touchAction: 'manipulation' }}>{l}</button>)}
+    </div>
+  );
+}
+function EnColors({ audio, speak, VOICE }) {
+  const { later, clear } = useTimers();
+  const [sub, setSub] = useState('look');
+  const [cur, setCur] = useState(null);     // 듣기: 마지막으로 누른 색
+  const [level, setLevel] = useState(4);
+  const [round, setRound] = useState(null);
+  const [picked, setPicked] = useState({});
+  const [win, setWin] = useState(false);
+  const lastT = useRef(null);
+  const ask = (c) => { enPlay(audio, 'c_' + c.id); later(() => speak(VOICE.lnAbcWhere()), 800); };
+  const next = () => {
+    clear(); setWin(false); setPicked({});
+    const target = pickN(EN_COLOR_LIST, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = target;
+    setRound({ target, choices: shuffle([target, ...pickN(EN_COLOR_LIST, level - 1, [target])]), key: Math.random() });
+    later(() => ask(target), 300);
+  };
+  useEffect(() => { clear(); if (sub === 'find') next(); }, [sub, level]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const tap = (c) => {
+    if (!round || win) return;
+    if (c === round.target) {
+      setPicked({ [c.id]: 'ok' }); setWin(true);
+      later(() => { audio.playNoise(0.12, 0.45, 2500, 0.7); audio.playFreq(1318, 'triangle', 0.15, 0.2); }, 500);
+      speak(VOICE.lnAbcOk()); later(() => enPlay(audio, 'c_' + c.id), 1500); later(next, 3800);
+    } else {
+      setPicked(p => ({ ...p, [c.id]: 'no' })); audio.playFreq(330, 'sine', 0.15, 0.2); enPlay(audio, 'c_' + c.id);
+      later(() => speak(VOICE.lnAbcAgain()), 900);
+      later(() => { setPicked(p => { const o = { ...p }; delete o[c.id]; return o; }); ask(round.target); }, 2600);
+    }
+  };
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
+      <SubSwitch sub={sub} setSub={setSub} />
+      {sub === 'look' ? (
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gridTemplateRows: '1fr 1fr', gap: 16 }}>
+          {EN_COLOR_LIST.map(c => (
+            <button key={c.id} onClick={() => { setCur(c.id); enPlay(audio, 'c_' + c.id); }} style={{ border: `6px solid ${cur === c.id ? '#fff' : 'transparent'}`, borderRadius: 32, background: c.hex, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 0,
+              boxShadow: cur === c.id ? `0 0 0 6px ${c.hex}, 0 18px 30px -16px ${c.dark}` : `0 14px 24px -16px ${c.dark}`, transform: cur === c.id ? 'scale(1.04)' : 'none', transition: 'transform .2s' }}>
+              <span key={cur === c.id ? 'on' : 'off'} style={{ fontSize: 'min(11vh, 7vw)', lineHeight: 1, animation: cur === c.id ? 'lnBounce .5s' : undefined }}>{c.icon}</span>
+              <span style={{ fontFamily: JUA, fontSize: 'min(6vh, 3.6vw)', color: '#fff', textShadow: `0 2px 0 ${c.dark}` }}>{c.en}</span>
+              <span style={{ fontFamily: JUA, fontSize: 'min(3vh, 1.7vw)', color: 'rgba(255,255,255,0.9)' }}>{c.name}</span>
+            </button>
+          ))}
+        </div>
+      ) : round && <>
+        <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.en}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+        <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'space-evenly', alignItems: 'center', background: 'linear-gradient(180deg, #e0f2fe, #f0f9ff 70%, #dcfce7)', borderRadius: 32, padding: '20px 10px' }}>
+          {round.choices.map((c, i) => <Balloon key={c.id} c={{ ...c, name: c.en }} idx={i} state={picked[c.id]} onTap={() => tap(c)} />)}
+        </div>
+        <Stars show={win} />
+      </>}
+    </div>
+  );
+}
+function EnNumbers({ audio, speak, VOICE }) {
+  const { later, clear } = useTimers();
+  const [sub, setSub] = useState('look');
+  const [n, setN] = useState(1);              // 듣기: 보고 있는 수
+  const [lit, setLit] = useState(0);          // 듣기: 하나씩 세는 중 (몇 개째 불이 들어왔는지)
+  const [max, setMax] = useState(5);
+  const [round, setRound] = useState(null);
+  const [picked, setPicked] = useState({});
+  const [win, setWin] = useState(false);
+  const lastT = useRef(null);
+  const thing = COUNT_THINGS[0];              // 사과
+  // 듣기: 수를 누르면 사과를 하나씩 One, Two, … 세고 마지막에 그 수를 한 번 더
+  const show = (k) => {
+    clear(); setN(k); setLit(0);
+    for (let i = 1; i <= k; i++) later(() => { setLit(i); enPlay(audio, 'n_' + i); }, 200 + (i - 1) * 750);
+  };
+  const ask = (k) => { enPlay(audio, 'n_' + k); later(() => speak(VOICE.lnAbcWhere()), 800); };
+  const next = () => {
+    clear(); setWin(false); setPicked({});
+    const pool = Array.from({ length: max }, (_, i) => i + 1);
+    const target = pickN(pool, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = target;
+    setRound({ target, choices: shuffle([target, ...pickN(pool, 2, [target])]), key: Math.random() });
+    later(() => ask(target), 300);
+  };
+  useEffect(() => { clear(); if (sub === 'find') next(); else show(n); }, [sub, max]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tap = (k) => {
+    if (!round || win) return;
+    if (k === round.target) {
+      setPicked({ [k]: 'ok' }); setWin(true); audio.playFreq(880, 'triangle', 0.12, 0.2);
+      speak(VOICE.lnAbcOk()); later(() => enPlay(audio, 'n_' + k), 1500); later(next, 3800);
+    } else {
+      setPicked(p => ({ ...p, [k]: 'no' })); audio.playFreq(330, 'sine', 0.15, 0.2); enPlay(audio, 'n_' + k);
+      later(() => speak(VOICE.lnAbcAgain()), 900);
+      later(() => { setPicked(p => { const o = { ...p }; delete o[k]; return o; }); ask(round.target); }, 2600);
+    }
+  };
+  const pile = (k, size, litN = k, pop = -1) => (
+    <span style={{ display: 'grid', gridTemplateColumns: `repeat(${k <= 4 ? Math.min(k, 2) : k <= 6 ? 3 : 5}, auto)`, gap: '0.6vh 1vw', justifyContent: 'center' }}>
+      {Array.from({ length: k }, (_, i) => <span key={i} style={{ fontSize: size, lineHeight: 1, display: 'block', opacity: i < litN ? 1 : 0.25, transform: i === pop ? 'scale(1.18)' : 'none', transition: 'opacity .2s, transform .2s' }}>{thing.icon}</span>)}
+    </span>
+  );
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
+      <SubSwitch sub={sub} setSub={setSub} />
+      {sub === 'look' ? <>
+        <button onClick={() => show(n)} style={{ flex: 1, minHeight: 0, border: '8px solid #fdba74', borderRadius: 40, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-evenly', touchAction: 'manipulation' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <span key={n} style={{ fontFamily: JUA, fontSize: 'min(26vh, 16vw)', lineHeight: 1, color: '#ea580c', animation: 'lnPopIn .3s ease-out' }}>{n}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(6vh, 3.6vw)', color: '#44403c' }}>{EN_NUMBERS[n]}</span>
+          </span>
+          {pile(n, n <= 4 ? 'min(12vh, 8vw)' : 'min(8vh, 5.4vw)', lit, lit < n ? lit - 1 : -1)}
+        </button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 8, flexShrink: 0 }}>
+          {Array.from({ length: 10 }, (_, i) => i + 1).map(k => <button key={k} onClick={() => show(k)} style={{ height: 'min(9vh, 64px)', borderRadius: 18, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(5vh, 2.6vw)', background: k === n ? '#fb923c' : '#fff1e6', color: k === n ? '#fff' : '#c2410c', touchAction: 'manipulation' }}>{k}</button>)}
+        </div>
+      </> : round && <>
+        <TopBar text={<><span style={{ color: '#6d28d9' }}>{EN_NUMBERS[round.target]}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[5, '1~5'], [10, '1~10']]} level={max} setLevel={setMax} />
+        <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 18 }}>
+          {round.choices.map(k => {
+            const st = picked[k];
+            return <button key={k} onClick={() => tap(k)} style={{ position: 'relative', height: '100%', minHeight: 0, borderRadius: 32, cursor: 'pointer', border: `6px solid ${st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#fff'}`, background: 'linear-gradient(180deg, #fffaf0, #fdf1d8)', boxShadow: '0 18px 30px -18px rgba(0,0,0,0.4)', transform: st === 'ok' ? 'scale(1.05)' : win ? 'scale(0.94)' : 'none', opacity: win && st !== 'ok' ? 0.45 : 1, transition: 'transform .3s, opacity .3s', animation: st === 'no' ? 'lnShake .4s' : 'lnPopIn .35s ease-out', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+              {pile(k, k <= 4 ? 'min(10vh, 6vw)' : k <= 6 ? 'min(7vh, 4vw)' : 'min(5.4vh, 3vw)')}
+              {(st || win) && <span style={{ position: 'absolute', right: 12, top: 12, minWidth: 52, height: 52, padding: '0 8px', borderRadius: 26, background: st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#a8a29e', color: '#fff', fontFamily: JUA, fontSize: '1.7rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{k}</span>}
+            </button>;
+          })}
+        </div>
+        <Stars show={win} />
+      </>}
+    </div>
+  );
+}
+
 function AbcGame({ audio, speak, VOICE, onSongStart }) {
   const [mode, setMode] = useState('song');
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
-        {[['song', '🎵 ABC 노래'], ['cards', '🔤 글자 카드'], ['find', '🔎 글자 찾기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 20px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fde68a' : '#fef9e7', color: '#854d0e', touchAction: 'manipulation' }}>{l}</button>)}
+        {[['song', '🎵 ABC 노래'], ['cards', '🔤 글자 카드'], ['find', '🔎 글자 찾기'], ['colors', '🎨 Colors'], ['numbers', '🔢 Numbers']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 16px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fde68a' : '#fef9e7', color: '#854d0e', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
       {mode === 'song' && <AbcSong audio={audio} onSongStart={onSongStart} />}
       {mode === 'cards' && <AbcCards audio={audio} />}
       {mode === 'find' && <AbcFind audio={audio} speak={speak} VOICE={VOICE} />}
+      {mode === 'colors' && <EnColors audio={audio} speak={speak} VOICE={VOICE} />}
+      {mode === 'numbers' && <EnNumbers audio={audio} speak={speak} VOICE={VOICE} />}
     </div>
   );
 }
@@ -369,6 +583,7 @@ export default function LearnGames({ game, audio, speak, VOICE, animals, fruits,
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, userSelect: 'none' }}>
       {game === 'find' && <FindGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
       {game === 'count' && <CountGame audio={audio} speak={speak} VOICE={VOICE} />}
+      {game === 'compare' && <CompareGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'color' && <ColorGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'abc' && <AbcGame audio={audio} speak={speak} VOICE={VOICE} onSongStart={onSongStart} />}
       <style>{`
