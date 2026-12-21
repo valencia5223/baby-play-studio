@@ -46,6 +46,7 @@ const BathGame = React.lazy(() => import('./BathGame.jsx'));   // 3D 목욕 놀�
 import ShopGame from './ShopGame.jsx';
 import TownGame from './TownGame.jsx';
 import RadishGame from './RadishGame.jsx';
+import LearnGames from './LearnGames.jsx';   // 📚 배움터 놀이 (어디 있지? · 하나 둘 셋 · 무슨 색?)
 import STORY_VOICE_INDEX from './storyVoiceIndex.json';
 
 // 남성 아나운서 음성 MP3가 준비된 문장 키 목록 (npm run voices 로 생성)
@@ -3641,9 +3642,28 @@ const CARD_CATEGORIES = [
   { id: 'vehicle', icon: '🚗', label: '탈것', sub: '부릉부릉 소리가 들려요', color: '#1d6a93', bg: '#e6f4fb', pastel: '#b9e3f5' }
 ];
 
+// 📚 배움터 (헤더 오른쪽 버튼으로 놀이터 ↔ 배움터). 생생 카드는 배움터로 옮겼다
+const LEARN_NAV = [
+  { id: 'cards', icon: '📸', label: '생생 카드', sub: '동물·과일·탈것', pastel: '#ffc9c9', soft: '#ffe8e8', ink: '#9b2c2c' },
+  { id: 'find', icon: '🔎', label: '어디 있지?', sub: '이름 듣고 찾아요', pastel: '#bfdbfe', soft: '#e3effe', ink: '#1e4e8c' },
+  { id: 'count', icon: '🔢', label: '하나 둘 셋', sub: '콕콕 세어 봐요', pastel: '#ffe0b2', soft: '#fff2df', ink: '#9a5b0d' },
+  { id: 'color', icon: '🎈', label: '무슨 색?', sub: '색깔 풍선 찾기', pastel: '#ddd2fa', soft: '#f1ecfd', ink: '#55399e' }
+];
+const LEARN_TAB_IDS = ['cards', 'animal', 'fruit', 'vehicle', 'find', 'count', 'color'];
+const PLAY_FIRST_TAB = 'kitchen';
+
 export default function App() {
   // 'cards' = 생생 카드 고르기 화면 (그 안에서 animal·fruit·vehicle 로 들어간다)
-  const [activeTab, setActiveTab] = useState('cards');
+  const [pageMode, setPageMode] = useState(() => { try { return localStorage.getItem('bps_page') === 'play' ? 'play' : 'learn'; } catch { return 'learn'; } });   // 'play' 놀이터 · 'learn' 배움터
+  const [activeTab, setActiveTab] = useState(() => (pageMode === 'learn' ? 'cards' : PLAY_FIRST_TAB));
+  // 놀이터 ↔ 배움터를 오가면 각 페이지에서 마지막으로 보던 탭으로 돌아간다 (동요 · 그림책은 두 페이지가 같이 씀)
+  const lastTabRef = useRef({ learn: 'cards', play: PLAY_FIRST_TAB });
+  useEffect(() => { if (activeTab === 'song' || activeTab === 'story') return; lastTabRef.current[LEARN_TAB_IDS.includes(activeTab) ? 'learn' : 'play'] = activeTab; }, [activeTab]);
+  const switchPage = () => {
+    const to = pageMode === 'learn' ? 'play' : 'learn';
+    audioEngine.interruptVoice(); setPageMode(to); setActiveTab(lastTabRef.current[to]); audioEngine.playFreq(to === 'learn' ? 660 : 520, 'sine', 0.15);
+    try { localStorage.setItem('bps_page', to); } catch { /* 저장 못 해도 괜찮음 */ }
+  };
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isIpadFrame, setIsIpadFrame] = useState(true);
 
@@ -4347,14 +4367,14 @@ export default function App() {
             width: '56px', height: '56px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
             boxShadow: '0 6px 14px -6px rgba(244, 114, 182, 0.55)'
           }}>
-            <span role="img" aria-label="판다" style={{ fontSize: '2rem', lineHeight: 1 }}>🐼</span>
+            <span role="img" aria-label={pageMode === 'learn' ? '부엉이' : '판다'} style={{ fontSize: '2rem', lineHeight: 1 }}>{pageMode === 'learn' ? '🦉' : '🐼'}</span>
           </div>
           <div>
             <h1 className="bps-title" style={{ fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.7rem', fontWeight: 400, color: '#3f3a52', margin: 0, letterSpacing: '-0.3px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              유나의 두뇌 발달 놀이터 🖍️
+              {pageMode === 'learn' ? '유나의 쑥쑥 배움터 📚' : '유나의 두뇌 발달 놀이터 🖍️'}
             </h1>
             <span className="bps-subtitle" style={{ fontSize: '0.76rem', fontWeight: 800, color: '#8a7f96', display: 'inline-block', marginTop: '1px' }}>
-              ✨ 보고 듣고 만지며 쑥쑥 자라는 놀이 세상!
+              {pageMode === 'learn' ? '✨ 듣고 찾고 세어 보며 똑똑해져요!' : '✨ 보고 듣고 만지며 쑥쑥 자라는 놀이 세상!'}
             </span>
           </div>
         </div>
@@ -4384,19 +4404,6 @@ export default function App() {
           </div>
         )}
         <div className="bps-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* 📸 생생 카드 (동물·과일·탈것 고르기, 탭 줄 대신 맨 위에) */}
-          <button onClick={() => {
-            audioEngine.interruptVoice();
-            setActiveTab('cards');
-            audioEngine.playFreq(520, 'sine', 0.15);
-          }} title="동물·과일·탈것 생생 카드" style={{
-            display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: (activeTab === 'cards' || isCardTab) ? '#fca5a5' : '#ffe8e8', color: (activeTab === 'cards' || isCardTab) ? '#5f1414' : '#9b2c2c',
-            boxShadow: (activeTab === 'cards' || isCardTab) ? '0 8px 18px -8px rgba(185,28,28,0.55)' : 'none'
-          }}>
-            📸 생생 카드
-          </button>
           {/* 🎵 동요 재생 (탭 줄 대신 맨 위에. 노래가 나오는 중에는 미니 플레이어의 곡 제목을 누르면 같은 화면) */}
           {!songPlayerOn && <button onClick={() => {
             audioEngine.interruptVoice();
@@ -4438,7 +4445,7 @@ export default function App() {
             🚗 우리 동네
           </button>}
           {/* 🌱 무 뽑기 (RadishGame.jsx) */}
-          <button onClick={() => {
+          {pageMode === 'play' && <button onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('radish');
             audioEngine.playFreq(520, 'sine', 0.15);
@@ -4449,9 +4456,9 @@ export default function App() {
             boxShadow: activeTab === 'radish' ? '0 8px 18px -8px rgba(59,106,18,0.55)' : 'none'
           }}>
             🌱 무 뽑기
-          </button>
+          </button>}
           {/* 🎰 로또 뽑기 (LottoGacha.jsx, 어른용) */}
-          <button onClick={() => {
+          {pageMode === 'play' && <button onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('lotto');
             audioEngine.playFreq(520, 'sine', 0.15);
@@ -4462,6 +4469,15 @@ export default function App() {
             boxShadow: activeTab === 'lotto' ? '0 8px 18px -8px rgba(67,56,202,0.55)' : 'none'
           }}>
             🎰 로또 뽑기
+          </button>}
+          {/* 📚 놀이터 ↔ 배움터 */}
+          <button onClick={switchPage} title={pageMode === 'learn' ? '놀이터로 가기' : '배움터로 가기'} style={{
+            display: 'flex', alignItems: 'center', gap: '6px', padding: '0 20px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
+            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.08rem', cursor: 'pointer',
+            border: `3px solid ${pageMode === 'learn' ? '#f59e0b' : '#3b82f6'}`, background: pageMode === 'learn' ? '#fff7e6' : '#eaf3ff', color: pageMode === 'learn' ? '#9a5b0d' : '#1e4e8c',
+            boxShadow: '0 8px 18px -10px rgba(30,78,140,0.5)'
+          }}>
+            {pageMode === 'learn' ? '🎈 놀이터' : '📚 배움터'}
           </button>
           {/* 부모용 버튼 (아기가 잘 누르지 않게 작고 차분하게 한 묶음) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '2px', background: '#f6efe7', borderRadius: '20px', padding: '3px', marginLeft: '4px' }}>
@@ -4495,11 +4511,11 @@ export default function App() {
       }}>
         {/* 탭 네비게이션 (동물·과일·탈것은 '생생 카드' 하나로 모았다) */}
         <nav className="bps-nav" style={{
-          display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: '6px',
+          display: 'grid', gridTemplateColumns: `repeat(${pageMode === 'learn' ? LEARN_NAV.length : 8}, 1fr)`, gap: '6px',
           padding: '10px 12px', background: '#fffcf8', borderBottom: '1px solid #f3e8dc',
           flexShrink: 0
         }}>
-          {[
+          {(pageMode === 'learn' ? LEARN_NAV : [
             // 파스텔 테마: pastel = 고른 메뉴 바탕, soft = 그림 동그라미, ink = 글자
             // 📸 생생 카드는 맨 위 헤더 버튼으로 옮겼다
             { id: 'kitchen', icon: '🍳', label: '요리 놀이', sub: '동물 친구 식당', pastel: '#ffc9c9', soft: '#ffe8e8', ink: '#9b2c2c' },
@@ -4521,8 +4537,8 @@ export default function App() {
             // 📞 전화 놀이는 잠시 메뉴에서만 뺐다 (PhoneCall.jsx·Supabase baby-call/baby-voice 는 그대로, 아래 줄을 되살리면 다시 보인다)
             // { id: 'phone', icon: '📞', label: '전화 놀이', sub: '친구와 통화해요', pastel: '#c4f0de', soft: '#e3f8ef', ink: '#1f6f55' },
             // 🎵 동요 재생·🚗 우리 동네·🎰 로또 뽑기는 맨 위 헤더 버튼으로 옮겼다
-          ].map(tab => {
-            const isActive = activeTab === tab.id;
+          ]).map(tab => {
+            const isActive = activeTab === tab.id || (tab.id === 'cards' && isCardTab);
             return (
               <button key={tab.id} onClick={() => {
                 // 이전 화면의 음성과 예약된 음성(다음 문제 안내 등)을 모두 끊는다
@@ -4558,7 +4574,7 @@ export default function App() {
         {/* 캔버스 영역 (스크롤 메뉴와 비스크롤 고정 메뉴 분기) */}
         <div style={{
           flex: 1,
-          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
+          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'color'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
           position: 'relative',
           background: '#fffdfa',
           overflowY: isScrollableTab ? 'auto' : 'hidden',
@@ -4842,6 +4858,7 @@ export default function App() {
           {activeTab === 'shop' && <ShopGame audio={audioEngine} speak={speakNaturalKorean} />}
           {/* ===== 🚗 우리 동네 군포 (TownGame.jsx) ===== */}
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
+          {['find', 'count', 'color'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} />}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'story' && (
             <StoryBook

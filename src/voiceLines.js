@@ -10,6 +10,7 @@ import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
 import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
 import { TOYS, TOY_BY_ID } from './toyData.js';
+import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
 
@@ -76,6 +77,18 @@ export function voiceKey(text) {
 export const FEED_PRAISE_COUNT = 3;
 
 export const VOICE = {
+  // 📚 배움터: 어디 있지? (이름 듣고 사진 고르기)
+  lnFind: (item) => `${item.name} 어디 있지? 콕 눌러 봐!`,
+  lnFindOk: (item) => `맞아요! ${attachJosa(item.name, '이에요/예요')}!`,
+  lnFindNo: (item) => `이건 ${attachJosa(item.name, '이에요/예요')}!`,
+  // 📚 하나 둘 셋 (수 세기)
+  lnCountStart: (t) => `${t.name} 몇 ${t.unit}일까? 하나씩 콕콕 눌러서 세어 봐요!`,
+  lnNum: (n) => NUM_WORDS[n],
+  lnCountAll: (t, n) => `${attachJosa(t.name, '이/가')} 모두 ${NUM_ADJ[n]} ${t.unit}! 잘 세었어요!`,
+  // 📚 무슨 색? (색깔 풍선)
+  lnColorFind: (c) => `${c.name} 풍선 어디 있지?`,
+  lnColorOk: (c) => `맞아요! ${attachJosa(c.name, '이에요/예요')}! 펑!`,
+  lnColorNo: (c) => `이건 ${attachJosa(c.name, '이에요/예요')}!`,
   // 🧩 퍼즐
   puzzleWrong: () => '여기가 아니에요~ 제자리에 쏙 맞춰보세요!',
   puzzleStart: (theme) => `우리 ${attachJosa(theme.name, '을/를')} 퍼즐을 맞춰볼까요?`,
@@ -661,7 +674,12 @@ export const VOICE = {
 
 // 앱에서 나올 수 있는 모든 문장 목록 (MP3 생성 스크립트용)
 export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, foods, oceanCreatures, puzzles }) {
-  const lines = [VOICE.puzzleWrong(), VOICE.paintFxWiggle(), VOICE.paintFxBounce(), VOICE.paintFxRainbow(), VOICE.paintFxReplay(), VOICE.paintFxEmpty()];
+  const learn = [];
+  [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnFind(it), VOICE.lnFindOk(it), VOICE.lnFindNo(it)));
+  COUNT_THINGS.forEach(t => { learn.push(VOICE.lnCountStart(t)); for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnCountAll(t, n)); });
+  for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnNum(n));
+  LEARN_COLORS.forEach(c => learn.push(VOICE.lnColorFind(c), VOICE.lnColorOk(c), VOICE.lnColorNo(c)));
+  const lines = [...learn, VOICE.puzzleWrong(), VOICE.paintFxWiggle(), VOICE.paintFxBounce(), VOICE.paintFxRainbow(), VOICE.paintFxReplay(), VOICE.paintFxEmpty()];
   puzzles.forEach(t => lines.push(VOICE.puzzleStart(t), VOICE.puzzleDone(t)));
   oceanCreatures.forEach(c => lines.push(VOICE.itemSound(c)));
   lines.push(VOICE.aquaWelcome(), VOICE.aquaWelcomeBack(), VOICE.aquaHungry(), VOICE.aquaDirty(), VOICE.aquaFeed(),
