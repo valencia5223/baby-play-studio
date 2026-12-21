@@ -118,6 +118,7 @@ function CountGame({ audio, speak, VOICE }) {
     clear(); setDone(false); setCounted([]);
     const thing = pickN(COUNT_THINGS, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = thing;
     const n = 1 + Math.floor(Math.random() * max);
+    // (버튼은 transform 으로 가운데 정렬하지 않는다: 전역 button:active scale 이 transform 을 덮어써 누르는 순간 밀려남)
     // 겹치지 않게 흩어 놓기: 5개까지는 한 줄, 6개부터는 두 줄 (약간 들쭉날쭉)
     const rows = n > 5 ? 2 : 1, cols = Math.ceil(n / rows);
     const pos = Array.from({ length: n }, (_, i) => { const r = Math.floor(i / cols), c = i % cols, inRow = r === rows - 1 ? n - cols * (rows - 1) : cols; return { x: (c + 0.5) / inRow * 100 + (Math.random() - 0.5) * (30 / cols), y: (rows === 1 ? 50 : 27 + r * 46) + (Math.random() - 0.5) * (rows === 1 ? 30 : 10), r: (Math.random() - 0.5) * 20 }; });
@@ -144,9 +145,9 @@ function CountGame({ audio, speak, VOICE }) {
         {round.pos.map((p, i) => {
           const order = counted.indexOf(i) + 1;
           return (
-            <button key={i} onClick={() => tap(i)} style={{ position: 'absolute', left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -50%) rotate(${p.r}deg)`, width: size, height: size, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', touchAction: 'manipulation' }}>
-              <span style={{ display: 'block', fontSize: `calc(${size} * 0.78)`, lineHeight: 1, animation: order ? 'lnBounce .5s' : 'lnWiggle 2.4s ease-in-out infinite', animationDelay: order ? '0s' : `${i * 0.3}s`, filter: order ? 'none' : 'saturate(0.85)' }}>{round.thing.icon}</span>
-              {order > 0 && <span style={{ position: 'absolute', right: '-4%', top: '-6%', width: '38%', height: '38%', borderRadius: '50%', background: '#f59e0b', color: '#fff', fontFamily: JUA, fontSize: `calc(${size} * 0.26)`, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff', transform: `rotate(${-p.r}deg)` }}>{order}</span>}
+            <button key={i} onClick={() => tap(i)} style={{ position: 'absolute', left: `${p.x}%`, top: `${p.y}%`, marginLeft: `calc(${size} / -2)`, marginTop: `calc(${size} / -2)`, width: size, height: size, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', touchAction: 'manipulation' }}>
+              <span style={{ display: 'block', transform: `rotate(${p.r}deg)`, fontSize: `calc(${size} * 0.78)`, lineHeight: 1, animation: order ? 'lnBounce .5s' : 'lnWiggle 2.4s ease-in-out infinite', animationDelay: order ? '0s' : `${i * 0.3}s`, filter: order ? 'none' : 'saturate(0.85)' }}>{round.thing.icon}</span>
+              {order > 0 && <span style={{ position: 'absolute', right: '-4%', top: '-6%', width: '38%', height: '38%', borderRadius: '50%', background: '#f59e0b', color: '#fff', fontFamily: JUA, fontSize: `calc(${size} * 0.26)`, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{order}</span>}
             </button>
           );
         })}
