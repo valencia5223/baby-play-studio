@@ -1,4 +1,5 @@
-// 📚 배움터 놀이 (28개월 무렵: 말 알아듣기 · 수 세기 1~5 · 색깔)
+// 📚 배움터 놀이 (28개월 무렵: 말 알아듣기 · 수 세기 1~10 · 색깔)
+//  기본: 어디 있지? · 무슨 색? 4개 중에서, 하나 둘 셋 1~10
 //  game = 'find'  🔎 어디 있지?  — "강아지 어디 있지?" 듣고 사진 고르기 (틀리면 누른 것의 이름을 알려 줌)
 //         'count' 🔢 하나 둘 셋  — 콕콕 눌러 하나씩 세고 "사과가 모두 세 개!"
 //         'color' 🎈 무슨 색?    — "빨간색 풍선 어디 있지?" 풍선 고르면 펑
@@ -45,7 +46,7 @@ const FIND_CATS = [['all', '🌈 다'], ['animal', '🦁 동물'], ['fruit', '�
 function FindGame({ audio, speak, VOICE, pools }) {
   const { later, clear } = useTimers();
   const [cat, setCat] = useState('animal');
-  const [level, setLevel] = useState(3);
+  const [level, setLevel] = useState(4);
   const [round, setRound] = useState(null);   // { target, choices }
   const [picked, setPicked] = useState({});   // id → 'ok' | 'no'
   const [win, setWin] = useState(false);
@@ -105,7 +106,7 @@ function FindGame({ audio, speak, VOICE, pools }) {
 // ── 🔢 하나 둘 셋 ──
 function CountGame({ audio, speak, VOICE }) {
   const { later, clear } = useTimers();
-  const [max, setMax] = useState(3);
+  const [max, setMax] = useState(COUNT_MAX);
   const [round, setRound] = useState(null);   // { thing, n, pos }
   const [counted, setCounted] = useState([]);  // 누른 순서대로 index
   const [done, setDone] = useState(false);
@@ -114,8 +115,9 @@ function CountGame({ audio, speak, VOICE }) {
     clear(); setDone(false); setCounted([]);
     const thing = pickN(COUNT_THINGS, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = thing;
     const n = 1 + Math.floor(Math.random() * max);
-    // 겹치지 않게 흩어 놓기 (가로 줄 · 약간 들쭉날쭉)
-    const pos = Array.from({ length: n }, (_, i) => ({ x: (i + 0.5) / n * 100 + (Math.random() - 0.5) * (40 / n), y: 50 + (Math.random() - 0.5) * 30, r: (Math.random() - 0.5) * 20 }));
+    // 겹치지 않게 흩어 놓기: 5개까지는 한 줄, 6개부터는 두 줄 (약간 들쭉날쭉)
+    const rows = n > 5 ? 2 : 1, cols = Math.ceil(n / rows);
+    const pos = Array.from({ length: n }, (_, i) => { const r = Math.floor(i / cols), c = i % cols, inRow = r === rows - 1 ? n - cols * (rows - 1) : cols; return { x: (c + 0.5) / inRow * 100 + (Math.random() - 0.5) * (30 / cols), y: (rows === 1 ? 50 : 27 + r * 46) + (Math.random() - 0.5) * (rows === 1 ? 30 : 10), r: (Math.random() - 0.5) * 20 }; });
     setRound({ thing, n, pos });
     later(() => speak(VOICE.lnCountStart(thing)), 250);
   };
@@ -131,10 +133,10 @@ function CountGame({ audio, speak, VOICE }) {
     }
   };
   if (!round) return null;
-  const size = round.n <= 2 ? 'min(24vw, 34vh)' : round.n === 3 ? 'min(20vw, 30vh)' : 'min(15vw, 26vh)';
+  const size = round.n <= 2 ? 'min(24vw, 34vh)' : round.n === 3 ? 'min(20vw, 30vh)' : round.n <= 5 ? 'min(15vw, 26vh)' : 'min(13vw, 21vh)';
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0, position: 'relative' }}>
-      <TopBar text={done ? `${round.thing.name} 모두 ${round.n}${round.thing.unit}!` : `${round.thing.name} 몇 ${round.thing.unit}일까?`} onReplay={() => speak(VOICE.lnCountStart(round.thing))} color="#f59e0b" levels={[[3, '1~3'], [COUNT_MAX, `1~${COUNT_MAX}`]]} level={max} setLevel={setMax} />
+      <TopBar text={done ? `${round.thing.name} 모두 ${round.n}${round.thing.unit}!` : `${round.thing.name} 몇 ${round.thing.unit}일까?`} onReplay={() => speak(VOICE.lnCountStart(round.thing))} color="#f59e0b" levels={[[3, '1~3'], [5, '1~5'], [COUNT_MAX, `1~${COUNT_MAX}`]]} level={max} setLevel={setMax} />
       <div style={{ flex: 1, minHeight: 0, position: 'relative', background: 'linear-gradient(180deg, #fffaf0, #fff3d6)', borderRadius: 32 }}>
         {round.pos.map((p, i) => {
           const order = counted.indexOf(i) + 1;
@@ -147,8 +149,8 @@ function CountGame({ audio, speak, VOICE }) {
         })}
       </div>
       {/* 센 만큼 손가락 동그라미 */}
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexShrink: 0, minHeight: 50 }}>
-        {Array.from({ length: round.n }, (_, i) => <span key={i} style={{ width: 46, height: 46, borderRadius: 23, border: '4px solid #f59e0b', background: i < counted.length ? '#f59e0b' : '#fff', color: '#fff', fontFamily: JUA, fontSize: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .2s' }}>{i < counted.length ? i + 1 : ''}</span>)}
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0, minHeight: 46 }}>
+        {Array.from({ length: round.n }, (_, i) => <span key={i} style={{ width: 42, height: 42, borderRadius: 21, border: '4px solid #f59e0b', background: i < counted.length ? '#f59e0b' : '#fff', color: '#fff', fontFamily: JUA, fontSize: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .2s' }}>{i < counted.length ? i + 1 : ''}</span>)}
       </div>
       <Stars show={done} />
     </div>
@@ -173,7 +175,7 @@ function Balloon({ c, state, onTap, idx }) {
 }
 function ColorGame({ audio, speak, VOICE }) {
   const { later, clear } = useTimers();
-  const [level, setLevel] = useState(3);
+  const [level, setLevel] = useState(4);
   const [round, setRound] = useState(null);
   const [picked, setPicked] = useState({});
   const [win, setWin] = useState(false);

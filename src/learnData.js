@@ -16,9 +16,9 @@ export const COUNT_THINGS = [
   { id: 'fish', name: '물고기', icon: '🐟', unit: '마리' },
   { id: 'car', name: '자동차', icon: '🚗', unit: '대' }
 ];
-export const COUNT_MAX = 5;
-export const NUM_WORDS = ['', '하나', '둘', '셋', '넷', '다섯'];       // 셀 때
-export const NUM_ADJ = ['', '한', '두', '세', '네', '다섯'];          // 세는 말 앞 (세 개, 두 마리)
+export const COUNT_MAX = 10;
+export const NUM_WORDS = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];       // 셀 때
+export const NUM_ADJ = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];          // 세는 말 앞 (세 개, 두 마리)
 
 // 색깔 풍선
 export const LEARN_COLORS = [
