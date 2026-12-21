@@ -10,6 +10,7 @@ import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
 import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
 import { TOYS, TOY_BY_ID } from './toyData.js';
+import { HANGUL } from './hangulData.js';
 import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
@@ -89,6 +90,13 @@ export const VOICE = {
   lnCountStart: (t) => `${t.name} 몇 ${t.unit}일까? 하나씩 콕콕 눌러서 세어 봐요!`,
   lnNum: (n) => NUM_WORDS[n],
   lnCountAll: (t, n) => `${attachJosa(t.name, '이/가')} 모두 ${NUM_ADJ[n]} ${t.unit}! 잘 세었어요!`,
+  // 📚 짝 맞추기 카드
+  lnMemStart: () => '똑같은 그림을 찾아 봐요! 카드를 콕 눌러 보세요!',
+  lnMemName: (it) => `${it.name}!`,
+  lnMemDone: () => '짝을 모두 찾았어요! 참 잘했어요!',
+  // 📚 가나다 (글자 카드 · 글자 찾기)
+  lnHg: (h) => `${h.s}! ${h.word}!`,
+  lnHgFind: (h) => `${h.s} 어디 있지? 콕 눌러 봐!`,
   // 📚 크다 작다 · 많다 적다 (하나 둘 셋 다음 단계) — big/more = 물어본 쪽 (true 큰·많은, false 작은·적은)
   lnBigQ: (t, big) => `더 ${big ? '큰' : '작은'} ${t.name} 어디 있지?`,
   lnBigOk: (big) => `맞아요! 이게 더 ${big ? '커요' : '작아요'}!`,
@@ -689,6 +697,9 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnFind(it), VOICE.lnFindOk(it), VOICE.lnFindNo(it)));
   COUNT_THINGS.forEach(t => { learn.push(VOICE.lnCountStart(t)); for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnCountAll(t, n)); });
   for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnNum(n));
+  [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnMemName(it)));
+  learn.push(VOICE.lnMemStart(), VOICE.lnMemDone());
+  HANGUL.forEach(h => learn.push(VOICE.lnHg(h), VOICE.lnHgFind(h)));
   learn.push(VOICE.lnAbcWhere(), VOICE.lnAbcOk(), VOICE.lnAbcAgain());
   COUNT_THINGS.forEach(t => [true, false].forEach(b => learn.push(VOICE.lnBigQ(t, b), VOICE.lnMoreQ(t, b))));
   [true, false].forEach(b => learn.push(VOICE.lnBigOk(b), VOICE.lnBigNo(b), VOICE.lnMoreOk(b), VOICE.lnMoreNo(b)));

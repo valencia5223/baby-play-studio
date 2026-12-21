@@ -3,11 +3,14 @@
 //  game = 'find'  🔎 어디 있지?  — "강아지 어디 있지?" 듣고 사진 고르기 (틀리면 누른 것의 이름을 알려 줌)
 //         'count' 🔢 하나 둘 셋  — 콕콕 눌러 하나씩 세고 "사과가 모두 세 개!"
 //         'compare' ⚖️ 크다 작다  — 하나 둘 셋 다음 단계: 더 큰/작은 것 · 더 많은/적은 쪽 고르기
+//         'memory' 🧠 짝 맞추기  — 카드를 뒤집어 같은 그림 찾기 (4쌍 · 6쌍 · 8쌍)
+//         'hangul' 가나다   — 가 나 다 … 하 글자 카드 · 글자 찾기 (hangulData.js)
 //         'abc'   🔤 ABC        — 노래(abc-song.mp3 에 맞춰 글자가 나옴) · 글자 카드 · 글자 찾기 · Colors · Numbers (영어 음성 public/voice-en)
 //         'color' 🎈 무슨 색?    — "빨간색 풍선 어디 있지?" 풍선 고르면 펑
 //  음성은 모두 VOICE.ln* (미리 만든 MP3), 데이터는 learnData.js · App.jsx 의 REAL_* 배열
 import React, { useEffect, useRef, useState } from 'react';
 import { COUNT_THINGS, COUNT_MAX, LEARN_COLORS } from './learnData.js';
+import { HANGUL } from './hangulData.js';
 import { ABC_WORDS, ABC_COLORS, ABC_SONG, EN_COLORS, EN_NUMBERS } from './abcData.js';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
@@ -233,6 +236,153 @@ function CompareGame({ audio, speak, VOICE }) {
         })}
       </div>
       <Stars show={win} />
+    </div>
+  );
+}
+
+// ── 🧠 짝 맞추기 카드 ──
+//  카드를 뒤집어 같은 그림 두 장을 찾는다. 4쌍(기본) · 6쌍 · 8쌍. 뒤집을 때 이름을 읽어 주고, 짝이 맞으면 칭찬
+function MemoryGame({ audio, speak, VOICE, pools }) {
+  const { later, clear } = useTimers();
+  const [pairs, setPairs] = useState(4);
+  const [deck, setDeck] = useState([]);       // { uid, item }
+  const [open, setOpen] = useState([]);       // 지금 뒤집어 둔 카드 uid (최대 2)
+  const [done, setDone] = useState([]);       // 짝 맞춘 카드 uid
+  const [lock, setLock] = useState(false);
+  const pool = [...pools.animal, ...pools.fruit, ...pools.vehicle];
+  const next = () => {
+    clear(); setOpen([]); setDone([]); setLock(false);
+    const items = pickN(pool.filter(it => it.img || it.icon), pairs);
+    setDeck(shuffle(items.flatMap((item, i) => [{ uid: i * 2, item }, { uid: i * 2 + 1, item }])));
+    later(() => speak(VOICE.lnMemStart()), 300);
+  };
+  useEffect(() => { next(); }, [pairs]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const tap = (c) => {
+    if (lock || open.includes(c.uid) || done.includes(c.uid)) return;
+    const o = [...open, c.uid]; setOpen(o);
+    speak(VOICE.lnMemName(c.item)); audio.playFreq(660, 'triangle', 0.1, 0.15);
+    if (o.length < 2) return;
+    setLock(true);
+    const a = deck.find(d => d.uid === o[0]);
+    if (a.item === c.item) {
+      later(() => {
+        const d = [...done, o[0], o[1]]; setDone(d); setOpen([]); setLock(false);
+        audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.2, 0.2), 120);
+        if (d.length === deck.length) { speak(VOICE.lnMemDone()); later(next, 5200); } else speak(VOICE.lnFindOk(c.item));
+      }, 900);
+    } else {
+      later(() => { audio.playFreq(330, 'sine', 0.15, 0.2); setOpen([]); setLock(false); }, 1500);
+    }
+  };
+  const all = deck.length > 0 && done.length === deck.length;
+  const cols = 4, rows = Math.ceil(deck.length / cols);
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', minHeight: 0, position: 'relative' }}>
+      <TopBar text={all ? '🎉 모두 찾았어요!' : '똑같은 그림을 찾아요'} onReplay={() => speak(VOICE.lnMemStart())} color="#ec4899" levels={[[4, '4쌍'], [6, '6쌍'], [8, '8쌍']]} level={pairs} setLevel={setPairs} />
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap: 'min(2vh, 14px)' }}>
+        {deck.map(c => {
+          const up = open.includes(c.uid) || done.includes(c.uid), ok = done.includes(c.uid);
+          return (
+            <button key={c.uid} onClick={() => tap(c)} aria-label="카드" style={{ position: 'relative', minHeight: 0, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', touchAction: 'manipulation', perspective: 900 }}>
+              <span style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transition: 'transform .45s', transform: up ? 'rotateY(180deg)' : 'none' }}>
+                {/* 뒷면 */}
+                <span style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 24, background: 'repeating-linear-gradient(45deg, #f472b6 0 14px, #f9a8d4 14px 28px)', border: '6px solid #fff', boxShadow: '0 12px 22px -14px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'min(9vh, 8vw)' }}>❓</span>
+                {/* 앞면 */}
+                <span style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 24, overflow: 'hidden', background: c.item.bg || '#f8fafc', border: `6px solid ${ok ? '#22c55e' : '#fff'}`, boxShadow: ok ? '0 0 0 5px rgba(34,197,94,0.3)' : '0 12px 22px -14px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {c.item.img ? <img src={c.item.img} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: c.item.fitPos || 'center', display: 'block', pointerEvents: 'none' }} /> : <span style={{ fontSize: 'min(12vh, 9vw)' }}>{c.item.icon}</span>}
+                  {ok && <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '2px 0', background: 'rgba(34,197,94,0.9)', color: '#fff', fontFamily: JUA, fontSize: 'min(3.4vh, 2.4vw)' }}>{c.item.name}</span>}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <Stars show={all} />
+    </div>
+  );
+}
+
+// ── 🇰🇷 가나다: 🔤 글자 카드 · 🔎 글자 찾기 ──
+const hgColor = (i) => ABC_COLORS[i % ABC_COLORS.length];
+function HangulCards({ speak, VOICE }) {
+  const [i, setI] = useState(0);
+  const h = HANGUL[i], n = HANGUL.length;
+  const go = (k) => { const x = (k + n) % n; setI(x); speak(VOICE.lnHg(HANGUL[x])); };
+  useEffect(() => { const t = setTimeout(() => speak(VOICE.lnHg(HANGUL[0])), 300); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const arrow = (d) => <button onClick={() => go(i + d)} aria-label={d < 0 ? '앞 글자' : '다음 글자'} style={{ width: 'min(11vh, 80px)', height: 'min(11vh, 80px)', borderRadius: '50%', border: 'none', background: '#fff', fontSize: '2.2rem', cursor: 'pointer', boxShadow: '0 8px 18px -10px rgba(0,0,0,0.45)', flexShrink: 0, touchAction: 'manipulation' }}>{d < 0 ? '◀' : '▶'}</button>;
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: 16 }}>
+        {arrow(-1)}
+        <button key={i} onClick={() => speak(VOICE.lnHg(h))} style={{ flex: 1, height: '100%', border: `8px solid ${hgColor(i)}`, borderRadius: 40, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-evenly', animation: 'lnPopIn .3s ease-out', touchAction: 'manipulation' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <span style={{ fontFamily: JUA, fontSize: 'min(34vh, 20vw)', lineHeight: 1.05, color: hgColor(i) }}>{h.s}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(4vh, 2.4vw)', color: '#a8a29e' }}>{h.c} {h.cn}</span>
+          </span>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 'min(20vh, 13vw)', lineHeight: 1 }}>{h.icon}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(7vh, 4vw)', color: '#44403c' }}><b style={{ color: hgColor(i), fontWeight: 400 }}>{h.word[0]}</b>{h.word.slice(1)}</span>
+          </span>
+        </button>
+        {arrow(1)}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 6, flexShrink: 0 }}>
+        {HANGUL.map((x, k) => <button key={x.s} onClick={() => go(k)} style={{ height: 'min(6.4vh, 50px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4vh, 2vw)', background: k === i ? hgColor(k) : '#f5f5f4', color: k === i ? '#fff' : '#78716c', touchAction: 'manipulation' }}>{x.s}</button>)}
+      </div>
+    </div>
+  );
+}
+function HangulFind({ audio, speak, VOICE }) {
+  const { later, clear } = useTimers();
+  const [level, setLevel] = useState(4);
+  const [round, setRound] = useState(null);
+  const [picked, setPicked] = useState({});
+  const [win, setWin] = useState(false);
+  const lastT = useRef(null);
+  const next = () => {
+    clear(); setWin(false); setPicked({});
+    const target = pickN(HANGUL, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = target;
+    setRound({ target, choices: shuffle([target, ...pickN(HANGUL, level - 1, [target])]) });
+    later(() => speak(VOICE.lnHgFind(target)), 300);
+  };
+  useEffect(() => { next(); }, [level]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const tap = (h) => {
+    if (!round || win) return;
+    if (h === round.target) {
+      setPicked({ [h.s]: 'ok' }); setWin(true); audio.playFreq(880, 'triangle', 0.12, 0.2);
+      speak(VOICE.lnHg(h)); later(next, 4000);
+    } else {
+      setPicked(p => ({ ...p, [h.s]: 'no' })); audio.playFreq(330, 'sine', 0.15, 0.2); speak(VOICE.lnHg(h));
+      later(() => { setPicked(p => { const q = { ...p }; delete q[h.s]; return q; }); speak(VOICE.lnHgFind(round.target)); }, 2400);
+    }
+  };
+  if (!round) return null;
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
+      <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.s}</span> 어디 있지?</>} onReplay={() => speak(VOICE.lnHgFind(round.target))} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${round.choices.length}, minmax(0, 1fr))`, gap: 18, alignItems: 'center' }}>
+        {round.choices.map(h => {
+          const st = picked[h.s], i = HANGUL.indexOf(h);
+          return (
+            <button key={h.s} onClick={() => tap(h)} style={{ height: '100%', maxHeight: 380, borderRadius: 32, cursor: 'pointer', border: `6px solid ${st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#fff'}`, background: hgColor(i), color: '#fff', fontFamily: JUA, boxShadow: '0 18px 30px -18px rgba(0,0,0,0.4)', transform: st === 'ok' ? 'scale(1.06)' : win ? 'scale(0.92)' : 'none', opacity: win && st !== 'ok' ? 0.45 : 1, transition: 'transform .3s, opacity .3s', animation: st === 'no' ? 'lnShake .4s' : undefined, touchAction: 'manipulation', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: 'min(26vh, 14vw)', lineHeight: 1 }}>{h.s}</span>
+              {st && <span style={{ fontSize: 'min(8vh, 5vw)', lineHeight: 1.2 }}>{h.icon} {h.word}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <Stars show={win} />
+    </div>
+  );
+}
+function HangulGame({ audio, speak, VOICE }) {
+  const [mode, setMode] = useState('cards');
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
+        {[['cards', '🔤 가나다 카드'], ['find', '🔎 글자 찾기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 20px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fbcfe8' : '#fdf2f8', color: '#9d174d', touchAction: 'manipulation' }}>{l}</button>)}
+      </div>
+      {mode === 'cards' ? <HangulCards speak={speak} VOICE={VOICE} /> : <HangulFind audio={audio} speak={speak} VOICE={VOICE} />}
     </div>
   );
 }
@@ -585,6 +735,8 @@ export default function LearnGames({ game, audio, speak, VOICE, animals, fruits,
       {game === 'find' && <FindGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
       {game === 'count' && <CountGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'compare' && <CompareGame audio={audio} speak={speak} VOICE={VOICE} />}
+      {game === 'memory' && <MemoryGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
+      {game === 'hangul' && <HangulGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'color' && <ColorGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'abc' && <AbcGame audio={audio} speak={speak} VOICE={VOICE} onSongStart={onSongStart} />}
       <style>{`
