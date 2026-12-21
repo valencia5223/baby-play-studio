@@ -3647,9 +3647,10 @@ const LEARN_NAV = [
   { id: 'cards', icon: '📸', label: '생생 카드', sub: '동물·과일·탈것', pastel: '#ffc9c9', soft: '#ffe8e8', ink: '#9b2c2c' },
   { id: 'find', icon: '🔎', label: '어디 있지?', sub: '이름 듣고 찾아요', pastel: '#bfdbfe', soft: '#e3effe', ink: '#1e4e8c' },
   { id: 'count', icon: '🔢', label: '하나 둘 셋', sub: '콕콕 세어 봐요', pastel: '#ffe0b2', soft: '#fff2df', ink: '#9a5b0d' },
-  { id: 'color', icon: '🎈', label: '무슨 색?', sub: '색깔 풍선 찾기', pastel: '#ddd2fa', soft: '#f1ecfd', ink: '#55399e' }
+  { id: 'color', icon: '🎈', label: '무슨 색?', sub: '색깔 풍선 찾기', pastel: '#ddd2fa', soft: '#f1ecfd', ink: '#55399e' },
+  { id: 'abc', icon: '🔤', label: 'ABC', sub: '노래 · 글자 카드', pastel: '#fde68a', soft: '#fef9e7', ink: '#854d0e' }
 ];
-const LEARN_TAB_IDS = ['cards', 'animal', 'fruit', 'vehicle', 'find', 'count', 'color'];
+const LEARN_TAB_IDS = ['cards', 'animal', 'fruit', 'vehicle', 'find', 'count', 'color', 'abc'];
 const PLAY_FIRST_TAB = 'kitchen';
 
 export default function App() {
@@ -4574,7 +4575,7 @@ export default function App() {
         {/* 캔버스 영역 (스크롤 메뉴와 비스크롤 고정 메뉴 분기) */}
         <div style={{
           flex: 1,
-          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'color'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
+          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'color', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
           position: 'relative',
           background: '#fffdfa',
           overflowY: isScrollableTab ? 'auto' : 'hidden',
@@ -4858,7 +4859,7 @@ export default function App() {
           {activeTab === 'shop' && <ShopGame audio={audioEngine} speak={speakNaturalKorean} />}
           {/* ===== 🚗 우리 동네 군포 (TownGame.jsx) ===== */}
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
-          {['find', 'count', 'color'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} />}
+          {['find', 'count', 'color', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'story' && (
             <StoryBook

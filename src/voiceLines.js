@@ -81,6 +81,10 @@ export const VOICE = {
   lnFind: (item) => `${item.name} 어디 있지? 콕 눌러 봐!`,
   lnFindOk: (item) => `맞아요! ${attachJosa(item.name, '이에요/예요')}!`,
   lnFindNo: (item) => `이건 ${attachJosa(item.name, '이에요/예요')}!`,
+  // 🔤 ABC 글자 찾기 (글자 이름은 영어 원어민 음성 public/voice-en, 이 말은 한국어)
+  lnAbcWhere: () => '어디 있지? 콕 눌러 봐!',
+  lnAbcOk: () => '맞아요! 참 잘했어요!',
+  lnAbcAgain: () => '다시 찾아볼까?',
   // 📚 하나 둘 셋 (수 세기)
   lnCountStart: (t) => `${t.name} 몇 ${t.unit}일까? 하나씩 콕콕 눌러서 세어 봐요!`,
   lnNum: (n) => NUM_WORDS[n],
@@ -678,6 +682,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnFind(it), VOICE.lnFindOk(it), VOICE.lnFindNo(it)));
   COUNT_THINGS.forEach(t => { learn.push(VOICE.lnCountStart(t)); for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnCountAll(t, n)); });
   for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnNum(n));
+  learn.push(VOICE.lnAbcWhere(), VOICE.lnAbcOk(), VOICE.lnAbcAgain());
   LEARN_COLORS.forEach(c => learn.push(VOICE.lnColorFind(c), VOICE.lnColorOk(c), VOICE.lnColorNo(c)));
   const lines = [...learn, VOICE.puzzleWrong(), VOICE.paintFxWiggle(), VOICE.paintFxBounce(), VOICE.paintFxRainbow(), VOICE.paintFxReplay(), VOICE.paintFxEmpty()];
   puzzles.forEach(t => lines.push(VOICE.puzzleStart(t), VOICE.puzzleDone(t)));
