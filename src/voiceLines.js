@@ -89,6 +89,7 @@ export const VOICE = {
   // 📚 하나 둘 셋 (수 세기)
   lnCountStart: (t) => `${t.name} 몇 ${t.unit}일까? 하나씩 콕콕 눌러서 세어 봐요!`,
   lnNum: (n) => NUM_WORDS[n],
+  lnGive: (t, n) => `${t.name} ${NUM_ADJ[n]} ${t.unit} 주세요!`,
   lnCountAll: (t, n) => `${attachJosa(t.name, '이/가')} 모두 ${NUM_ADJ[n]} ${t.unit}! 잘 세었어요!`,
   // 📚 짝 맞추기 카드
   lnMemStart: () => '똑같은 그림을 찾아 봐요! 카드를 콕 눌러 보세요!',
@@ -697,6 +698,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnFind(it), VOICE.lnFindOk(it), VOICE.lnFindNo(it)));
   COUNT_THINGS.forEach(t => { learn.push(VOICE.lnCountStart(t)); for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnCountAll(t, n)); });
   for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnNum(n));
+  COUNT_THINGS.forEach(t => { for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnGive(t, n)); });
   [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnMemName(it)));
   learn.push(VOICE.lnMemStart(), VOICE.lnMemDone());
   HANGUL.forEach(h => learn.push(VOICE.lnHg(h), VOICE.lnHgFind(h)));

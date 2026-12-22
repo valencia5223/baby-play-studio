@@ -2,6 +2,7 @@
 //  기본: 어디 있지? · 무슨 색? 4개 중에서, 하나 둘 셋 1~10
 //  game = 'find'  🔎 어디 있지?  — "강아지 어디 있지?" 듣고 사진 고르기 (틀리면 누른 것의 이름을 알려 줌)
 //         'count' 🔢 하나 둘 셋  — 콕콕 눌러 하나씩 세고 "사과가 모두 세 개!"
+//         'count' 🔢 에는 🐰 먹이 주기("토끼에게 사과 3개 주세요"), 'abc' 에는 🎈 풍선 팡팡(말한 글자·숫자 풍선 터뜨리기)도 있다
 //         'compare' ⚖️ 크다 작다  — 하나 둘 셋 다음 단계: 더 큰/작은 것 · 더 많은/적은 쪽 고르기
 //         'memory' 🧠 짝 맞추기  — 카드를 뒤집어 같은 그림 찾기 (4쌍 · 6쌍 · 8쌍)
 //         'hangul' 가나다   — 가 나 다 … 하 글자 카드 · 글자 찾기 (hangulData.js)
@@ -387,6 +388,135 @@ function HangulGame({ audio, speak, VOICE }) {
   );
 }
 
+// ── 🐰 먹이 주기: "토끼에게 사과 3개 주세요!" — 정한 개수만큼 그릇에 담기 (하나 둘 셋 의 두 번째 놀이) ──
+const GIVE_WHO = ['🐰', '🐶', '🐱', '🐻', '🐼', '🦊'];
+function GiveGame({ audio, speak, VOICE }) {
+  const { later, clear } = useTimers();
+  const [max, setMax] = useState(5);
+  const [round, setRound] = useState(null);   // { thing, n, who, tray }
+  const [taken, setTaken] = useState([]);      // 그릇에 담은 칸 index (누른 순서)
+  const [done, setDone] = useState(false);
+  const lastT = useRef(null);
+  const next = () => {
+    clear(); setDone(false); setTaken([]);
+    const thing = pickN(COUNT_THINGS, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = thing;
+    const n = 1 + Math.floor(Math.random() * max);
+    setRound({ thing, n, who: GIVE_WHO[Math.floor(Math.random() * GIVE_WHO.length)], tray: Math.min(12, n + 3) });
+    later(() => speak(VOICE.lnGive(thing, n)), 300);
+  };
+  useEffect(() => { next(); }, [max]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const tap = (i) => {
+    if (!round || done || taken.includes(i)) return;
+    const t = [...taken, i], k = t.length;
+    setTaken(t); speak(VOICE.lnNum(k)); audio.playFreq(523 * Math.pow(2, (k - 1) * 2 / 12), 'triangle', 0.18, 0.2);
+    if (k === round.n) {
+      setDone(true);
+      later(() => { speak(VOICE.lnCountAll(round.thing, round.n)); audio.playFreq(1046, 'sine', 0.3, 0.2); }, 900);
+      later(next, 5200);
+    }
+  };
+  if (!round) return null;
+  const { thing, n, who } = round;
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
+      <TopBar text={<>{thing.name} <span style={{ color: '#ea580c' }}>{n}{thing.unit}</span> 주세요!</>} onReplay={() => speak(VOICE.lnGive(thing, n))} color="#f59e0b" levels={[[3, '1~3'], [5, '1~5'], [COUNT_MAX, `1~${COUNT_MAX}`]]} level={max} setLevel={setMax} />
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 18 }}>
+        {/* 쟁반: 눌러서 그릇으로 */}
+        <div style={{ flex: 1.1, minWidth: 0, background: 'linear-gradient(180deg, #fffaf0, #fff3d6)', borderRadius: 32, padding: 14, display: 'grid', gridTemplateColumns: `repeat(${round.tray > 8 ? 4 : 3}, 1fr)`, gridAutoRows: '1fr', gap: 8 }}>
+          {Array.from({ length: round.tray }, (_, i) => taken.includes(i)
+            ? <span key={i} style={{ borderRadius: 20, border: '3px dashed #fcd34d' }} />
+            : <button key={i} onClick={() => tap(i)} style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', touchAction: 'manipulation', minHeight: 0 }}>
+              <span style={{ display: 'block', fontSize: 'min(11vh, 8vw)', lineHeight: 1, animation: 'lnWiggle 2.4s ease-in-out infinite', animationDelay: `${i * 0.25}s` }}>{thing.icon}</span>
+            </button>)}
+        </div>
+        {/* 친구와 그릇 */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'linear-gradient(180deg, #e0f2fe, #f0f9ff)', borderRadius: 32, position: 'relative' }}>
+          <span style={{ fontSize: 'min(24vh, 17vw)', lineHeight: 1, animation: done ? 'lnBounce .6s infinite' : 'lnFloat 3s ease-in-out infinite' }}>{done ? '😋' : who}</span>
+          {done && <span style={{ position: 'absolute', top: '10%', fontSize: '2.4rem', animation: 'lnStar 1.6s ease-out forwards' }}>💖</span>}
+          <div style={{ width: '82%', minHeight: '26%', borderRadius: '10px 10px 60px 60px', background: '#fde68a', border: '6px solid #f59e0b', padding: '8px 10px', display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 2, position: 'relative' }}>
+            {taken.map(i => <span key={i} style={{ fontSize: 'min(7vh, 5vw)', lineHeight: 1, animation: 'lnPopIn .3s ease-out' }}>{thing.icon}</span>)}
+            <span style={{ position: 'absolute', right: -14, top: -22, minWidth: 48, height: 48, padding: '0 6px', borderRadius: 24, background: done ? '#22c55e' : '#f59e0b', color: '#fff', fontFamily: JUA, fontSize: '1.7rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{taken.length}</span>
+          </div>
+        </div>
+      </div>
+      <Stars show={done} />
+    </div>
+  );
+}
+function CountHub({ audio, speak, VOICE }) {
+  const [mode, setMode] = useState('count');
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
+        {[['count', '🔢 세어 보기'], ['give', '🐰 먹이 주기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: mode === v ? '#fed7aa' : '#fff4e6', color: '#9a5b0d', touchAction: 'manipulation' }}>{l}</button>)}
+      </div>
+      {mode === 'count' ? <CountGame audio={audio} speak={speak} VOICE={VOICE} /> : <GiveGame audio={audio} speak={speak} VOICE={VOICE} />}
+    </div>
+  );
+}
+
+// ── 🎈 풍선 팡팡 (ABC 탭): 둥둥 떠 있는 풍선 중 말한 글자 · 숫자를 콕 눌러 터뜨리기 ──
+function PopBalloon({ label, color, idx, state, onTap }) {
+  return (
+    <button onClick={onTap} style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', height: '82%', maxHeight: 420, aspectRatio: '0.62', position: 'relative', touchAction: 'manipulation', alignSelf: idx % 2 ? 'flex-end' : 'flex-start', animation: state === 'ok' ? 'lnPop .35s ease-out forwards' : state === 'no' ? 'lnShake .4s' : `lnFloat ${2.4 + idx * 0.5}s ease-in-out infinite` }}>
+      <svg viewBox="0 0 100 160" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+        <path d="M50 98 Q44 120 54 138 Q60 150 50 160" stroke="#94a3b8" strokeWidth="2" fill="none" />
+        <path d="M44 100 L56 100 L50 92 Z" fill={color} />
+        <ellipse cx="50" cy="50" rx="40" ry="48" fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth="2" />
+        <ellipse cx="35" cy="30" rx="9" ry="15" fill="#fff" opacity="0.45" transform="rotate(-25 35 30)" />
+      </svg>
+      <span style={{ position: 'absolute', left: 0, right: 0, top: '12%', height: '38%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: JUA, fontSize: 'min(13vh, 8vw)', color: '#fff', textShadow: '0 3px 0 rgba(0,0,0,0.18)', pointerEvents: 'none' }}>{label}</span>
+      {state === 'ok' && Array.from({ length: 10 }, (_, k) => <span key={k} style={{ position: 'absolute', left: '50%', top: '32%', fontSize: '1.8rem', pointerEvents: 'none', '--dx': `${Math.round(Math.cos(k * 0.628) * 120)}px`, '--dy': `${Math.round(Math.sin(k * 0.628) * 120)}px`, animation: 'lnBurst .7s ease-out forwards' }}>{['⭐', '✨', '🎉', '💖', '🌟'][k % 5]}</span>)}
+    </button>
+  );
+}
+function PopGame({ audio, speak, VOICE }) {
+  const { later, clear } = useTimers();
+  const [kind, setKind] = useState('abc');     // abc 글자 · num 숫자
+  const [level, setLevel] = useState(4);
+  const [round, setRound] = useState(null);    // { target, choices }
+  const [picked, setPicked] = useState({});
+  const [win, setWin] = useState(false);
+  const [pops, setPops] = useState(0);
+  const lastT = useRef(null);
+  const pool = kind === 'abc' ? ABC_WORDS.map(w => w.L) : Array.from({ length: 10 }, (_, i) => String(i + 1));
+  const say = (lab) => (kind === 'abc' ? enPlay(audio, lab.toLowerCase()) : enPlay(audio, 'n_' + lab));
+  const ask = (lab) => { say(lab); later(() => speak(VOICE.lnAbcWhere()), 800); };
+  const next = () => {
+    clear(); setWin(false); setPicked({});
+    const target = pickN(pool, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = target;
+    setRound({ target, choices: shuffle([target, ...pickN(pool, level - 1, [target])]), key: Math.random() });
+    later(() => ask(target), 300);
+  };
+  useEffect(() => { next(); }, [kind, level]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const tap = (lab) => {
+    if (!round || win) return;
+    if (lab === round.target) {
+      setPicked({ [lab]: 'ok' }); setWin(true); setPops(p => p + 1);
+      audio.playNoise(0.12, 0.5, 2500, 0.7); later(() => audio.playFreq(1318, 'triangle', 0.15, 0.2), 150);
+      speak(VOICE.lnAbcOk()); later(() => say(lab), 1500); later(next, 3600);
+    } else {
+      setPicked(p => ({ ...p, [lab]: 'no' })); audio.playFreq(330, 'sine', 0.15, 0.2); say(lab);
+      later(() => speak(VOICE.lnAbcAgain()), 900);
+      later(() => { setPicked(p => { const o = { ...p }; delete o[lab]; return o; }); ask(round.target); }, 2600);
+    }
+  };
+  if (!round) return null;
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
+      <div style={{ display: 'flex', gap: 4, background: '#f6efe7', borderRadius: 22, padding: 3, alignSelf: 'center', flexShrink: 0 }}>
+        {[['abc', '🔤 ABC'], ['num', '🔢 1 2 3']].map(([v, l]) => <button key={v} onClick={() => setKind(v)} style={{ border: 'none', borderRadius: 19, height: 38, padding: '0 18px', background: kind === v ? '#fff' : 'transparent', boxShadow: kind === v ? '0 2px 6px rgba(120,86,60,0.15)' : 'none', color: '#7c6f66', fontFamily: JUA, fontSize: '1rem', cursor: 'pointer', touchAction: 'manipulation' }}>{l}</button>)}
+      </div>
+      <TopBar text={<><span style={{ color: '#6d28d9' }}>{kind === 'abc' ? round.target : EN_NUMBERS[Number(round.target)]}</span> 풍선을 터뜨려요!</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'space-evenly', alignItems: 'center', background: 'linear-gradient(180deg, #e0f2fe, #f0f9ff 70%, #dcfce7)', borderRadius: 32, padding: '20px 10px', position: 'relative' }}>
+        {round.choices.map((lab, i) => <PopBalloon key={lab} label={lab} color={ABC_COLORS[(i * 3 + 1) % ABC_COLORS.length]} idx={i} state={picked[lab]} onTap={() => tap(lab)} />)}
+        <span style={{ position: 'absolute', right: 14, top: 10, fontFamily: JUA, fontSize: '1.3rem', color: '#7c6f66', background: 'rgba(255,255,255,0.8)', borderRadius: 18, padding: '2px 14px' }}>🎈 {pops}</span>
+      </div>
+      <Stars show={win} />
+    </div>
+  );
+}
+
 // ── 🎈 무슨 색? ──
 function Balloon({ c, state, onTap, idx }) {
   return (
@@ -718,13 +848,14 @@ function AbcGame({ audio, speak, VOICE, onSongStart }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
-        {[['song', '🎵 ABC 노래'], ['cards', '🔤 글자 카드'], ['find', '🔎 글자 찾기'], ['colors', '🎨 Colors'], ['numbers', '🔢 Numbers']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 16px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fde68a' : '#fef9e7', color: '#854d0e', touchAction: 'manipulation' }}>{l}</button>)}
+        {[['song', '🎵 ABC 노래'], ['cards', '🔤 글자 카드'], ['find', '🔎 글자 찾기'], ['colors', '🎨 Colors'], ['numbers', '🔢 Numbers'], ['pop', '🎈 풍선 팡팡']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 16px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fde68a' : '#fef9e7', color: '#854d0e', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
       {mode === 'song' && <AbcSong audio={audio} onSongStart={onSongStart} />}
       {mode === 'cards' && <AbcCards audio={audio} />}
       {mode === 'find' && <AbcFind audio={audio} speak={speak} VOICE={VOICE} />}
       {mode === 'colors' && <EnColors audio={audio} speak={speak} VOICE={VOICE} />}
       {mode === 'numbers' && <EnNumbers audio={audio} speak={speak} VOICE={VOICE} />}
+      {mode === 'pop' && <PopGame audio={audio} speak={speak} VOICE={VOICE} />}
     </div>
   );
 }
@@ -733,7 +864,7 @@ export default function LearnGames({ game, audio, speak, VOICE, animals, fruits,
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, userSelect: 'none' }}>
       {game === 'find' && <FindGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
-      {game === 'count' && <CountGame audio={audio} speak={speak} VOICE={VOICE} />}
+      {game === 'count' && <CountHub audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'compare' && <CompareGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'memory' && <MemoryGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
       {game === 'hangul' && <HangulGame audio={audio} speak={speak} VOICE={VOICE} />}
@@ -745,6 +876,8 @@ export default function LearnGames({ game, audio, speak, VOICE, animals, fruits,
         @keyframes lnBounce { 0% { transform: scale(1) } 40% { transform: scale(1.3) } 100% { transform: scale(1) } }
         @keyframes lnWiggle { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
         @keyframes lnPopIn { 0% { transform: scale(0.4); opacity: 0 } 70% { transform: scale(1.1); opacity: 1 } 100% { transform: scale(1) } }
+        @keyframes lnPop { 0% { transform: scale(1) } 35% { transform: scale(1.3) } 100% { transform: scale(1.7); opacity: 0 } }
+        @keyframes lnBurst { 0% { transform: translate(-50%, 0) scale(0.4); opacity: 1 } 100% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(1.2); opacity: 0 } }
         @keyframes lnFloat { 0%,100% { translate: 0 0 } 50% { translate: 0 -12px } }
       `}</style>
     </div>
