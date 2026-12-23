@@ -303,6 +303,80 @@ function MemoryGame({ audio, speak, VOICE, pools }) {
   );
 }
 
+// ── 🌓 그림자 맞추기 ──
+function ShadowChoice({ it, state, onDrop, locked }) {
+  const [d, setD] = useState(null);   // 끌고 있는 위치 { x, y }
+  const st = useRef(null);
+  const down = (e) => { if (locked) return; e.currentTarget.setPointerCapture(e.pointerId); st.current = { x: e.clientX, y: e.clientY, moved: false }; setD({ x: 0, y: 0 }); };
+  const move = (e) => {
+    const s = st.current; if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.abs(dx) + Math.abs(dy) > 10) s.moved = true;
+    setD({ x: dx, y: dy });
+  };
+  const up = (e) => {
+    const s = st.current; if (!s) return; st.current = null; setD(null);
+    const zone = document.getElementById('ln-shadow-zone')?.getBoundingClientRect();
+    const inZone = zone && e.clientX >= zone.left && e.clientX <= zone.right && e.clientY >= zone.top && e.clientY <= zone.bottom;
+    if (!s.moved || inZone) onDrop(it);   // 톡 눌러도 되고 끌어다 놓아도 됨
+  };
+  return (
+    <div role="button" aria-label={it.name} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { st.current = null; setD(null); }}
+      style={{ flex: '1 1 0', maxWidth: 220, aspectRatio: '1', minHeight: 0, borderRadius: 28, background: '#fff', border: `6px solid ${state === 'no' ? '#f87171' : '#e9d5ff'}`, boxShadow: '0 14px 24px -14px rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'grab', touchAction: 'none',
+        fontSize: 'min(13vh, 12vw)', lineHeight: 1, position: 'relative', zIndex: d ? 5 : 1,
+        translate: d ? `${d.x}px ${d.y}px` : undefined, scale: d ? '1.12' : undefined, transition: d ? 'none' : 'translate .25s, scale .25s, opacity .3s', opacity: locked && state !== 'ok' ? 0.35 : 1,
+        animation: state === 'no' ? 'lnShake .4s' : undefined }}>
+      <span style={{ pointerEvents: 'none' }}>{it.icon}</span>
+    </div>
+  );
+}
+
+function ShadowGame({ audio, speak, VOICE, pools }) {
+  const { later, clear } = useTimers();
+  const [level, setLevel] = useState(3);
+  const [round, setRound] = useState(null);   // { target, choices }
+  const [bad, setBad] = useState(null);
+  const [win, setWin] = useState(false);
+  const lastT = useRef(null);
+  const pool = [...pools.animal, ...pools.fruit, ...pools.vehicle].filter(it => it.icon);
+  const next = () => {
+    clear(); setWin(false); setBad(null);
+    const target = pickN(pool, 1, lastT.current ? [lastT.current] : [])[0]; lastT.current = target;
+    const others = pickN(pool.filter(it => it.icon !== target.icon), level - 1, [target]);
+    setRound({ target, choices: shuffle([target, ...others]) });
+    later(() => speak(VOICE.lnShadow()), 250);
+  };
+  useEffect(() => { next(); }, [level]);   // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const drop = (it) => {
+    if (!round || win) return;
+    if (it === round.target) {
+      setWin(true);
+      audio.playFreq(880, 'triangle', 0.12, 0.2); later(() => audio.playFreq(1175, 'triangle', 0.2, 0.2), 120);
+      speak(VOICE.lnFindOk(it));
+      later(next, 3400);
+    } else {
+      setBad(it.id); audio.playFreq(330, 'sine', 0.15, 0.2);
+      speak(VOICE.lnFindNo(it));
+      later(() => { setBad(null); speak(VOICE.lnShadow()); }, 1900);
+    }
+  };
+  if (!round) return null;
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', minHeight: 0, position: 'relative' }}>
+      <TopBar text={win ? `${round.target.name}! 맞아요!` : '이 그림자는 누구일까?'} onReplay={() => speak(VOICE.lnShadow())} color="#7c3aed" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div id="ln-shadow-zone" style={{ height: '100%', maxHeight: 340, aspectRatio: '1', borderRadius: '50%', background: win ? 'radial-gradient(circle, #fef9c3, #fde68a)' : 'radial-gradient(circle, #ede9fe, #ddd6fe)', border: '6px dashed #a78bfa', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'min(26vh, 30vw)', lineHeight: 1, transition: 'background .5s' }}>
+          <span style={{ filter: win ? 'brightness(1)' : 'brightness(0)', opacity: win ? 1 : 0.78, transition: 'filter .7s, opacity .7s', animation: win ? 'lnBounce .6s' : undefined, pointerEvents: 'none' }}>{round.target.icon}</span>
+        </div>
+      </div>
+      <div style={{ flexShrink: 0, height: '30%', minHeight: 110, display: 'flex', gap: 16, justifyContent: 'center', alignItems: 'center' }}>
+        {round.choices.map(it => <ShadowChoice key={it.id} it={it} locked={win} state={win && it === round.target ? 'ok' : bad === it.id ? 'no' : ''} onDrop={drop} />)}
+      </div>
+      <Stars show={win} />
+    </div>
+  );
+}
+
 // ── 🇰🇷 가나다: 🔤 글자 카드 · 🔎 글자 찾기 ──
 const hgColor = (i) => ABC_COLORS[i % ABC_COLORS.length];
 function HangulCards({ speak, VOICE }) {
@@ -867,6 +941,7 @@ export default function LearnGames({ game, audio, speak, VOICE, animals, fruits,
       {game === 'count' && <CountHub audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'compare' && <CompareGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'memory' && <MemoryGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
+      {game === 'shadow' && <ShadowGame audio={audio} speak={speak} VOICE={VOICE} pools={{ animal: animals, fruit: fruits, vehicle: vehicles }} />}
       {game === 'hangul' && <HangulGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'color' && <ColorGame audio={audio} speak={speak} VOICE={VOICE} />}
       {game === 'abc' && <AbcGame audio={audio} speak={speak} VOICE={VOICE} onSongStart={onSongStart} />}

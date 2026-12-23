@@ -3649,11 +3649,12 @@ const LEARN_NAV = [
   { id: 'count', icon: '🔢', label: '하나 둘 셋', sub: '콕콕 세어 봐요', pastel: '#ffe0b2', soft: '#fff2df', ink: '#9a5b0d' },
   { id: 'compare', icon: '⚖️', label: '크다 작다', sub: '많다 적다 비교해요', pastel: '#c8ebc0', soft: '#e8f7e4', ink: '#2f6b25' },
   { id: 'memory', icon: '🧠', label: '짝 맞추기', sub: '같은 그림 찾기', pastel: '#fecdd3', soft: '#ffe4e6', ink: '#9f1239' },
+  { id: 'shadow', icon: '🌓', label: '그림자', sub: '누구일까요?', pastel: '#ddd6fe', soft: '#f3f0ff', ink: '#5b21b6' },
   { id: 'color', icon: '🎈', label: '무슨 색?', sub: '색깔 풍선 찾기', pastel: '#ddd2fa', soft: '#f1ecfd', ink: '#55399e' },
   { id: 'hangul', icon: '가', label: '가나다', sub: '글자와 그림', pastel: '#fbcfe8', soft: '#fdf2f8', ink: '#9d174d' },
   { id: 'abc', icon: '🔤', label: 'ABC', sub: '노래 · 색 · 숫자', pastel: '#fde68a', soft: '#fef9e7', ink: '#854d0e' }
 ];
-const LEARN_TAB_IDS = ['cards', 'animal', 'fruit', 'vehicle', 'find', 'count', 'compare', 'memory', 'color', 'hangul', 'abc'];
+const LEARN_TAB_IDS = ['cards', 'animal', 'fruit', 'vehicle', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'];
 const PLAY_FIRST_TAB = 'kitchen';
 
 export default function App() {
@@ -4578,7 +4579,7 @@ export default function App() {
         {/* 캔버스 영역 (스크롤 메뉴와 비스크롤 고정 메뉴 분기) */}
         <div style={{
           flex: 1,
-          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
+          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
           position: 'relative',
           background: '#fffdfa',
           overflowY: isScrollableTab ? 'auto' : 'hidden',
@@ -4862,7 +4863,7 @@ export default function App() {
           {activeTab === 'shop' && <ShopGame audio={audioEngine} speak={speakNaturalKorean} />}
           {/* ===== 🚗 우리 동네 군포 (TownGame.jsx) ===== */}
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
-          {['find', 'count', 'compare', 'memory', 'color', 'hangul', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}
+          {['find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'story' && (
             <StoryBook

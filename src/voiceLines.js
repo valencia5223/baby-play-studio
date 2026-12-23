@@ -92,6 +92,7 @@ export const VOICE = {
   lnGive: (t, n) => `${t.name} ${NUM_ADJ[n]} ${t.unit} 주세요!`,
   lnCountAll: (t, n) => `${attachJosa(t.name, '이/가')} 모두 ${NUM_ADJ[n]} ${t.unit}! 잘 세었어요!`,
   // 📚 짝 맞추기 카드
+  lnShadow: () => '이 그림자는 누구일까? 알맞은 그림을 끌어다 놓아 봐요!',
   lnMemStart: () => '똑같은 그림을 찾아 봐요! 카드를 콕 눌러 보세요!',
   lnMemName: (it) => `${it.name}!`,
   lnMemDone: () => '짝을 모두 찾았어요! 참 잘했어요!',
@@ -700,7 +701,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnNum(n));
   COUNT_THINGS.forEach(t => { for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnGive(t, n)); });
   [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnMemName(it)));
-  learn.push(VOICE.lnMemStart(), VOICE.lnMemDone());
+  learn.push(VOICE.lnMemStart(), VOICE.lnMemDone(), VOICE.lnShadow());
   HANGUL.forEach(h => learn.push(VOICE.lnHg(h), VOICE.lnHgFind(h)));
   learn.push(VOICE.lnAbcWhere(), VOICE.lnAbcOk(), VOICE.lnAbcAgain());
   COUNT_THINGS.forEach(t => [true, false].forEach(b => learn.push(VOICE.lnBigQ(t, b), VOICE.lnMoreQ(t, b))));
