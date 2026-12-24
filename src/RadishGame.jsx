@@ -114,7 +114,7 @@ function pullPose(look, S, F, t, hands) {
     feet: [[-0.12 * S - 0.03 * S * F, 0], [0.11 * S + 0.04 * S * F, 0]], hands };
 }
 
-function strokeLimb(c, pts, w, col, ol) {
+export function strokeLimb(c, pts, w, col, ol) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
   c.strokeStyle = ol; c.lineWidth = w + Math.max(1.6, w * 0.16) * 2; c.stroke();
@@ -162,7 +162,7 @@ function drawArm(c, L, a, S, back) {
   c.restore();
 }
 
-function drawTorso(c, L, S, t) {
+export function drawTorso(c, L, S, t) {
   const P = L.P, T = P.torso * S, hw = P.hipHalf * S, sw = P.shHalf * S;
   const body = () => {
     c.beginPath(); c.moveTo(-sw, -T);
@@ -209,9 +209,9 @@ function drawTorso(c, L, S, t) {
   if (L.id === 'yuna') { c.fillStyle = '#ffffff'; ell(c, 0, -T + S * 0.004, S * 0.05, S * 0.018); c.fill(); }   // 옷깃
 }
 
-// 얼굴: face = smile | strain | wow | laugh | ouch, blush 0~1
-function drawHead(c, L, r, face, t, blush) {
-  const fx = 0.16 * r, ek = L.P.eye, lw = Math.max(1.3, r * 0.07), baby = !!L.P.baby;
+// 얼굴: face = smile | strain | wow | laugh | ouch, blush 0~1, front = 정면 (율동 DanceGame.jsx)
+export function drawHead(c, L, r, face, t, blush, front) {
+  const fx = front ? 0 : 0.16 * r, ek = L.P.eye, lw = Math.max(1.3, r * 0.07), baby = !!L.P.baby;
   const sway = Math.sin(t * 3.1) * 0.1;
   c.fillStyle = L.hair;
   // 뒷머리 · 묶은 머리
@@ -232,6 +232,7 @@ function drawHead(c, L, r, face, t, blush) {
   ell(c, fx * 0.1, -r * 0.06, r * 1.05, r * 1.02); c.fill();
   // 귀
   c.fillStyle = L.skin; ell(c, -r * 0.93 + fx * 0.4, r * 0.12, r * 0.15, r * 0.2); c.fill();
+  if (front) { ell(c, r * 0.93, r * 0.12, r * 0.15, r * 0.2); c.fill(); }
   // 얼굴
   const gr = c.createRadialGradient(fx - r * 0.25, -r * 0.25, r * 0.1, fx * 0.2, 0, r * 1.05);
   gr.addColorStop(0, mix(L.skin, '#ffffff', 0.25)); gr.addColorStop(0.75, L.skin); gr.addColorStop(1, L.skinEdge);
@@ -254,7 +255,7 @@ function drawHead(c, L, r, face, t, blush) {
     c.beginPath(); c.arc(fx * 0.2, -r * 0.1, r * 0.82, Math.PI * 1.25, Math.PI * 1.45); c.stroke();
   }
   // 눈썹
-  const ex = [(-0.36 + 0.16) * r, (0.36 + 0.16) * r], ey = r * (baby ? 0.2 : 0.08);   // 아기는 눈이 얼굴 아래쪽
+  const ex = [-0.36 * r + fx, 0.36 * r + fx], ey = r * (baby ? 0.2 : 0.08);   // 아기는 눈이 얼굴 아래쪽
   c.strokeStyle = shade(L.hair, -0.1); c.lineWidth = lw * 0.9; c.lineCap = 'round';
   if (!baby || face === 'strain' || face === 'ouch') ex.forEach((x, i) => {
     const sd = i ? 1 : -1, by = ey - r * (face === 'wow' ? 0.36 : 0.27);

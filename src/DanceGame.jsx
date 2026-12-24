@@ -1,152 +1,337 @@
-// 💃 율동: 노래에 맞춰 가사가 나오고 캐릭터가 손유희를 해요 (App.jsx 헤더 '율동' 버튼)
+// 💃 율동: 노래에 맞춰 가사가 나오고 유나가 손유희를 해요 (App.jsx 헤더 '율동' 버튼)
 // 지금은 「통통통통 영감님」 한 곡. 줄마다 8박으로 나눠 동작을 정한다 (앞 4박 '통통통통' · 뒤 4박 그 줄의 동작).
-// 가사 시작 시각은 CUES (노래 파일을 분석해 짐작한 값). 맞지 않으면 화면의 ⚙ '싱크 맞추기'로 직접 다시 기록할 수 있다.
+// 유나 그림은 무 뽑기(RadishGame.jsx)의 머리·몸통을 정면으로 빌려 쓰고, 팔·손가락은 여기서 그린다 (캔버스 한 장).
+// 가사 시작 시각은 DEFAULT_CUES (노래 파일을 분석해 짐작한 값). 맞지 않으면 화면의 ⚙ '싱크 맞추기'로 직접 다시 기록할 수 있다.
 import React, { useEffect, useRef, useState } from 'react';
+import { LOOKS, drawHead, drawTorso, strokeLimb } from './RadishGame.jsx';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const TAU = Math.PI * 2;
 
 const LYRICS = [
-  { text: '통통통통 털보 영감님', icon: '🧔' },
-  { text: '통통통통 혹부리 영감님', icon: '😊' },
-  { text: '통통통통 코주부 영감님', icon: '👃' },
-  { text: '통통통통 안경 영감님', icon: '👓' },
-  { text: '통통통통 손을 위로', icon: '🙌' },
-  { text: '팔랑팔랑 팔랑팔랑 손을 무릎에', icon: '🦋' },
-  { text: '도도도도 무릎입니다', icon: '🦵' },
-  { text: '레레레레 배꼽입니다', icon: '🫶' },
-  { text: '미미미미 가슴입니다', icon: '💗' },
-  { text: '파파파파 어깨랍니다', icon: '🤗' },
-  { text: '솔솔솔솔 머리랍니다', icon: '🧒' },
-  { text: '팔랑팔랑 팔랑팔랑 손을 무릎에', icon: '🦋' }
+  { text: '통통통통 털보 영감님', icon: 'beard' },
+  { text: '통통통통 혹부리 영감님', icon: 'bump' },
+  { text: '통통통통 코주부 영감님', icon: 'nose' },
+  { text: '통통통통 안경 영감님', icon: 'glasses' },
+  { text: '통통통통 손을 위로', icon: 'hands' },
+  { text: '팔랑팔랑 팔랑팔랑 손을 무릎에', icon: 'butterfly' },
+  { text: '도도도도 무릎입니다', icon: 'do' },
+  { text: '레레레레 배꼽입니다', icon: 're' },
+  { text: '미미미미 가슴입니다', icon: 'mi' },
+  { text: '파파파파 어깨랍니다', icon: 'fa' },
+  { text: '솔솔솔솔 머리랍니다', icon: 'sol' },
+  { text: '팔랑팔랑 팔랑팔랑 손을 무릎에', icon: 'butterfly' }
 ];
-// 노래에 나오는 순서 (한 번 쭉)
-const PASS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const PASS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];   // 노래에 나오는 순서 (한 번 쭉)
 const LINE_SEC = 3.692;   // 130 BPM, 한 줄 = 2마디
 // 짐작한 시작 시각: 전주 4마디(7.4초) 뒤 한 줄씩. 노래 소리 크기가 30초쯤 작아지는 곳을 '도도도도' 시작으로 봤다
 const DEFAULT_CUES = PASS.map((_, i) => +(7.38 + i * LINE_SEC).toFixed(2));
 const SYNC_KEY = 'bps_dance_sync_tongtong_v1';
 const loadCues = () => { try { const a = JSON.parse(localStorage.getItem(SYNC_KEY)); if (Array.isArray(a) && a.length === PASS.length) return a; } catch { /* 없으면 기본값 */ } return DEFAULT_CUES; };
 
-// ── 팔: 어깨에서 손 위치까지 팔꿈치를 바깥·아래로 굽혀 그린다 ──
-const U = 82, F = 76;
-function elbowOf(S, T, side) {
-  let dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy) || 1;
-  const max = U + F - 0.5, min = Math.abs(U - F) + 0.5;
-  const dd = Math.min(max, Math.max(min, d)); dx = dx / d * dd; dy = dy / d * dd;
-  const a = (U * U - F * F + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, U * U - a * a));
-  const px = S[0] + dx * a / dd, py = S[1] + dy * a / dd;
-  const nx = -dy / dd, ny = dx / dd;
-  const c1 = [px + nx * h, py + ny * h], c2 = [px - nx * h, py - ny * h];
-  const pick = side < 0 ? (c1[0] < c2[0] ? c1 : c2) : (c1[0] > c2[0] ? c1 : c2);   // 바깥쪽 팔꿈치
-  return { E: pick, H: [S[0] + dx, S[1] + dy] };
+// ───────────── 유나 (정면) ─────────────
+const Y = LOOKS.yuna, P = Y.P;
+const UA = 0.165, FA = 0.155;   // 율동용 팔 길이 (키 S 기준, 머리·무릎까지 닿게 무 뽑기 때보다 조금 길게)
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const lerp = (a, b, k) => a + (b - a) * clamp01(k);
+const lp = (A, B, k) => [lerp(A[0], B[0], k), lerp(A[1], B[1], k)];
+const hex3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const shade = (h, k) => `rgb(${hex3(h).map(v => Math.round(v * (1 - k))).join(',')})`;
+const ell = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU); };
+
+function ik(ax, ay, bx, by, l1, l2, side) {   // 두 마디 팔: 팔꿈치는 늘 바깥쪽(side 쪽)으로
+  let dx = bx - ax, dy = by - ay; const d0 = Math.hypot(dx, dy) || 1e-6, max = (l1 + l2) * 0.999, min = Math.abs(l1 - l2) + 1e-3;
+  const d = Math.min(max, Math.max(min, d0)); dx = dx / d0 * d; dy = dy / d0 * d;
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), ux = dx / d, uy = dy / d;
+  const e1 = [ax + ux * a - uy * h, ay + uy * a + ux * h], e2 = [ax + ux * a + uy * h, ay + uy * a - ux * h];
+  return { E: (e1[0] - e2[0]) * side > 0 ? e1 : e2, H: [ax + dx, ay + dy] };
 }
 
-// ── 동작: 줄 번호 + 줄 안에서 몇 박째인지(u: 0~8) → 왼손 위치 · 오른손 위치(왼손을 거울처럼 뒤집음) ──
-const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
-const lp = (A, B, t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
-const mir = (p) => [400 - p[0], p[1]];
-const REST = [138, 328];
-const KNEE = [162, 386];   // 몸을 숙였을 때(crouch 1) 무릎 자리
-const BODY = [KNEE, [178, 304], [190, 252], [154, 222], [168, 64]];   // 무릎 · 배꼽 · 가슴 · 어깨 · 머리 (왼손 기준)
-const FLUT = [92, 286];   // 팔랑팔랑: 팔을 옆으로 벌리고 흔들기
-function choreo(line, u, bf) {
-  const pulse = Math.max(0, 1 - bf * 2.6);   // 박 시작에 1, 금세 0
-  const sw = Math.sin(u * Math.PI * 2);
-  if (line < 0) return { l: REST, r: mir(REST), props: -1, nose: 0 };
-  const tong = () => lp([150, 272], [191, 256], pulse);   // 주먹 통통통통
+// 몸의 자리 (발 사이 바닥이 원점, 위가 -). k = 쪼그려 앉은 정도, b = 통통 튀는 높이
+function frame(S, k, b) {
+  const hipY = -P.leg * S * 0.97 + k * 0.12 * S - b, T = P.torso * S, r = P.headR * S;
+  const shY = hipY - T * 0.88, headY = hipY - T - P.neck * S - r;
+  const kneeX = 0.075 * S + k * 0.07 * S, kneeY = (hipY - 0.03 * S) / 2;
+  // 왼쪽(화면 왼쪽, x<0) 기준 자리. 오른쪽은 x 를 뒤집어 쓴다
+  const at = {
+    rest: [-0.15 * S, shY + 0.3 * S], tongIn: [-0.03 * S, shY + 0.08 * S], tongOut: [-0.13 * S, shY + 0.13 * S],
+    chin: [-0.12 * r, headY + 0.86 * r], cheek: [-0.64 * r, headY + 0.42 * r], nose: [-0.1 * r, headY + 0.42 * r], eye: [-0.36 * r, headY + 0.2 * r],
+    up: [-0.16 * S, headY - 1.3 * r], head: [-0.84 * r, headY - 0.6 * r], flutter: [-0.32 * S, shY + 0.14 * S],
+    knee: [-kneeX, kneeY - 0.02 * S], belly: [-0.06 * S, hipY - 0.06 * S], chest: [-0.05 * S, shY + 0.07 * S], shoulder: [-0.1 * S, shY - 0.005 * S],
+    hip: [-0.14 * S, hipY - 0.04 * S], wide: [-0.36 * S, shY - 0.01 * S]
+  };
+  return { hipY, T, r, shY, headY, kneeX, kneeY, at, sh: [-P.shW * S, shY] };
+}
+const M = (p) => [-p[0], p[1]];
+
+// 동작: 줄 번호 + 줄 안에서 몇 박째인지(u: 0~8) → 두 손 자리 · 손 모양 · 소품
+function choreo(line, u, F) {
+  const A = F.at, bf = u - Math.floor(u), pulse = Math.max(0, 1 - bf * 2.6), sw = Math.sin(u * TAU);
+  const both = (l, shape, o = {}) => ({ l, r: M(l), ls: shape, rs: shape, ...o });
+  if (line < 0) return both(A.rest, 'open', { crouch: 0 });
+  const tong = () => both(lp(A.tongOut, A.tongIn, pulse), 'fist');   // 주먹 통통통통
   if (line <= 3) {
-    if (u < 4) return { l: tong(), r: mir(tong()), props: -1, nose: 0 };
+    if (u < 4) return tong();
     const q = (u - 4) / 4;
-    if (line === 0) { const l = [190 - 4 * Math.sin(u * 3), 196 + 24 * (0.5 + 0.5 * Math.sin((u - 4) * Math.PI))]; return { l, r: mir(l), props: 0, nose: 0 }; }       // 털보: 턱수염 쓸기
-    if (line === 1) return { l: [150, 306], r: [262 - 4 * pulse, 160 + 8 * pulse], props: 1, nose: 0 };                                                               // 혹부리: 볼의 혹 톡톡
-    if (line === 2) { const l = [190 - 16 * Math.min(1, q * 1.4), 140 + 2 * Math.sin(u * 5)]; return { l, r: mir(l), props: 2, nose: Math.min(1, q * 1.6) }; }       // 코주부: 코를 쭉
-    const l = [170 + 2 * sw, 119 + 2 * Math.cos(u * 6)]; return { l, r: mir(l), props: 3, nose: 0 };                                                                // 안경: 눈 동그라미
+    if (line === 0) { const l = [A.chin[0] - 0.08 * F.r * Math.sin(u * 3), A.chin[1] + 0.25 * F.r * (0.5 + 0.5 * Math.sin((u - 4) * Math.PI))]; return both(l, 'beard', { props: 0 }); }   // 털보: 수염 쓸기
+    if (line === 1) return { l: A.hip, r: [A.cheek[0] * -1 + 0.05 * F.r * pulse, A.cheek[1] + 0.06 * F.r * pulse], ls: 'open', rs: 'flat', props: 1 };                         // 혹부리: 볼의 혹 톡톡
+    if (line === 2) { const l = [A.nose[0] - 0.5 * F.r * clamp01(q * 1.4), A.nose[1]]; return both(l, 'fist', { props: 2, nose: clamp01(q * 1.6) }); }                      // 코주부: 코를 쭈욱
+    return both([A.eye[0] + 0.03 * F.r * sw, A.eye[1]], 'ring', { props: 3 });                                                                                                 // 안경: 손가락 동그라미
   }
   if (line === 4) {
-    if (u < 4) return { l: tong(), r: mir(tong()), props: -1, nose: 0 };
-    const up = [146 + 10 * Math.sin(u * 4), 36];
-    const l = lp([150, 272], up, (u - 4) / 1.2); return { l, r: mir(l), props: -1, nose: 0 };                                                                       // 손을 위로
+    if (u < 4) return tong();
+    const up = [A.up[0] + 0.05 * F.r * Math.sin(u * 5), A.up[1]];
+    return both(lp(A.tongOut, up, (u - 4) / 1.2), 'open');                                                                                                                    // 손을 위로
   }
   if (line === 5 || line === 11) {
-    if (u < 5.4) { const f = [FLUT[0] + 10 * Math.sin(u * 13), FLUT[1] + 14 * Math.cos(u * 13)]; const l = u < 0.8 ? lp(line === 5 ? [146, 36] : BODY[4], f, u / 0.8) : f; return { l, r: mir(l), props: -1, nose: 0 }; }   // 팔랑팔랑
-    const q = (u - 5.4) / 1.6; return { l: lp(FLUT, KNEE, q), r: mir(lp(FLUT, KNEE, q)), props: -1, nose: 0, crouch: q };                                             // 손을 무릎에 (몸을 숙여요)
+    if (u < 5.4) {
+      const f = [A.flutter[0] + 0.04 * 6 * Math.sin(u * 13) * F.r * 0.3, A.flutter[1] + 0.12 * F.r * Math.cos(u * 13)];
+      const from = line === 5 ? A.up : A.head;
+      return both(u < 0.8 ? lp(from, f, u / 0.8) : f, 'open', { wig: Math.sin(u * 13) * 0.25 });                                                                            // 팔랑팔랑
+    }
+    const q = (u - 5.4) / 1.6; return both(lp(A.flutter, A.knee, q), 'flat', { crouch: q });                                                                                   // 손을 무릎에
   }
-  const t = BODY[line - 6];                                                                                                                                          // 도레미파솔: 몸 짚기
-  let on = u < 4 ? [t[0], t[1] + 12 * pulse] : [t[0] + 3 * sw, t[1] + 3 * sw];
-  if (line === 9 && u >= 4) on = lp(t, [52, 214], Math.min(1, (u - 4) / 1)) ;                                                                                       // 어깨랍니다: 팔을 쭉 벌려요
-  const prev = line === 6 ? KNEE : BODY[line - 7];
-  const l = u < 0.7 ? lp(prev, t, u / 0.7) : on;
-  return { l, r: mir(l), props: line === 8 && u >= 4 ? 4 : -1, nose: 0, crouch: line === 6 ? 1 : line === 7 ? Math.max(0, 1 - u / 0.7) : 0 };
+  const spots = [A.knee, A.belly, A.chest, A.shoulder, A.head], t = spots[line - 6];                                                                                         // 도레미파솔: 몸 짚기
+  let on = u < 4 ? [t[0], t[1] + 0.06 * F.r * pulse] : [t[0] + 0.02 * F.r * sw, t[1] + 0.02 * F.r * sw];
+  if (line === 9 && u >= 4) on = lp(t, A.wide, (u - 4) / 1);                                                                                                                // 어깨랍니다: 팔을 쭉 벌려요
+  const prev = line === 6 ? A.knee : spots[line - 7];
+  const crouch = line === 6 ? 1 : line === 7 ? Math.max(0, 1 - u / 0.7) : 0;
+  return both(u < 0.7 ? lp(prev, t, u / 0.7) : on, line === 9 && u >= 4 ? 'open' : 'flat', { crouch, props: line === 8 && u >= 4 ? 4 : -1 });
 }
 
-const SKIN = '#f7d6b4', DRESS = '#ff8fa3', HAIR = '#5a3a28';
+// 손: shape = open(쫙) · flat(모은 손) · fist(주먹) · beard(손가락 아래로) · ring(엄지·검지 동그라미). side: -1 화면 왼쪽 손
+function drawHand(c, H, E, shape, side, S, F, wig = 0) {
+  const hr = 0.05 * S, skin = Y.skin, ol = shade(Y.skinEdge, 0.25);
+  let ang = Math.atan2(H[1] - E[1], H[0] - E[0]);
+  if (shape === 'beard') ang = Math.PI / 2 + side * 0.25;   // 손가락이 아래로 (수염 쓸기)
+  const fw = hr * 0.36, dir = (a, l) => [Math.cos(a) * l, Math.sin(a) * l];
+  const finger = (a, len, base = 0.5) => { const [bx, by] = dir(a, hr * base), [tx, ty] = dir(a, hr * base + len); strokeLimb(c, [H[0] + bx, H[1] + by, H[0] + tx, H[1] + ty], fw, skin, ol); };
+  if (shape === 'ring') {
+    const rr = F.r * 0.2, out = [H[0] - side * 0 + (E[0] - H[0]) / (Math.hypot(E[0] - H[0], E[1] - H[1]) || 1) * (rr + hr * 0.5), H[1] + (E[1] - H[1]) / (Math.hypot(E[0] - H[0], E[1] - H[1]) || 1) * (rr + hr * 0.5)];
+    c.lineWidth = fw + 3; c.strokeStyle = ol; ell(c, H[0], H[1], rr, rr * 0.92); c.stroke();
+    c.lineWidth = fw; c.strokeStyle = skin; ell(c, H[0], H[1], rr, rr * 0.92); c.stroke();
+    ell(c, out[0], out[1], hr * 0.85, hr * 0.8); c.fillStyle = skin; c.fill(); c.lineWidth = Math.max(1.2, S * 0.005); c.strokeStyle = ol; c.stroke();
+    return;
+  }
+  if (shape === 'fist') {
+    ell(c, H[0], H[1], hr * 1.05, hr * 0.98); c.fillStyle = skin; c.fill(); c.lineWidth = Math.max(1.2, S * 0.005); c.strokeStyle = ol; c.stroke();
+    c.strokeStyle = shade(Y.skinEdge, 0.15); c.lineWidth = Math.max(1, S * 0.004);
+    for (let i = -1; i <= 1; i++) { const a = ang + Math.PI / 2 * 0 + i * 0.5, [x, y] = dir(a, hr * 0.62); c.beginPath(); c.arc(H[0] + x, H[1] + y, hr * 0.28, a - 1.3, a + 1.3); c.stroke(); }
+    const ta = ang - side * 1.7, [tx, ty] = dir(ta, hr * 0.55);
+    ell(c, H[0] + tx, H[1] + ty, hr * 0.42, hr * 0.26, ta); c.fillStyle = skin; c.fill(); c.strokeStyle = ol; c.stroke();
+    return;
+  }
+  const spread = shape === 'open' ? 0.36 : shape === 'beard' ? 0.22 : 0.15;
+  const lens = [0.9, 1.05, 1.0, 0.8];
+  [-1.5, -0.5, 0.5, 1.5].forEach((k, i) => finger(ang + k * spread + wig * (i % 2 ? 1 : -1) * 0.5, hr * lens[i] * (shape === 'beard' ? 0.9 + 0.1 * Math.sin(i) : 1)));
+  finger(ang - side * (shape === 'open' ? 1.25 : 0.9), hr * 0.55, 0.35);   // 엄지
+  ell(c, H[0], H[1], hr * 0.95, hr * 0.9, ang); c.fillStyle = skin; c.fill(); c.lineWidth = Math.max(1.2, S * 0.005); c.strokeStyle = ol; c.stroke();
+}
+
+function drawArm(c, sh, hand, S, shape, side, F, wig) {
+  const { E, H } = ik(sh[0], sh[1], hand[0], hand[1], UA * S, FA * S, side);
+  const w = P.limbW * S * 0.9;
+  strokeLimb(c, [sh[0], sh[1], E[0], E[1], H[0], H[1]], w, Y.skin, shade(Y.skinEdge, 0.25));
+  strokeLimb(c, [sh[0], sh[1], lerp(sh[0], E[0], 0.4), lerp(sh[1], E[1], 0.4)], w * 1.25, Y.shirt, shade(Y.shirt, 0.3));   // 반팔
+  drawHand(c, H, E, shape, side, S, F, wig);
+}
+
+function drawLegFront(c, hipX, hipY, kneeX, kneeY, footX, S) {
+  const w = P.limbW * S * 1.1;
+  strokeLimb(c, [hipX, hipY, kneeX, kneeY, footX, -0.03 * S], w, Y.pants, shade(Y.pants, 0.35));
+  const bx = lerp(kneeX, footX, 0.4), by = lerp(kneeY, -0.03 * S, 0.4);
+  strokeLimb(c, [bx, by, footX, -0.03 * S], w * 1.18, Y.boots, shade(Y.boots, 0.35));
+  c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1.5, S * 0.012); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(bx - w * 0.6, by); c.lineTo(bx + w * 0.6, by); c.stroke();
+  ell(c, footX, -0.012 * S, 0.055 * S, 0.03 * S); c.fillStyle = Y.boots; c.fill(); c.strokeStyle = shade(Y.boots, 0.35); c.lineWidth = Math.max(1.2, S * 0.006); c.stroke();
+  ell(c, footX - 0.015 * S, -0.022 * S, 0.016 * S, 0.008 * S); c.fillStyle = 'rgba(255,255,255,0.55)'; c.fill();
+}
+
+// 영감님 소품 (머리 가운데가 원점, r = 머리 반지름)
+function drawProps(c, which, r, nose) {
+  if (which === 0) {   // 털보: 하얀 수염
+    c.fillStyle = '#ffffff'; c.strokeStyle = '#cbd5e1'; c.lineWidth = Math.max(1.2, r * 0.03);
+    [[-0.42, 0.78, 0.2], [0.42, 0.78, 0.2], [-0.26, 0.98, 0.24], [0.26, 0.98, 0.24], [0, 1.1, 0.28], [-0.12, 1.28, 0.18], [0.14, 1.3, 0.18]].forEach(([x, y, k]) => { ell(c, x * r, y * r, k * r, k * r); c.fill(); c.stroke(); });
+    [[-1, 0.46], [1, 0.46]].forEach(([sd, y]) => { ell(c, sd * 0.17 * r, y * r, 0.19 * r, 0.07 * r, sd * -0.25); c.fill(); c.stroke(); });   // 콧수염
+  } else if (which === 1) {   // 혹부리: 볼에 혹
+    const x = 0.66 * r, y = 0.44 * r, k = 0.2 * r;
+    const g = c.createRadialGradient(x - k * 0.3, y - k * 0.3, k * 0.1, x, y, k); g.addColorStop(0, '#ffd1d8'); g.addColorStop(1, '#f28b9c');
+    ell(c, x, y, k, k * 0.95); c.fillStyle = g; c.fill(); c.strokeStyle = '#d9667a'; c.lineWidth = Math.max(1.2, r * 0.03); c.stroke();
+    ell(c, x - k * 0.35, y - k * 0.35, k * 0.25, k * 0.18); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fill();
+  } else if (which === 2) {   // 코주부: 커다란 빨간 코
+    const k = (0.09 + 0.16 * nose) * r, y = 0.4 * r;
+    const g = c.createRadialGradient(-k * 0.3, y - k * 0.3, k * 0.1, 0, y, k); g.addColorStop(0, '#ffb4a2'); g.addColorStop(1, '#ef5b46');
+    ell(c, 0, y, k, k * 0.9); c.fillStyle = g; c.fill(); c.strokeStyle = '#c2412d'; c.lineWidth = Math.max(1.2, r * 0.03); c.stroke();
+    ell(c, -k * 0.35, y - k * 0.35, k * 0.25, k * 0.18); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fill();
+  } else if (which === 3) {   // 안경
+    c.lineWidth = Math.max(2, r * 0.06); c.strokeStyle = '#3f3a52';
+    [-1, 1].forEach(sd => { ell(c, sd * 0.36 * r, 0.2 * r, 0.25 * r, 0.23 * r); c.fillStyle = 'rgba(191,219,254,0.3)'; c.fill(); c.stroke(); });
+    c.beginPath(); c.moveTo(-0.12 * r, 0.16 * r); c.quadraticCurveTo(0, 0.1 * r, 0.12 * r, 0.16 * r); c.stroke();
+  }
+}
+function drawHeart(c, x, y, k) {
+  c.beginPath(); c.moveTo(x, y + k * 0.9);
+  c.bezierCurveTo(x - k * 1.4, y, x - k * 0.9, y - k * 1.1, x, y - k * 0.4);
+  c.bezierCurveTo(x + k * 0.9, y - k * 1.1, x + k * 1.4, y, x, y + k * 0.9); c.closePath();
+  const g = c.createLinearGradient(0, y - k, 0, y + k); g.addColorStop(0, '#ff8fb1'); g.addColorStop(1, '#f0386b');
+  c.fillStyle = g; c.fill(); c.strokeStyle = '#d6336c'; c.lineWidth = Math.max(1.5, k * 0.08); c.stroke();
+  ell(c, x - k * 0.45, y - k * 0.35, k * 0.22, k * 0.14, -0.5); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fill();
+}
+
+// ───────────── 가사 위 그림 (줄마다) ─────────────
+const NOTE_COL = { do: '#ff6b6b', re: '#ffa94d', mi: '#fcc419', fa: '#51cf66', sol: '#4dabf7' };
+const NOTE_TXT = { do: '도', re: '레', mi: '미', fa: '파', sol: '솔' };
+function LineIcon({ kind }) {
+  if (NOTE_COL[kind]) {
+    const col = NOTE_COL[kind];
+    return (
+      <svg viewBox="0 0 120 120" width="100%" height="100%">
+        <circle cx="60" cy="62" r="50" fill={col} />
+        <circle cx="60" cy="58" r="50" fill={col} stroke="#fff" strokeWidth="6" />
+        <ellipse cx="42" cy="34" rx="16" ry="9" fill="#fff" opacity="0.45" transform="rotate(-25 42 34)" />
+        <text x="60" y="76" textAnchor="middle" fontFamily={JUA} fontSize="50" fill="#fff">{NOTE_TXT[kind]}</text>
+        <g transform="translate(88 14)" fill="#fff" stroke={col} strokeWidth="3"><ellipse cx="6" cy="22" rx="9" ry="7" /><path d="M14 22 L14 0 L26 6" fill="none" strokeWidth="4" stroke="#fff" /></g>
+      </svg>
+    );
+  }
+  if (kind === 'hands') {
+    const hand = (x, flip) => (
+      <g transform={`translate(${x} 70) scale(${flip ? -1 : 1} 1)`}>
+        {[-18, -6, 6, 18].map((dx, i) => <rect key={i} x={dx - 6} y={-48 + Math.abs(dx) * 0.6} width="12" height="34" rx="6" fill="#ffe1c8" stroke="#e8a980" strokeWidth="2.5" />)}
+        <rect x="18" y="-14" width="11" height="24" rx="5.5" fill="#ffe1c8" stroke="#e8a980" strokeWidth="2.5" transform="rotate(40 24 0)" />
+        <ellipse cx="0" cy="0" rx="24" ry="22" fill="#ffe1c8" stroke="#e8a980" strokeWidth="2.5" />
+        <circle cx="-8" cy="4" r="5" fill="#ffb3c1" opacity="0.7" />
+      </g>
+    );
+    return (
+      <svg viewBox="0 0 120 120" width="100%" height="100%">
+        {hand(36, false)}{hand(84, true)}
+        <path d="M14 30 L6 22 M18 18 L14 8 M106 30 L114 22 M102 18 L106 8" stroke="#ffa94d" strokeWidth="5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === 'butterfly') {
+    return (
+      <svg viewBox="0 0 120 120" width="100%" height="100%">
+        <g>
+          <path d="M58 58 C30 18 4 30 12 54 C18 70 40 70 58 62Z" fill="#c4b5fd" stroke="#8b5cf6" strokeWidth="3" />
+          <path d="M62 58 C90 18 116 30 108 54 C102 70 80 70 62 62Z" fill="#fbcfe8" stroke="#ec4899" strokeWidth="3" />
+          <path d="M58 64 C38 70 26 92 40 100 C52 104 58 86 58 70Z" fill="#a5d8ff" stroke="#4dabf7" strokeWidth="3" />
+          <path d="M62 64 C82 70 94 92 80 100 C68 104 62 86 62 70Z" fill="#ffd8a8" stroke="#ff922b" strokeWidth="3" />
+          <circle cx="30" cy="48" r="6" fill="#fff" opacity="0.8" /><circle cx="90" cy="48" r="6" fill="#fff" opacity="0.8" />
+          <rect x="55" y="40" width="10" height="56" rx="5" fill="#5f3dc4" />
+          <path d="M58 42 C54 30 48 24 42 22 M62 42 C66 30 72 24 78 22" stroke="#5f3dc4" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <circle cx="42" cy="22" r="4" fill="#5f3dc4" /><circle cx="78" cy="22" r="4" fill="#5f3dc4" />
+        </g>
+      </svg>
+    );
+  }
+  // 영감님 얼굴 (털보 · 혹부리 · 코주부 · 안경)
+  return (
+    <svg viewBox="0 0 120 120" width="100%" height="100%">
+      <circle cx="60" cy="62" r="44" fill="#ffe1c8" stroke="#e8a980" strokeWidth="3" />
+      <ellipse cx="17" cy="64" rx="8" ry="11" fill="#ffe1c8" stroke="#e8a980" strokeWidth="3" /><ellipse cx="103" cy="64" rx="8" ry="11" fill="#ffe1c8" stroke="#e8a980" strokeWidth="3" />
+      <path d="M20 50 C18 34 30 30 34 38 M100 50 C102 34 90 30 86 38" fill="#f1f3f5" stroke="#ced4da" strokeWidth="4" strokeLinecap="round" />
+      <ellipse cx="46" cy="32" rx="13" ry="5" fill="#fff" opacity="0.6" />
+      <path d="M36 50 Q44 44 52 50 M68 50 Q76 44 84 50" stroke="#adb5bd" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M38 62 Q45 56 52 62 M68 62 Q75 56 82 62" stroke="#3b2a20" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <ellipse cx="34" cy="76" rx="9" ry="6" fill="#ffa8b8" opacity="0.7" /><ellipse cx="86" cy="76" rx="9" ry="6" fill="#ffa8b8" opacity="0.7" />
+      {kind === 'beard' && <g fill="#fff" stroke="#ced4da" strokeWidth="2.5">
+        <circle cx="38" cy="92" r="14" /><circle cx="82" cy="92" r="14" /><circle cx="50" cy="104" r="14" /><circle cx="70" cy="104" r="14" /><circle cx="60" cy="96" r="15" />
+        <path d="M44 80 Q52 74 60 80 Q68 74 76 80 Q68 86 60 82 Q52 86 44 80Z" />
+      </g>}
+      {kind !== 'beard' && <path d="M50 86 Q60 94 70 86" stroke="#c2255c" strokeWidth="4" fill="none" strokeLinecap="round" />}
+      {kind === 'bump' && <g><circle cx="88" cy="80" r="12" fill="#f8a5b5" stroke="#e0667c" strokeWidth="3" /><ellipse cx="84" cy="75" rx="4" ry="3" fill="#fff" opacity="0.8" /></g>}
+      {kind === 'nose' ? <g><circle cx="60" cy="72" r="13" fill="#f76b55" stroke="#c2412d" strokeWidth="3" /><ellipse cx="55" cy="67" rx="4" ry="3" fill="#fff" opacity="0.8" /></g>
+        : <ellipse cx="60" cy="72" rx="5" ry="4" fill="#f0b38f" />}
+      {kind === 'glasses' && <g fill="rgba(191,219,254,0.35)" stroke="#3f3a52" strokeWidth="4"><circle cx="45" cy="61" r="13" /><circle cx="75" cy="61" r="13" /><path d="M58 60 Q60 57 62 60" fill="none" /></g>}
+    </svg>
+  );
+}
 
 export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
   const [view, setView] = useState('list');   // list | play
-  const dance = { id: 'tongtong', title: '통통통통 영감님', icon: '👴', match: '통통통통' };
+  const dance = { id: 'tongtong', title: '통통통통 영감님', match: '통통통통' };
   const song = songs.find(s => s.title.includes(dance.match));
   const [playing, setPlaying] = useState(false);
   const [cues, setCues] = useState(loadCues);
   const [lineIdx, setLineIdx] = useState(-1);
   const [cueIdx, setCueIdx] = useState(-1);   // -1 전주 · -2 다 부름
   const [wordIdx, setWordIdx] = useState(-1);
-  const [props, setProps] = useState(-1);
   const [ended, setEnded] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncCount, setSyncCount] = useState(0);
-  const audioRef = useRef(null), raf = useRef(0), st = useRef({ lh: [...REST], rh: mir(REST), dy: 0 });
-  const cuesRef = useRef(cues), syncRef = useRef([]);
-  const refs = useRef({});
+  const audioRef = useRef(null), raf = useRef(0), cvRef = useRef(null), boxRef = useRef(null);
+  const st = useRef(null), cuesRef = useRef(cues), syncRef = useRef([]), t0 = useRef(0);
   useEffect(() => { cuesRef.current = cues; }, [cues]);
 
-  const stop = () => { cancelAnimationFrame(raf.current); if (audioRef.current) { audioRef.current.onended = null; audioRef.current.pause(); audioRef.current = null; } setPlaying(false); };
-  useEffect(() => () => stop(), []);
+  const stopAudio = () => { if (audioRef.current) { audioRef.current.onended = null; audioRef.current.pause(); audioRef.current = null; } setPlaying(false); };
+  useEffect(() => () => stopAudio(), []);
 
-  const draw = (c, t) => {
-    const s = st.current, r = refs.current;
-    const k = 1 - Math.exp(-0.016 * 18);
-    s.lh = [s.lh[0] + (c.l[0] - s.lh[0]) * k, s.lh[1] + (c.l[1] - s.lh[1]) * k];
-    s.rh = [s.rh[0] + (c.r[0] - s.rh[0]) * k, s.rh[1] + (c.r[1] - s.rh[1]) * k];
-    s.dy += (c.dy - s.dy) * k; s.cr = (s.cr || 0) + ((c.crouch || 0) - (s.cr || 0)) * k;
-    const dy = s.dy + 34 * s.cr, hip = 340 + dy, kx = 18 * s.cr, ky = (hip + 470) / 2;
-    const a = elbowOf([160, 216], s.lh, -1), b = elbowOf([240, 216], s.rh, 1);
-    if (r.la) { r.la.setAttribute('d', `M160 216 L${a.E[0]} ${a.E[1]}`); r.lf.setAttribute('d', `M${a.E[0]} ${a.E[1]} L${a.H[0]} ${a.H[1]}`); r.lhand.setAttribute('cx', a.H[0]); r.lhand.setAttribute('cy', a.H[1]); }
-    if (r.ra) { r.ra.setAttribute('d', `M240 216 L${b.E[0]} ${b.E[1]}`); r.rf.setAttribute('d', `M${b.E[0]} ${b.E[1]} L${b.H[0]} ${b.H[1]}`); r.rhand.setAttribute('cx', b.H[0]); r.rhand.setAttribute('cy', b.H[1]); }
-    if (r.body) r.body.setAttribute('transform', `translate(0 ${dy.toFixed(1)})`);
-    if (r.legs) r.legs.setAttribute('d', `M182 ${hip} L${176 - kx} ${ky} L180 470 M218 ${hip} L${224 + kx} ${ky} L220 470`);
-    if (r.mouth) r.mouth.setAttribute('ry', (3 + c.mouth).toFixed(1));
-    if (r.eyes) r.eyes.setAttribute('transform', ((t * 1000) % 3200 < 130) ? 'translate(0 120) scale(1 0.15) translate(0 -120)' : '');
-    if (r.nose) r.nose.setAttribute('r', (11 + 15 * c.nose).toFixed(1));
-  };
+  // 그리기: 화면을 보는 동안 계속 (노래가 멈춰 있으면 살랑살랑 쉬기)
+  useEffect(() => {
+    if (view !== 'play') return undefined;
+    const cv = cvRef.current, box = boxRef.current; if (!cv || !box) return undefined;
+    const c = cv.getContext('2d');
+    let W = 0, H = 0, dpr = 1, last = performance.now();
+    const fit = () => { const rc = box.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = rc.width; H = rc.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(box);
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const au = audioRef.current, cs = cuesRef.current, tm = au ? au.currentTime : 0, wall = (now - t0.current) / 1000;
+      let i = -1; if (au) for (let k = 0; k < cs.length; k++) if (tm >= cs[k]) i = k;
+      let line = -1, u = 0;
+      if (i >= 0) { const end = i + 1 < cs.length ? cs[i + 1] : cs[i] + LINE_SEC; if (tm < end + 0.6) { line = PASS[i]; u = Math.min(7.99, (tm - cs[i]) / (end - cs[i]) * 8); } else i = -2; }
+      const S = Math.min(H * 0.9, W * 1.05), F0 = frame(S, 0, 0);
+      const bf = u - Math.floor(u);
+      const bounce = line < 0 ? (au && !au.paused ? 0.012 * S * Math.abs(Math.sin(tm * Math.PI / 0.4615)) : 0.006 * S * (0.5 + 0.5 * Math.sin(wall * 2))) : 0.02 * S * Math.max(0, 1 - bf * 2.6);
+      const pose = choreo(line, u, F0);
+      // 부드럽게 따라가기
+      const s = st.current || (st.current = { l: [...pose.l], r: [...pose.r], cr: 0, b: 0 });
+      const k = 1 - Math.exp(-dt * 18);
+      s.cr += ((pose.crouch || 0) - s.cr) * k; s.b += (bounce - s.b) * Math.min(1, k * 1.5);
+      const F = frame(S, s.cr, s.b);
+      const target = choreo(line, u, F);
+      s.l = [s.l[0] + (target.l[0] - s.l[0]) * k, s.l[1] + (target.l[1] - s.l[1]) * k];
+      s.r = [s.r[0] + (target.r[0] - s.r[0]) * k, s.r[1] + (target.r[1] - s.r[1]) * k];
 
-  const loop = () => {
-    const au = audioRef.current; if (!au) return;
-    const t = au.currentTime, cs = cuesRef.current;
-    let i = -1; for (let k = 0; k < cs.length; k++) if (t >= cs[k]) i = k;
-    let line = -1, u = 0;
-    if (i >= 0) { const end = i + 1 < cs.length ? cs[i + 1] : cs[i] + LINE_SEC; if (t < end + 0.6) { line = PASS[i]; u = Math.min(7.99, (t - cs[i]) / (end - cs[i]) * 8); } else i = -2; }
-    const bf = u - Math.floor(u);
-    const c = choreo(line, u, bf);
-    c.dy = line < 0 ? 4 * Math.max(0, Math.sin(t * 6)) : 10 * Math.max(0, 1 - bf * 2.6);
-    c.mouth = line < 0 ? 0 : 9 * Math.abs(Math.sin(u * Math.PI));
-    draw(c, t);
-    setLineIdx(p => (p === line ? p : line)); setCueIdx(p => (p === i ? p : i)); setProps(p => (p === c.props ? p : c.props));
-    if (line >= 0) { const words = LYRICS[line].text.split(' '); const w = Math.min(words.length - 1, Math.floor(u / 8 * words.length * 1.0)); setWordIdx(p => (p === w ? p : w)); }
-    raf.current = requestAnimationFrame(loop);
-  };
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      c.save(); c.translate(W / 2, H * 0.96);
+      ell(c, 0, 0, S * 0.2, S * 0.03); c.fillStyle = 'rgba(120,60,80,0.15)'; c.fill();
+      const hipX = P.hipW * S;
+      drawLegFront(c, -hipX, F.hipY, -F.kneeX, F.kneeY, -0.07 * S, S);
+      drawLegFront(c, hipX, F.hipY, F.kneeX, F.kneeY, 0.07 * S, S);
+      c.save(); c.translate(0, F.hipY); drawTorso(c, Y, S, wall); c.restore();
+      const singing = line >= 0 && Math.floor(u * 2) % 2 === 0;
+      c.save(); c.translate(0, F.headY); c.rotate(Math.sin(u * Math.PI) * 0.04 * (line >= 0 ? 1 : 0));
+      drawHead(c, Y, F.r, line < 0 ? 'smile' : singing ? 'laugh' : 'smile', wall, 0.2, true);
+      if (target.props >= 0 && target.props <= 3) drawProps(c, target.props, F.r, target.nose || 0);
+      c.restore();
+      if (target.props === 4) drawHeart(c, 0, F.shY + 0.04 * S, 0.06 * S * (1 + 0.08 * Math.sin(wall * 8)));
+      drawArm(c, F.sh, s.l, S, target.ls, -1, F, target.wig || 0);
+      drawArm(c, M(F.sh), s.r, S, target.rs, 1, F, -(target.wig || 0));
+      c.restore();
+
+      setLineIdx(p => (p === line ? p : line)); setCueIdx(p => (p === i ? p : i));
+      if (line >= 0) { const n = LYRICS[line].text.split(' ').length; const w = Math.min(n - 1, Math.floor(u / 8 * n)); setWordIdx(p => (p === w ? p : w)); }
+      raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf.current); ro.disconnect(); };
+  }, [view]);
 
   const begin = () => {
     if (!song) return;
-    stop(); stopVoice?.(); onSongStart?.();
-    const au = new Audio(song.url); audioRef.current = au; setEnded(false); setLineIdx(-1);
+    stopAudio(); stopVoice?.(); onSongStart?.();
+    const au = new Audio(song.url); audioRef.current = au; setEnded(false);
     if (import.meta.env.DEV) window.__danceAudio = au;   // 개발 화면 확인용
-    au.onended = () => { cancelAnimationFrame(raf.current); setPlaying(false); setEnded(true); setLineIdx(-1); setProps(-1); setSyncing(false); };
-    au.play().then(() => { setPlaying(true); raf.current = requestAnimationFrame(loop); }).catch(() => setPlaying(false));
+    au.onended = () => { audioRef.current = null; setPlaying(false); setEnded(true); setSyncing(false); };
+    au.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
   };
   const toggle = () => {
     const au = audioRef.current;
     if (!au || ended) { begin(); return; }
-    if (au.paused) { au.play(); setPlaying(true); raf.current = requestAnimationFrame(loop); } else { au.pause(); setPlaying(false); cancelAnimationFrame(raf.current); }
+    if (au.paused) { au.play(); setPlaying(true); } else { au.pause(); setPlaying(false); }
   };
   // 싱크 맞추기: 노래를 처음부터 틀고, 새 줄이 시작될 때마다 '다음 줄' 을 눌러 시각을 기록
   const startSync = () => { syncRef.current = []; setSyncCount(0); setSyncing(true); begin(); };
@@ -156,15 +341,14 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
     if (syncRef.current.length >= PASS.length) { localStorage.setItem(SYNC_KEY, JSON.stringify(syncRef.current)); setCues(syncRef.current.slice()); setSyncing(false); }
   };
   const resetSync = () => { localStorage.removeItem(SYNC_KEY); setCues(DEFAULT_CUES); };
-
-  const goList = () => { stop(); setView('list'); setLineIdx(-1); setProps(-1); setEnded(false); setSyncing(false); };
+  const goList = () => { stopAudio(); setView('list'); setLineIdx(-1); setEnded(false); setSyncing(false); };
 
   if (view === 'list') {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 16, background: 'linear-gradient(180deg,#fff1f2,#fef9c3)', borderRadius: 28 }}>
-        <div style={{ fontFamily: JUA, fontSize: '1.8rem', color: '#9f1239' }}>💃 어떤 율동을 할까요?</div>
-        <button onClick={() => { setView('play'); setEnded(false); }} disabled={!song} style={{ border: 'none', borderRadius: 32, padding: '22px 36px', background: '#fff', boxShadow: '0 14px 28px -14px rgba(159,18,57,0.5)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 18, fontFamily: JUA, fontSize: '2rem', color: '#7a1c3a', touchAction: 'manipulation' }}>
-          <span style={{ fontSize: '3.4rem' }}>{dance.icon}</span>{dance.title}
+        <div style={{ fontFamily: JUA, fontSize: '1.8rem', color: '#9f1239' }}>어떤 율동을 할까요?</div>
+        <button onClick={() => { setView('play'); setEnded(false); }} disabled={!song} style={{ border: 'none', borderRadius: 32, padding: '18px 34px 18px 18px', background: '#fff', boxShadow: '0 14px 28px -14px rgba(159,18,57,0.5)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 16, fontFamily: JUA, fontSize: '2rem', color: '#7a1c3a', touchAction: 'manipulation' }}>
+          <span style={{ width: 96, height: 96, display: 'block' }}><LineIcon kind="beard" /></span>{dance.title}
         </button>
         {!song && <div style={{ color: '#9f1239' }}>노래 파일을 찾지 못했어요</div>}
       </div>
@@ -177,65 +361,20 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, gap: 8, position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
         <button onClick={goList} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 16px', background: '#ffe4e6', color: '#9f1239', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', touchAction: 'manipulation' }}>← 율동 목록</button>
-        <div style={{ fontFamily: JUA, fontSize: '1.4rem', color: '#7a1c3a', flex: 1, textAlign: 'center' }}>{dance.icon} {dance.title}</div>
-        <button onClick={syncing ? () => { stop(); setSyncing(false); } : startSync} title="가사 시작 시각 맞추기" style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 14px', background: syncing ? '#fecaca' : '#f1f5f9', color: '#64748b', fontSize: '0.85rem', cursor: 'pointer', touchAction: 'manipulation' }}>⚙ 싱크 맞추기</button>
+        <div style={{ fontFamily: JUA, fontSize: '1.4rem', color: '#7a1c3a', flex: 1, textAlign: 'center' }}>{dance.title}</div>
+        <button onClick={syncing ? () => { stopAudio(); setSyncing(false); } : startSync} title="가사 시작 시각 맞추기" style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 14px', background: syncing ? '#fecaca' : '#f1f5f9', color: '#64748b', fontSize: '0.85rem', cursor: 'pointer', touchAction: 'manipulation' }}>⚙ 싱크 맞추기</button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', background: 'linear-gradient(180deg,#fff1f2 0%,#fef9c3 70%,#d9f99d 70%,#bef264 100%)', borderRadius: 28, overflow: 'hidden', position: 'relative' }}>
-        <svg viewBox="0 0 400 520" style={{ height: '100%', maxWidth: '45%', flexShrink: 0, margin: '0 auto' }} preserveAspectRatio="xMidYMax meet">
-          <ellipse cx="200" cy="492" rx="110" ry="14" fill="rgba(0,0,0,0.12)" />
-          <path ref={el => { refs.current.legs = el; }} d="M182 340 L176 405 L180 470 M218 340 L224 405 L220 470" stroke={SKIN} strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <ellipse cx="176" cy="480" rx="24" ry="12" fill="#e8505b" /><ellipse cx="224" cy="480" rx="24" ry="12" fill="#e8505b" />
-          <g ref={el => { refs.current.body = el; }}>
-            {/* 몸 */}
-            <path d="M156 214 C156 200 244 200 244 214 L262 352 C262 364 138 364 138 352Z" fill={DRESS} stroke="#d96078" strokeWidth="3" />
-            <path d="M162 214 L238 214" stroke="#fff" strokeWidth="6" opacity="0.5" />
-            {/* 머리 */}
-            <circle cx="140" cy="62" r="26" fill={HAIR} /><circle cx="260" cy="62" r="26" fill={HAIR} />
-            <circle cx="200" cy="125" r="74" fill={HAIR} />
-            <circle cx="200" cy="132" r="66" fill={SKIN} />
-            <path d="M138 108 C150 70 250 70 262 108 C240 92 160 92 138 108Z" fill={HAIR} />
-            <circle cx="150" cy="150" r="10" fill="#ff9aa8" opacity="0.6" /><circle cx="250" cy="150" r="10" fill="#ff9aa8" opacity="0.6" />
-            <g ref={el => { refs.current.eyes = el; }} style={{ transformOrigin: '200px 120px' }}>
-              <ellipse cx="172" cy="120" rx="8" ry="10" fill="#3b2a22" /><ellipse cx="228" cy="120" rx="8" ry="10" fill="#3b2a22" />
-              <circle cx="175" cy="116" r="3" fill="#fff" /><circle cx="231" cy="116" r="3" fill="#fff" />
-            </g>
-            <ellipse ref={el => { refs.current.mouth = el; }} cx="200" cy="165" rx="14" ry="3" fill="#c0392b" />
-            {/* 소품: 줄마다 바뀌는 영감님 얼굴 */}
-            <g style={{ opacity: props === 0 ? 1 : 0, transition: 'opacity .25s' }}>   {/* 털보 수염 */}
-              <path d="M146 160 C150 230 250 230 254 160 C240 190 160 190 146 160Z" fill="#d9d9d9" stroke="#9ca3af" strokeWidth="3" />
-              <path d="M150 140 C170 150 230 150 250 140" stroke="#d9d9d9" strokeWidth="9" fill="none" strokeLinecap="round" />
-            </g>
-            <g style={{ opacity: props === 1 ? 1 : 0, transition: 'opacity .25s' }}>   {/* 혹 */}
-              <circle cx="258" cy="158" r="17" fill="#f4a3a8" stroke="#d9777f" strokeWidth="3" /><circle cx="253" cy="152" r="5" fill="#fff" opacity="0.55" />
-            </g>
-            <g style={{ opacity: props === 2 ? 1 : 0, transition: 'opacity .25s' }}>   {/* 커다란 코 */}
-              <circle ref={el => { refs.current.nose = el; }} cx="200" cy="146" r="11" fill="#f08a6a" stroke="#d96a4a" strokeWidth="3" />
-            </g>
-            <g style={{ opacity: props === 3 ? 1 : 0, transition: 'opacity .25s' }}>   {/* 안경 */}
-              <circle cx="172" cy="120" r="26" fill="rgba(191,219,254,0.35)" stroke="#334155" strokeWidth="5" /><circle cx="228" cy="120" r="26" fill="rgba(191,219,254,0.35)" stroke="#334155" strokeWidth="5" />
-              <path d="M198 118 L202 118" stroke="#334155" strokeWidth="5" />
-            </g>
-            {/* 팔 */}
-            <path ref={el => { refs.current.la = el; }} d="M160 216 L110 300" stroke={DRESS} strokeWidth="28" strokeLinecap="round" />
-            <path ref={el => { refs.current.lf = el; }} d="M110 300 L138 328" stroke={SKIN} strokeWidth="22" strokeLinecap="round" />
-            <circle ref={el => { refs.current.lhand = el; }} cx="138" cy="328" r="15" fill={SKIN} stroke="#e0b48a" strokeWidth="2" />
-            <path ref={el => { refs.current.ra = el; }} d="M240 216 L290 300" stroke={DRESS} strokeWidth="28" strokeLinecap="round" />
-            <path ref={el => { refs.current.rf = el; }} d="M290 300 L262 328" stroke={SKIN} strokeWidth="22" strokeLinecap="round" />
-            <circle ref={el => { refs.current.rhand = el; }} cx="262" cy="328" r="15" fill={SKIN} stroke="#e0b48a" strokeWidth="2" />
-            <g style={{ opacity: props === 4 ? 1 : 0, transition: 'opacity .25s' }}>   {/* 가슴 하트 */}
-              <path d="M200 268 C176 250 176 226 192 226 C198 226 200 232 200 234 C200 232 202 226 208 226 C224 226 224 250 200 268Z" fill="#ff5c8a" stroke="#e11d48" strokeWidth="3" />
-            </g>
-          </g>
-        </svg>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', background: 'linear-gradient(180deg,#fff1f2 0%,#fef9c3 72%,#d9f99d 72%,#bef264 100%)', borderRadius: 28, overflow: 'hidden', position: 'relative' }}>
+        <div ref={boxRef} style={{ width: '44%', flexShrink: 0, position: 'relative' }}><canvas ref={cvRef} style={{ position: 'absolute', inset: 0 }} /></div>
         {/* 가사 */}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: '0 14px', textAlign: 'center' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '0 14px', textAlign: 'center' }}>
           {cur ? <>
-            <div style={{ fontSize: 'min(9vh, 6vw)' }}>{cur.icon}</div>
-            <div style={{ fontFamily: JUA, fontSize: 'clamp(1.8rem, 5.2vw, 3.4rem)', lineHeight: 1.35, wordBreak: 'keep-all' }}>
-              {words.map((w, k) => <span key={k} style={{ color: k <= wordIdx ? '#e11d48' : '#9a8f94', transition: 'color .15s', marginRight: '0.45em', display: 'inline-block', transform: k === wordIdx ? 'scale(1.12)' : 'none' }}>{w}</span>)}
+            <div key={cueIdx} style={{ width: 'min(20vh, 15vw)', height: 'min(20vh, 15vw)', animation: 'dnPop .45s ease-out' }}><LineIcon kind={cur.icon} /></div>
+            <div style={{ fontFamily: JUA, fontSize: 'clamp(1.8rem, 5vw, 3.3rem)', lineHeight: 1.35, wordBreak: 'keep-all' }}>
+              {words.map((w, k) => <span key={k} style={{ color: k <= wordIdx ? '#e11d48' : '#9a8f94', transition: 'color .15s', margin: '0 0.22em', display: 'inline-block', transform: k === wordIdx ? 'scale(1.1)' : 'none' }}>{w}</span>)}
             </div>
-            <div style={{ fontFamily: JUA, fontSize: 'clamp(1rem, 2.6vw, 1.5rem)', color: '#b9aeb2' }}>{nextLine?.text}</div>
-          </> : <div style={{ fontFamily: JUA, fontSize: 'clamp(1.6rem, 4.4vw, 2.8rem)', color: '#c2185b' }}>{ended ? '🎉 참 잘했어요!' : playing ? (cueIdx === -2 ? '♪ 신나게 춤춰요! ♪' : '♪ 곧 시작해요 ♪') : '▶ 눌러서 시작해요!'}</div>}
+            <div style={{ fontFamily: JUA, fontSize: 'clamp(1rem, 2.5vw, 1.45rem)', color: '#b9aeb2', minHeight: '1.5em' }}>{nextLine?.text}</div>
+          </> : <div style={{ fontFamily: JUA, fontSize: 'clamp(1.6rem, 4.4vw, 2.8rem)', color: '#c2185b' }}>{ended ? '참 잘했어요!' : playing ? (cueIdx === -2 ? '신나게 춤춰요!' : '♪ 곧 시작해요 ♪') : '▶ 눌러서 시작해요!'}</div>}
         </div>
         {syncing && <button onClick={tapSync} style={{ position: 'absolute', right: 16, bottom: 16, left: '48%', height: 96, border: 'none', borderRadius: 28, background: '#2563eb', color: '#fff', fontFamily: JUA, fontSize: '1.6rem', cursor: 'pointer', touchAction: 'manipulation' }}>다음 줄 시작! ({syncCount + 1}/{PASS.length})<br /><span style={{ fontSize: '1rem' }}>{LYRICS[PASS[Math.min(syncCount, PASS.length - 1)]].text}</span></button>}
       </div>
@@ -243,6 +382,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
         <button onClick={toggle} style={{ border: 'none', borderRadius: 32, height: 64, padding: '0 40px', background: '#e11d48', color: '#fff', fontFamily: JUA, fontSize: '1.6rem', cursor: 'pointer', boxShadow: '0 10px 20px -10px #e11d48', touchAction: 'manipulation' }}>{playing ? '⏸ 잠깐' : ended ? '🔁 또 해요' : '▶ 시작'}</button>
         {cues !== DEFAULT_CUES && <button onClick={resetSync} style={{ border: 'none', borderRadius: 20, height: 36, padding: '0 12px', background: '#f1f5f9', color: '#64748b', fontSize: '0.8rem', cursor: 'pointer' }}>싱크 처음대로</button>}
       </div>
+      <style>{'@keyframes dnPop { 0% { transform: scale(0.5) rotate(-10deg); opacity: 0 } 70% { transform: scale(1.1) rotate(3deg); opacity: 1 } 100% { transform: scale(1) } }'}</style>
     </div>
   );
 }
