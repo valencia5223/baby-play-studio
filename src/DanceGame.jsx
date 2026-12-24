@@ -1,9 +1,9 @@
 // 💃 율동: 노래에 맞춰 가사가 나오고 유나가 손유희를 해요 (App.jsx 헤더 '율동' 버튼)
 // 지금은 「통통통통 영감님」 한 곡. 줄마다 8박으로 나눠 동작을 정한다 (앞 4박 '통통통통' · 뒤 4박 그 줄의 동작).
-// 유나 그림은 무 뽑기(RadishGame.jsx)의 머리·몸통을 정면으로 빌려 쓰고, 팔·손가락은 여기서 그린다 (캔버스 한 장).
+// 유나 머리는 무 뽑기(RadishGame.jsx)의 drawHead 를 정면으로 빌려 쓰고, 몸통·팔다리(taper: 점점 가늘어지는 살)·손가락은 여기서 그린다 (캔버스 한 장).
 // 가사 시작 시각은 DEFAULT_CUES (노래 파일을 분석해 짐작한 값). 맞지 않으면 화면의 ⚙ '싱크 맞추기'로 직접 다시 기록할 수 있다.
 import React, { useEffect, useRef, useState } from 'react';
-import { LOOKS, drawHead, drawTorso, strokeLimb } from './RadishGame.jsx';
+import { LOOKS, drawHead, strokeLimb } from './RadishGame.jsx';
 
 const JUA = "'Jua', 'Gowun Dodum', sans-serif";
 const TAU = Math.PI * 2;
@@ -48,7 +48,7 @@ function ik(ax, ay, bx, by, l1, l2, side) {   // 두 마디 팔: 팔꿈치는 �
 }
 
 // 몸의 자리 (발 사이 바닥이 원점, 위가 -). k = 쪼그려 앉은 정도, b = 통통 튀는 높이
-function frame(S, k, b) {
+function frame(S, k, b, a = 0) {   // a = 엉덩이를 축으로 윗몸이 기우는 각도 (살랑살랑)
   const hipY = -P.leg * S * 0.97 + k * 0.17 * S - b, T = P.torso * S, r = P.headR * S * 0.82;   // 무 뽑기보다 얼굴을 작게
   const shY = hipY - T * 0.88, headY = hipY - T - P.neck * S - r;
   const kneeX = 0.075 * S + k * 0.07 * S, kneeY = (hipY - 0.03 * S) / 2;
@@ -60,7 +60,10 @@ function frame(S, k, b) {
     knee: [-kneeX, kneeY - 0.02 * S], belly: [-0.06 * S, hipY - 0.06 * S], chest: [-0.05 * S, shY + 0.07 * S], shoulder: [-0.1 * S, shY - 0.005 * S],
     hip: [-0.14 * S, hipY - 0.04 * S], wide: [-0.36 * S, shY - 0.01 * S]
   };
-  return { hipY, T, r, shY, headY, kneeX, kneeY, at, sh: [-P.shW * S, shY] };
+  const ca = Math.cos(a), sa = Math.sin(a), rot = (p) => [p[0] * ca - (p[1] - hipY) * sa, hipY + p[0] * sa + (p[1] - hipY) * ca];
+  // 손 자리는 기울지 않은 몸으로 정한 뒤 rotHand 로 같이 돌린다 (엉덩이 아래 무릎은 그대로)
+  const rotHand = (p) => (p[1] > hipY ? p : rot(p));
+  return { hipY, T, r, shY, headY, kneeX, kneeY, at, a, rotHand, sh: rot([-P.shW * S, shY]), shR: rot([P.shW * S, shY]) };
 }
 const M = (p) => [-p[0], p[1]];
 
@@ -101,7 +104,7 @@ function choreo(line, u, F) {
 
 // 손: shape = open(쫙) · flat(모은 손) · fist(주먹) · beard(손가락 아래로) · ring(엄지·검지 동그라미). side: -1 화면 왼쪽 손
 function drawHand(c, H, E, shape, side, S, F, wig = 0) {
-  const hr = 0.05 * S, skin = Y.skin, ol = shade(Y.skinEdge, 0.25);
+  const hr = 0.043 * S, skin = Y.skin, ol = shade(Y.skinEdge, 0.25);
   let ang = Math.atan2(H[1] - E[1], H[0] - E[0]);
   if (shape === 'beard') ang = Math.PI / 2 + side * 0.25;   // 손가락이 아래로 (수염 쓸기)
   const fw = hr * 0.36, dir = (a, l) => [Math.cos(a) * l, Math.sin(a) * l];
@@ -128,27 +131,111 @@ function drawHand(c, H, E, shape, side, S, F, wig = 0) {
   ell(c, H[0], H[1], hr * 0.95, hr * 0.9, ang); c.fillStyle = skin; c.fill(); c.lineWidth = Math.max(1.2, S * 0.005); c.strokeStyle = ol; c.stroke();
 }
 
+const mix = (a, b, k) => { const A = hex3(a), B = hex3(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
+
+// 팔다리: 관절 2~3개를 지나는 매끈한 곡선에 굵기가 점점 가늘어지는 살 (목각 인형처럼 같은 굵기 관이 아니게)
+function taper(c, pts, ws, fill, edge, S, hi = 0.22) {
+  const [p0, p1, p2] = pts.length === 3 ? pts : [pts[0], lp(pts[0], pts[1], 0.5), pts[1]];
+  const ctrl = [2 * p1[0] - (p0[0] + p2[0]) / 2, 2 * p1[1] - (p0[1] + p2[1]) / 2];   // 가운데 관절을 지나는 2차 곡선
+  const w3 = ws.length === 3 ? ws : [ws[0], (ws[0] + ws[1]) / 2, ws[1]];
+  const N = 18, L = [], R = [], C = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const x = u * u * p0[0] + 2 * u * t * ctrl[0] + t * t * p2[0], y = u * u * p0[1] + 2 * u * t * ctrl[1] + t * t * p2[1];
+    let dx = 2 * u * (ctrl[0] - p0[0]) + 2 * t * (p2[0] - ctrl[0]), dy = 2 * u * (ctrl[1] - p0[1]) + 2 * t * (p2[1] - ctrl[1]);
+    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const w = (t < 0.5 ? w3[0] + (w3[1] - w3[0]) * t * 2 : w3[1] + (w3[2] - w3[1]) * (t - 0.5) * 2) / 2;
+    L.push([x - dy * w, y + dx * w]); R.push([x + dy * w, y - dx * w]); C.push([x, y, -dy, dx, w]);
+  }
+  const body = () => { c.beginPath(); c.moveTo(L[0][0], L[0][1]); L.forEach(p => c.lineTo(p[0], p[1])); for (let i = R.length - 1; i >= 0; i--) c.lineTo(R[i][0], R[i][1]); c.closePath(); };
+  const caps = [[p0, w3[0] / 2], [p2, w3[2] / 2]];
+  c.lineWidth = Math.max(1.2, S * 0.0045); c.strokeStyle = edge; c.lineJoin = 'round';
+  body(); c.stroke(); caps.forEach(([p, r]) => { ell(c, p[0], p[1], r, r); c.stroke(); });
+  c.fillStyle = fill; body(); c.fill(); caps.forEach(([p, r]) => { ell(c, p[0], p[1], r, r); c.fill(); });
+  if (hi > 0) {   // 빛 받는 쪽 (왼쪽 위) 살짝 밝게, 반대쪽은 그늘
+    [[1, 'rgba(255,255,255,' + hi + ')'], [-1, 'rgba(120,60,40,0.08)']].forEach(([sd, col]) => {
+      c.strokeStyle = col; c.lineCap = 'round'; c.beginPath();
+      C.slice(2, -2).forEach(([x, y, nx, ny, w], i) => { const s = (nx + ny * 0.6) < 0 ? sd : -sd, px = x + nx * w * 0.5 * s, py = y + ny * w * 0.5 * s; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
+      c.lineWidth = w3[1] * 0.2; c.stroke();
+    });
+  }
+}
+
 function drawArm(c, sh, hand, S, shape, side, F, wig) {
   const { E, H } = ik(sh[0], sh[1], hand[0], hand[1], UA * S, FA * S, side);
-  const w = P.limbW * S * 0.9;
-  strokeLimb(c, [sh[0], sh[1], E[0], E[1], H[0], H[1]], w, Y.skin, shade(Y.skinEdge, 0.25));
-  strokeLimb(c, [sh[0], sh[1], lerp(sh[0], E[0], 0.4), lerp(sh[1], E[1], 0.4)], w * 1.25, Y.shirt, shade(Y.shirt, 0.3));   // 반팔
+  const edge = shade(Y.skinEdge, 0.22);
+  taper(c, [sh, E, H], [0.076 * S, 0.062 * S, 0.05 * S], Y.skin, edge, S);   // 통통한 위팔 → 가는 손목
+  const s1 = lp(sh, E, 0.36);   // 볼록한 반팔
+  taper(c, [[sh[0] - side * 0.006 * S, sh[1] - 0.004 * S], s1], [0.1 * S, 0.094 * S], Y.shirt, shade(Y.shirt, 0.25), S, 0.3);
+  c.strokeStyle = shade(Y.shirt, 0.18); c.lineWidth = Math.max(1, S * 0.004);
+  const a = Math.atan2(E[1] - sh[1], E[0] - sh[0]), nx = -Math.sin(a), ny = Math.cos(a);
+  c.beginPath(); c.moveTo(s1[0] - nx * 0.04 * S, s1[1] - ny * 0.04 * S); c.lineTo(s1[0] + nx * 0.04 * S, s1[1] + ny * 0.04 * S); c.stroke();   // 소매 단
   drawHand(c, H, E, shape, side, S, F, wig);
 }
 
+// 다리: 멜빵바지 통 → 접은 밑단 → 양말 신은 발 (정면, 발끝이 살짝 바깥)
 function drawLegFront(c, hipX, hipY, kneeX, kneeY, footX, S) {
-  const w = P.limbW * S * 1.1;
-  strokeLimb(c, [hipX, hipY, kneeX, kneeY, footX, -0.03 * S], w, Y.pants, shade(Y.pants, 0.35));
-  // 실내라 장화 대신 하얀 양말 (발목에 분홍 줄)
-  const fy = -0.03 * S, ax = lerp(kneeX, footX, 0.78), ay = lerp(kneeY, fy, 0.78);
-  strokeLimb(c, [ax, ay, footX, fy], w * 0.86, '#ffffff', '#cbd5e1');
-  c.strokeStyle = '#ff8fab'; c.lineWidth = Math.max(1.5, S * 0.009); c.lineCap = 'round';
-  c.beginPath(); c.moveTo(ax - w * 0.42, ay + S * 0.004); c.lineTo(ax + w * 0.42, ay + S * 0.004); c.stroke();
-  c.strokeStyle = shade(Y.pants, 0.3); c.lineWidth = Math.max(1.5, S * 0.01);   // 바지 밑단
-  c.beginPath(); c.moveTo(ax - w * 0.62, ay - S * 0.008); c.lineTo(ax + w * 0.62, ay - S * 0.008); c.stroke();
-  const side = footX < 0 ? -1 : 1;
-  ell(c, footX + side * 0.012 * S, -0.012 * S, 0.046 * S, 0.026 * S); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#cbd5e1'; c.lineWidth = Math.max(1.2, S * 0.006); c.stroke();
-  c.fillStyle = '#ffd6e0'; ell(c, footX + side * 0.04 * S, -0.012 * S, 0.012 * S, 0.016 * S); c.fill();   // 발가락 쪽 분홍 덧댐
+  const side = footX < 0 ? -1 : 1, ank = [footX, -0.05 * S];
+  taper(c, [[hipX, hipY], [kneeX, kneeY], ank], [0.12 * S, 0.1 * S, 0.092 * S], Y.pants, shade(Y.pants, 0.3), S, 0.08);
+  // 양말 + 발
+  c.fillStyle = '#ffffff'; c.strokeStyle = '#cbd5e1'; c.lineWidth = Math.max(1.2, S * 0.0045);
+  c.beginPath(); c.moveTo(ank[0] - 0.03 * S, ank[1]); c.lineTo(ank[0] - 0.032 * S, -0.02 * S); c.lineTo(ank[0] + 0.032 * S, -0.02 * S); c.lineTo(ank[0] + 0.03 * S, ank[1]); c.closePath(); c.fill(); c.stroke();
+  ell(c, footX + side * 0.012 * S, -0.014 * S, 0.05 * S, 0.026 * S, side * 0.12); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,143,171,0.35)'; ell(c, footX + side * 0.042 * S, -0.014 * S, 0.014 * S, 0.016 * S); c.fill();   // 발끝 분홍 덧댐
+  // 접어 올린 바지 밑단
+  const cw = 0.1 * S, ch = 0.024 * S;
+  c.fillStyle = mix(Y.pants, '#ffffff', 0.18); c.strokeStyle = shade(Y.pants, 0.3);
+  c.beginPath(); c.moveTo(ank[0] - cw / 2, ank[1] - ch * 0.7); c.quadraticCurveTo(ank[0], ank[1] - ch * 0.95, ank[0] + cw / 2, ank[1] - ch * 0.7);
+  c.lineTo(ank[0] + cw / 2, ank[1] + ch * 0.3); c.quadraticCurveTo(ank[0], ank[1] + ch * 0.6, ank[0] - cw / 2, ank[1] + ch * 0.3); c.closePath(); c.fill(); c.stroke();
+}
+
+// 몸통 (엉덩이 가운데가 원점): 둥근 어깨 · 볼록한 아기 배 · 멜빵바지 (밑위가 다리와 이어짐)
+function drawBody(c, S, T, t) {
+  const sw = 0.1 * S, bw = 0.118 * S, hw = 0.112 * S, ol = Math.max(1.2, S * 0.0045);
+  // 목 + 턱 그림자
+  c.fillStyle = Y.skin; c.fillRect(-0.03 * S, -T - 0.045 * S, 0.06 * S, 0.05 * S);
+  const shirt = () => {
+    c.beginPath(); c.moveTo(-0.042 * S, -T - 0.012 * S);
+    c.quadraticCurveTo(-sw * 0.85, -T - 0.006 * S, -sw - 0.012 * S, -T + 0.034 * S);
+    c.bezierCurveTo(-sw - 0.02 * S, -T * 0.62, -bw - 0.01 * S, -T * 0.32, -hw, -0.012 * S);
+    c.lineTo(hw, -0.012 * S);
+    c.bezierCurveTo(bw + 0.01 * S, -T * 0.32, sw + 0.02 * S, -T * 0.62, sw + 0.012 * S, -T + 0.034 * S);
+    c.quadraticCurveTo(sw * 0.85, -T - 0.006 * S, 0.042 * S, -T - 0.012 * S);
+    c.quadraticCurveTo(0, -T + 0.004 * S, -0.042 * S, -T - 0.012 * S); c.closePath();
+  };
+  const g = c.createRadialGradient(-0.03 * S, -T * 0.75, 0.01 * S, 0, -T * 0.5, 0.2 * S);
+  g.addColorStop(0, mix(Y.shirt, '#ffffff', 0.35)); g.addColorStop(0.6, Y.shirt); g.addColorStop(1, shade(Y.shirt, 0.1));
+  shirt(); c.fillStyle = g; c.fill(); c.strokeStyle = shade(Y.shirt, 0.28); c.lineWidth = ol; c.stroke();
+  c.save(); shirt(); c.clip();
+  c.fillStyle = Y.shirtDot; for (let i = 0; i < 10; i++) { ell(c, -sw + (i % 4) * sw * 0.66 + (Math.floor(i / 4) % 2) * sw * 0.33, -T * 0.9 + Math.floor(i / 4) * T * 0.17, S * 0.01, S * 0.01); c.fill(); }
+  c.fillStyle = 'rgba(160,110,20,0.12)'; ell(c, 0, -T - 0.004 * S, 0.06 * S, 0.022 * S); c.fill();   // 턱 아래 그늘
+  c.restore();
+  // 멜빵바지 아랫부분 (배 ~ 밑위)
+  const pg = c.createLinearGradient(-hw, 0, hw, 0);
+  pg.addColorStop(0, shade(Y.pants, 0.08)); pg.addColorStop(0.35, mix(Y.pants, '#ffffff', 0.12)); pg.addColorStop(1, shade(Y.pants, 0.1));
+  c.beginPath(); c.moveTo(-bw * 0.98, -T * 0.4);
+  c.quadraticCurveTo(-bw * 1.08, -T * 0.12, -hw * 1.04, 0.035 * S);
+  c.quadraticCurveTo(-0.04 * S, 0.075 * S, 0, 0.055 * S); c.quadraticCurveTo(0.04 * S, 0.075 * S, hw * 1.04, 0.035 * S);
+  c.quadraticCurveTo(bw * 1.08, -T * 0.12, bw * 0.98, -T * 0.4);
+  c.quadraticCurveTo(0, -T * 0.43, -bw * 0.98, -T * 0.4); c.closePath();
+  c.fillStyle = pg; c.fill(); c.strokeStyle = shade(Y.pants, 0.3); c.lineWidth = ol; c.stroke();
+  // 가슴받이 + 멜빵
+  c.fillStyle = Y.pants;
+  c.beginPath(); c.moveTo(-0.066 * S, -T * 0.4); c.lineTo(-0.06 * S, -T * 0.8); c.quadraticCurveTo(0, -T * 0.83, 0.06 * S, -T * 0.8); c.lineTo(0.066 * S, -T * 0.4); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = shade(Y.pants, 0.22); c.lineWidth = Math.max(1, S * 0.004); c.setLineDash([S * 0.01, S * 0.008]);
+  c.beginPath(); c.moveTo(-0.05 * S, -T * 0.44); c.lineTo(-0.047 * S, -T * 0.76); c.quadraticCurveTo(0, -T * 0.785, 0.047 * S, -T * 0.76); c.lineTo(0.05 * S, -T * 0.44); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = Y.pants; c.lineWidth = S * 0.026; c.lineCap = 'round';
+  [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(sd * 0.05 * S, -T * 0.78); c.quadraticCurveTo(sd * 0.075 * S, -T * 0.92, sd * sw * 0.78, -T - 0.004 * S); c.stroke(); });
+  c.fillStyle = '#ffd43b'; c.strokeStyle = '#e0a800'; c.lineWidth = Math.max(1, S * 0.003);
+  [-1, 1].forEach(sd => { ell(c, sd * 0.048 * S, -T * 0.75, S * 0.012, S * 0.012); c.fill(); c.stroke(); });
+  // 주머니와 꽃
+  c.fillStyle = shade(Y.pants, 0.08); c.beginPath(); c.moveTo(-0.036 * S, -T * 0.64); c.lineTo(0.036 * S, -T * 0.64); c.lineTo(0.032 * S, -T * 0.49); c.quadraticCurveTo(0, -T * 0.46, -0.032 * S, -T * 0.49); c.closePath(); c.fill();
+  const fx = 0.01 * S, fy = -T * 0.65;
+  c.fillStyle = '#ff8fab'; for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + t * 0.2; ell(c, fx + Math.cos(a) * S * 0.011, fy + Math.sin(a) * S * 0.011, S * 0.008, S * 0.008); c.fill(); }
+  c.fillStyle = '#ffd43b'; ell(c, fx, fy, S * 0.006, S * 0.006); c.fill();
+  // 옷깃
+  c.fillStyle = '#ffffff'; c.strokeStyle = shade(Y.shirt, 0.2); c.lineWidth = Math.max(1, S * 0.0035);
+  [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(0, -T - 0.002 * S); c.quadraticCurveTo(sd * 0.03 * S, -T - 0.016 * S, sd * 0.05 * S, -T - 0.006 * S); c.quadraticCurveTo(sd * 0.045 * S, -T + 0.016 * S, 0, -T - 0.002 * S); c.fill(); c.stroke(); });
 }
 
 // 영감님 소품 (머리 가운데가 원점, r = 머리 반지름)
@@ -294,8 +381,12 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
       const s = st.current || (st.current = { l: [...pose.l], r: [...pose.r], cr: 0, b: 0 });
       const k = 1 - Math.exp(-dt * 18);
       s.cr += ((pose.crouch || 0) - s.cr) * k; s.b += (bounce - s.b) * Math.min(1, k * 1.5);
-      const F = frame(S, s.cr, s.b);
+      // 살랑살랑: 노래하는 동안 4박에 한 번 왼쪽·오른쪽으로, 쉴 때는 천천히
+      const sway = line >= 0 ? 0.045 * Math.sin(u * Math.PI / 2) : au && !au.paused ? 0.03 * Math.sin(tm * Math.PI / 0.923) : 0.018 * Math.sin(wall * 1.3);
+      s.a = (s.a || 0) + (sway - (s.a || 0)) * k;
+      const F = frame(S, s.cr, s.b, s.a);
       const target = choreo(line, u, F);
+      target.l = F.rotHand(target.l); target.r = F.rotHand(target.r);
       s.l = [s.l[0] + (target.l[0] - s.l[0]) * k, s.l[1] + (target.l[1] - s.l[1]) * k];
       s.r = [s.r[0] + (target.r[0] - s.r[0]) * k, s.r[1] + (target.r[1] - s.r[1]) * k];
 
@@ -305,15 +396,15 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
       const hipX = P.hipW * S;
       drawLegFront(c, -hipX, F.hipY, -F.kneeX, F.kneeY, -0.07 * S, S);
       drawLegFront(c, hipX, F.hipY, F.kneeX, F.kneeY, 0.07 * S, S);
-      c.save(); c.translate(0, F.hipY); drawTorso(c, Y, S, wall); c.restore();
       const singing = line >= 0 && Math.floor(u * 2) % 2 === 0;
-      c.save(); c.translate(0, F.headY); c.rotate(Math.sin(u * Math.PI) * 0.04 * (line >= 0 ? 1 : 0));
+      c.save(); c.translate(0, F.hipY); c.rotate(F.a); drawBody(c, S, F.T, wall);
+      if (target.props === 4) drawHeart(c, 0, F.shY - F.hipY + 0.04 * S, 0.06 * S * (1 + 0.08 * Math.sin(wall * 8)));
+      c.translate(0, F.headY - F.hipY); c.rotate(-F.a * 0.7 + Math.sin(u * Math.PI) * 0.04 * (line >= 0 ? 1 : 0));   // 머리는 몸과 반대로 살짝 갸웃
       drawHead(c, Y, F.r, line >= 0 && singing && Math.floor(wall / 1.85) % 3 === 2 ? 'laugh' : 'smile', wall, 0.2, true, { bangs: true, brows: true, braid: true, band: true, soft: true });
       if (target.props >= 0 && target.props <= 3) drawProps(c, target.props, F.r, target.nose || 0);
       c.restore();
-      if (target.props === 4) drawHeart(c, 0, F.shY + 0.04 * S, 0.06 * S * (1 + 0.08 * Math.sin(wall * 8)));
       drawArm(c, F.sh, s.l, S, target.ls, -1, F, target.wig || 0);
-      drawArm(c, M(F.sh), s.r, S, target.rs, 1, F, -(target.wig || 0));
+      drawArm(c, F.shR, s.r, S, target.rs, 1, F, -(target.wig || 0));
       c.restore();
 
       setLineIdx(p => (p === line ? p : line)); setCueIdx(p => (p === i ? p : i));
