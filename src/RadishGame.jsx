@@ -251,8 +251,13 @@ export function drawHead(c, L, r, face, t, blush, front, opt = {}) {
     c.fillStyle = L.hair;
   }
   // 귀
-  c.fillStyle = L.skin; ell(c, -r * 0.93 + fx * 0.4, r * 0.12, r * 0.15, r * 0.2); c.fill();
-  if (front) { ell(c, r * 0.93, r * 0.12, r * 0.15, r * 0.2); c.fill(); }
+  if (front) {   // 정면: 얼굴 양옆으로 귀가 보이게 (아기 얼굴이 옆으로 넓어 바깥쪽에)
+    [-1, 1].forEach(sd => {
+      ell(c, sd * r * 1.02, r * 0.16, r * 0.17, r * 0.21); c.fillStyle = L.skin; c.fill();
+      c.strokeStyle = shade(L.skinEdge, 0.2); c.lineWidth = Math.max(1, r * 0.03); c.stroke();
+      ell(c, sd * r * 1.05, r * 0.17, r * 0.08, r * 0.12); c.fillStyle = shade(L.skinEdge, 0.05); c.fill();
+    });
+  } else { c.fillStyle = L.skin; ell(c, -r * 0.93 + fx * 0.4, r * 0.12, r * 0.15, r * 0.2); c.fill(); }
   // 얼굴
   const gr = c.createRadialGradient(fx - r * 0.25, -r * 0.25, r * 0.1, fx * 0.2, 0, r * 1.05);
   gr.addColorStop(0, mix(L.skin, '#ffffff', 0.25)); gr.addColorStop(0.75, L.skin); gr.addColorStop(1, L.skinEdge);

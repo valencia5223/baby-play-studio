@@ -31,7 +31,7 @@ const loadCues = () => { try { const a = JSON.parse(localStorage.getItem(SYNC_KE
 
 // ───────────── 유나 (정면) ─────────────
 const Y = LOOKS.yuna, P = Y.P;
-const UA = 0.165, FA = 0.155;   // 율동용 팔 길이 (키 S 기준, 머리·무릎까지 닿게 무 뽑기 때보다 조금 길게)
+const UA = 0.145, FA = 0.135;   // 율동용 팔 길이 (키 S 기준). 더 길면 서 있을 때 팔이 무릎까지 내려와 어색함
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, k) => a + (b - a) * clamp01(k);
 const lp = (A, B, k) => [lerp(A[0], B[0], k), lerp(A[1], B[1], k)];
@@ -49,12 +49,12 @@ function ik(ax, ay, bx, by, l1, l2, side) {   // 두 마디 팔: 팔꿈치는 �
 
 // 몸의 자리 (발 사이 바닥이 원점, 위가 -). k = 쪼그려 앉은 정도, b = 통통 튀는 높이
 function frame(S, k, b) {
-  const hipY = -P.leg * S * 0.97 + k * 0.12 * S - b, T = P.torso * S, r = P.headR * S * 0.82;   // 무 뽑기보다 얼굴을 작게
+  const hipY = -P.leg * S * 0.97 + k * 0.17 * S - b, T = P.torso * S, r = P.headR * S * 0.82;   // 무 뽑기보다 얼굴을 작게
   const shY = hipY - T * 0.88, headY = hipY - T - P.neck * S - r;
   const kneeX = 0.075 * S + k * 0.07 * S, kneeY = (hipY - 0.03 * S) / 2;
   // 왼쪽(화면 왼쪽, x<0) 기준 자리. 오른쪽은 x 를 뒤집어 쓴다
   const at = {
-    rest: [-0.15 * S, shY + 0.3 * S], tongIn: [-0.03 * S, shY + 0.08 * S], tongOut: [-0.13 * S, shY + 0.13 * S],
+    rest: [-0.155 * S, shY + 0.265 * S], tongIn: [-0.03 * S, shY + 0.08 * S], tongOut: [-0.13 * S, shY + 0.13 * S],
     chin: [-0.12 * r, headY + 0.86 * r], cheek: [-0.64 * r, headY + 0.42 * r], nose: [-0.1 * r, headY + 0.42 * r], eye: [-0.36 * r, headY + 0.2 * r],
     up: [-0.16 * S, headY - 1.3 * r], head: [-0.84 * r, headY - 0.6 * r], flutter: [-0.32 * S, shY + 0.14 * S],
     knee: [-kneeX, kneeY - 0.02 * S], belly: [-0.06 * S, hipY - 0.06 * S], chest: [-0.05 * S, shY + 0.07 * S], shoulder: [-0.1 * S, shY - 0.005 * S],
