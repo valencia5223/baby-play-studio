@@ -139,12 +139,16 @@ function drawArm(c, sh, hand, S, shape, side, F, wig) {
 function drawLegFront(c, hipX, hipY, kneeX, kneeY, footX, S) {
   const w = P.limbW * S * 1.1;
   strokeLimb(c, [hipX, hipY, kneeX, kneeY, footX, -0.03 * S], w, Y.pants, shade(Y.pants, 0.35));
-  const bx = lerp(kneeX, footX, 0.4), by = lerp(kneeY, -0.03 * S, 0.4);
-  strokeLimb(c, [bx, by, footX, -0.03 * S], w * 1.18, Y.boots, shade(Y.boots, 0.35));
-  c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1.5, S * 0.012); c.lineCap = 'round';
-  c.beginPath(); c.moveTo(bx - w * 0.6, by); c.lineTo(bx + w * 0.6, by); c.stroke();
-  ell(c, footX, -0.012 * S, 0.055 * S, 0.03 * S); c.fillStyle = Y.boots; c.fill(); c.strokeStyle = shade(Y.boots, 0.35); c.lineWidth = Math.max(1.2, S * 0.006); c.stroke();
-  ell(c, footX - 0.015 * S, -0.022 * S, 0.016 * S, 0.008 * S); c.fillStyle = 'rgba(255,255,255,0.55)'; c.fill();
+  // 실내라 장화 대신 하얀 양말 (발목에 분홍 줄)
+  const fy = -0.03 * S, ax = lerp(kneeX, footX, 0.78), ay = lerp(kneeY, fy, 0.78);
+  strokeLimb(c, [ax, ay, footX, fy], w * 0.86, '#ffffff', '#cbd5e1');
+  c.strokeStyle = '#ff8fab'; c.lineWidth = Math.max(1.5, S * 0.009); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(ax - w * 0.42, ay + S * 0.004); c.lineTo(ax + w * 0.42, ay + S * 0.004); c.stroke();
+  c.strokeStyle = shade(Y.pants, 0.3); c.lineWidth = Math.max(1.5, S * 0.01);   // 바지 밑단
+  c.beginPath(); c.moveTo(ax - w * 0.62, ay - S * 0.008); c.lineTo(ax + w * 0.62, ay - S * 0.008); c.stroke();
+  const side = footX < 0 ? -1 : 1;
+  ell(c, footX + side * 0.012 * S, -0.012 * S, 0.046 * S, 0.026 * S); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#cbd5e1'; c.lineWidth = Math.max(1.2, S * 0.006); c.stroke();
+  c.fillStyle = '#ffd6e0'; ell(c, footX + side * 0.04 * S, -0.012 * S, 0.012 * S, 0.016 * S); c.fill();   // 발가락 쪽 분홍 덧댐
 }
 
 // 영감님 소품 (머리 가운데가 원점, r = 머리 반지름)
@@ -304,7 +308,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
       c.save(); c.translate(0, F.hipY); drawTorso(c, Y, S, wall); c.restore();
       const singing = line >= 0 && Math.floor(u * 2) % 2 === 0;
       c.save(); c.translate(0, F.headY); c.rotate(Math.sin(u * Math.PI) * 0.04 * (line >= 0 ? 1 : 0));
-      drawHead(c, Y, F.r, line < 0 ? 'smile' : singing ? 'laugh' : 'smile', wall, 0.2, true);
+      drawHead(c, Y, F.r, line >= 0 && singing && Math.floor(wall / 1.85) % 3 === 2 ? 'laugh' : 'smile', wall, 0.2, true, { bangs: true, brows: true, loose: true, band: true, soft: true });
       if (target.props >= 0 && target.props <= 3) drawProps(c, target.props, F.r, target.nose || 0);
       c.restore();
       if (target.props === 4) drawHeart(c, 0, F.shY + 0.04 * S, 0.06 * S * (1 + 0.08 * Math.sin(wall * 8)));
