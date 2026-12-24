@@ -46,6 +46,7 @@ const BathGame = React.lazy(() => import('./BathGame.jsx'));   // 3D 목욕 놀�
 import ShopGame from './ShopGame.jsx';
 import TownGame from './TownGame.jsx';
 import RadishGame from './RadishGame.jsx';
+import DanceGame from './DanceGame.jsx';   // 💃 율동 (노래 + 가사 + 춤추는 캐릭터)
 import LearnGames from './LearnGames.jsx';   // 📚 배움터 놀이 (어디 있지? · 하나 둘 셋 · 무슨 색?)
 import STORY_VOICE_INDEX from './storyVoiceIndex.json';
 
@@ -3663,7 +3664,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => (pageMode === 'learn' ? 'cards' : PLAY_FIRST_TAB));
   // 놀이터 ↔ 배움터를 오가면 각 페이지에서 마지막으로 보던 탭으로 돌아간다 (동요 · 그림책은 두 페이지가 같이 씀)
   const lastTabRef = useRef({ learn: 'cards', play: PLAY_FIRST_TAB });
-  useEffect(() => { if (activeTab === 'song' || activeTab === 'story') return; lastTabRef.current[LEARN_TAB_IDS.includes(activeTab) ? 'learn' : 'play'] = activeTab; }, [activeTab]);
+  useEffect(() => { if (activeTab === 'song' || activeTab === 'story' || activeTab === 'dance') return; lastTabRef.current[LEARN_TAB_IDS.includes(activeTab) ? 'learn' : 'play'] = activeTab; }, [activeTab]);
   const switchPage = () => {
     const to = pageMode === 'learn' ? 'play' : 'learn';
     audioEngine.interruptVoice(); setPageMode(to); setActiveTab(lastTabRef.current[to]); audioEngine.playFreq(to === 'learn' ? 660 : 520, 'sine', 0.15);
@@ -4422,6 +4423,19 @@ export default function App() {
           }}>
             🎵 동요 재생 <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>({LOCAL_NURSERY_SONGS.length}곡)</span>
           </button>}
+          {/* 💃 율동 (헤더 버튼, DanceGame.jsx) */}
+          <button onClick={() => {
+            audioEngine.interruptVoice();
+            setActiveTab('dance');
+            audioEngine.playFreq(520, 'sine', 0.15);
+          }} title="노래에 맞춰 율동" style={{
+            display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
+            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
+            border: 'none', background: activeTab === 'dance' ? '#fda4af' : '#ffe4e6', color: activeTab === 'dance' ? '#4c0519' : '#be123c',
+            boxShadow: activeTab === 'dance' ? '0 8px 18px -8px rgba(190,18,60,0.6)' : 'none'
+          }}>
+            💃 율동
+          </button>
           {/* 🌙 잠자리 그림책 (헤더 버튼, StoryBook.jsx) */}
           <button onClick={() => {
             audioEngine.interruptVoice();
@@ -4579,7 +4593,7 @@ export default function App() {
         {/* 캔버스 영역 (스크롤 메뉴와 비스크롤 고정 메뉴 분기) */}
         <div style={{
           flex: 1,
-          padding: ['paint', 'story', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
+          padding: ['paint', 'story', 'dance', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
           position: 'relative',
           background: '#fffdfa',
           overflowY: isScrollableTab ? 'auto' : 'hidden',
@@ -4865,6 +4879,7 @@ export default function App() {
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
           {['find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
+          {activeTab === 'dance' && <DanceGame songs={LOCAL_NURSERY_SONGS} stopVoice={() => audioEngine.interruptVoice()} onSongStart={() => { if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'story' && (
             <StoryBook
               audio={audioEngine}
