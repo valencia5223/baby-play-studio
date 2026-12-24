@@ -49,7 +49,7 @@ function ik(ax, ay, bx, by, l1, l2, side) {   // 두 마디 팔: 팔꿈치는 �
 
 // 몸의 자리 (발 사이 바닥이 원점, 위가 -). k = 쪼그려 앉은 정도, b = 통통 튀는 높이
 function frame(S, k, b) {
-  const hipY = -P.leg * S * 0.97 + k * 0.12 * S - b, T = P.torso * S, r = P.headR * S;
+  const hipY = -P.leg * S * 0.97 + k * 0.12 * S - b, T = P.torso * S, r = P.headR * S * 0.82;   // 무 뽑기보다 얼굴을 작게
   const shY = hipY - T * 0.88, headY = hipY - T - P.neck * S - r;
   const kneeX = 0.075 * S + k * 0.07 * S, kneeY = (hipY - 0.03 * S) / 2;
   // 왼쪽(화면 왼쪽, x<0) 기준 자리. 오른쪽은 x 를 뒤집어 쓴다
@@ -308,7 +308,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
       c.save(); c.translate(0, F.hipY); drawTorso(c, Y, S, wall); c.restore();
       const singing = line >= 0 && Math.floor(u * 2) % 2 === 0;
       c.save(); c.translate(0, F.headY); c.rotate(Math.sin(u * Math.PI) * 0.04 * (line >= 0 ? 1 : 0));
-      drawHead(c, Y, F.r, line >= 0 && singing && Math.floor(wall / 1.85) % 3 === 2 ? 'laugh' : 'smile', wall, 0.2, true, { bangs: true, brows: true, loose: true, band: true, soft: true });
+      drawHead(c, Y, F.r, line >= 0 && singing && Math.floor(wall / 1.85) % 3 === 2 ? 'laugh' : 'smile', wall, 0.2, true, { bangs: true, brows: true, braid: true, band: true, soft: true });
       if (target.props >= 0 && target.props <= 3) drawProps(c, target.props, F.r, target.nose || 0);
       c.restore();
       if (target.props === 4) drawHeart(c, 0, F.shY + 0.04 * S, 0.06 * S * (1 + 0.08 * Math.sin(wall * 8)));

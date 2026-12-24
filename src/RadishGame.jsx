@@ -209,9 +209,9 @@ export function drawTorso(c, L, S, t) {
   if (L.id === 'yuna') { c.fillStyle = '#ffffff'; ell(c, 0, -T + S * 0.004, S * 0.05, S * 0.018); c.fill(); }   // 옷깃
 }
 
-// 얼굴: face = smile | strain | wow | laugh | ouch, blush 0~1, front = 정면, opt.bangs 덮은 앞머리 · opt.brows 눈썹 (율동 DanceGame.jsx)
+// 얼굴: face = smile | strain | wow | laugh | ouch, blush 0~1, front = 정면, opt.bangs 덮은 앞머리 · opt.brows 눈썹 · opt.braid 한 갈래 땋은 머리 · opt.band 머리띠 · opt.soft 순한 눈 (율동 DanceGame.jsx)
 export function drawHead(c, L, r, face, t, blush, front, opt = {}) {
-  if (opt.loose) L = { ...L, style: 'loose' };
+  if (opt.braid) L = { ...L, style: 'braid' };
   const fx = front ? 0 : 0.16 * r, ek = L.P.eye, lw = Math.max(1.3, r * 0.07), baby = !!L.P.baby;
   const sway = Math.sin(t * 3.1) * 0.1;
   c.fillStyle = L.hair;
@@ -229,18 +229,21 @@ export function drawHead(c, L, r, face, t, blush, front, opt = {}) {
     c.save(); c.translate(-r * 0.9, -r * 0.2); c.rotate(0.3 + sway);
     c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-r * 0.55, r * 0.1, -r * 0.4, r * 0.9, -r * 0.05, r * 1.05); c.bezierCurveTo(r * 0.05, r * 0.7, r * 0.2, r * 0.2, 0, 0); c.fill();
     c.restore();
-  } else if (L.style === 'loose') {   // 풀어 내린 머리: 턱 아래까지 양옆으로
-    [-1, 1].forEach(sd => {
-      const w = Math.sin(t * 2.4 + sd) * r * 0.03;
-      c.beginPath(); c.moveTo(sd * r * 0.6, -r * 0.6);
-      c.quadraticCurveTo(sd * r * 1.3, -r * 0.05, sd * r * 1.16 + w, r * 0.92);
-      c.quadraticCurveTo(sd * r * 1.04, r * 0.8, sd * r * 0.96 + w, r * 1.0);
-      c.quadraticCurveTo(sd * r * 0.88, r * 0.82, sd * r * 0.8, r * 0.9);
-      c.quadraticCurveTo(sd * r * 0.75, r * 0.5, sd * r * 0.55, r * 0.2); c.closePath(); c.fill();
-    });
+  } else if (L.style === 'braid') {   // 한 갈래로 땋아 어깨 위로 넘긴 머리 (보는 쪽 오른쪽)
+    const sw2 = Math.sin(t * 2.2) * r * 0.06, edge = shade(L.hair, 0.25);
+    const at2 = (k) => [r * (0.78 - 0.28 * k) + sw2 * k, r * (0.5 + 1.75 * k)];   // 귀 옆에서 가슴 쪽으로 (어깨 소매에 가리지 않게)
+    c.lineWidth = Math.max(1, r * 0.025);
+    for (let i = 0; i < 7; i++) {   // 엇갈린 매듭
+      const k = i / 7, [x, y] = at2(k + 0.07), s = 1 - k * 0.35, sd = i % 2 ? 1 : -1;
+      ell(c, x + sd * r * 0.06 * s, y, r * 0.22 * s, r * 0.17 * s, sd * 0.5); c.fillStyle = L.hair; c.fill(); c.strokeStyle = edge; c.stroke();
+    }
+    const [tx, ty] = at2(1.06);
+    c.fillStyle = L.hair; c.beginPath(); c.moveTo(tx - r * 0.08, ty); c.quadraticCurveTo(tx - r * 0.12, ty + r * 0.25, tx + sw2 * 0.3, ty + r * 0.32); c.quadraticCurveTo(tx + r * 0.12, ty + r * 0.22, tx + r * 0.08, ty); c.closePath(); c.fill(); c.strokeStyle = edge; c.stroke();
+    ell(c, tx, ty, r * 0.1, r * 0.06); c.fillStyle = '#ff8fb5'; c.fill(); c.strokeStyle = '#e0608c'; c.stroke();   // 분홍 머리끈
+    c.fillStyle = L.hair;
   }
   ell(c, fx * 0.1, -r * 0.06, r * 1.05, r * 1.02); c.fill();
-  if (L.style === 'loose') {   // 정수리 잔머리
+  if (L.style === 'braid') {   // 정수리 잔머리
     c.strokeStyle = shade(L.hair, 0.15); c.lineWidth = Math.max(1, r * 0.018); c.lineCap = 'round';
     [[-0.5, -0.98, -0.6, -1.1], [-0.08, -1.05, -0.14, -1.16], [0.86, -0.62, 1.0, -0.7]].forEach(([a, b, d, e], i) => {
       c.beginPath(); c.moveTo(r * a, r * b); c.quadraticCurveTo(r * (a + d) / 2 + Math.sin(t * 2 + i) * r * 0.04, r * (b + e) / 2 - r * 0.06, r * d, r * e); c.stroke();
@@ -290,11 +293,12 @@ export function drawHead(c, L, r, face, t, blush, front, opt = {}) {
   // 눈썹
   const ex = [-0.36 * r + fx, 0.36 * r + fx], ey = r * (baby ? 0.2 : 0.08);   // 아기는 눈이 얼굴 아래쪽
   c.strokeStyle = shade(L.hair, -0.1); c.lineWidth = lw * 0.9; c.lineCap = 'round';
-  if (opt.brows) c.lineWidth = lw * 1.05;
+  if (opt.brows) { c.lineWidth = lw * 0.6; c.strokeStyle = mix(L.hair, '#ffffff', 0.22); }   // 눈과 헷갈리지 않게 가늘고 연하게
   if (!baby || opt.brows || face === 'strain' || face === 'ouch') ex.forEach((x, i) => {
-    const sd = i ? 1 : -1, by = ey - r * (face === 'wow' ? 0.36 : 0.27);
+    const sd = i ? 1 : -1, by = ey - r * (face === 'wow' ? 0.36 : opt.brows ? 0.29 : 0.27);
     c.beginPath();
-    if (face === 'strain' || face === 'ouch') { c.moveTo(x - sd * r * 0.13, by - r * 0.03); c.lineTo(x + sd * r * 0.12, by + r * 0.05 * -1 + r * 0.02); c.moveTo(x + sd * r * 0.13, by - r * 0.06); c.lineTo(x - sd * r * 0.1, by + r * 0.04); }
+    if (opt.brows && face !== 'strain' && face !== 'ouch') { c.moveTo(x - r * 0.09, by + r * 0.015); c.quadraticCurveTo(x, by - r * 0.025, x + r * 0.09, by + r * 0.015); }   // 짧고 거의 평평한 눈썹
+    else if (face === 'strain' || face === 'ouch') { c.moveTo(x - sd * r * 0.13, by - r * 0.03); c.lineTo(x + sd * r * 0.12, by + r * 0.05 * -1 + r * 0.02); c.moveTo(x + sd * r * 0.13, by - r * 0.06); c.lineTo(x - sd * r * 0.1, by + r * 0.04); }
     else c.arc(x, by + r * 0.1, r * 0.13 * ek, Math.PI * 1.2, Math.PI * 1.8);
     c.stroke();
   });
@@ -307,9 +311,8 @@ export function drawHead(c, L, r, face, t, blush, front, opt = {}) {
     } else if (face === 'laugh' || (blink && face !== 'wow')) {
       c.beginPath(); c.arc(x, ey + r * 0.06, r * 0.12 * ek, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
     } else if (opt.soft) {   // 가늘고 순한 눈 (가로로 긴 눈동자 + 윗눈꺼풀)
-      const big = face === 'wow' ? 1.25 : 1;      ell(c, x, ey + r * 0.01, r * 0.11 * big, r * 0.08 * big); c.fillStyle = '#2b1d16'; c.fill();
-      c.lineWidth = lw * 1.1; c.beginPath(); c.moveTo(x - r * 0.15, ey - r * 0.005); c.quadraticCurveTo(x, ey - r * 0.12 * big, x + r * 0.15, ey - r * 0.005); c.stroke();
-      c.fillStyle = '#ffffff'; ell(c, x + r * 0.035, ey - r * 0.025, r * 0.03, r * 0.03); c.fill();
+      const big = face === 'wow' ? 1.25 : 1;      ell(c, x, ey, r * 0.115 * big, r * 0.095 * big); c.fillStyle = '#2b1d16'; c.fill();   // 따로 그은 눈꺼풀 선 없이 (눈썹이 넷처럼 보였음)
+      c.fillStyle = '#ffffff'; ell(c, x + r * 0.04, ey - r * 0.03, r * 0.035, r * 0.035); c.fill();
     } else {
       const big = face === 'wow' ? 1.25 : 1;
       ell(c, x, ey, r * 0.1 * ek * big, r * 0.135 * ek * big); c.fillStyle = '#2b1d16'; c.fill();
