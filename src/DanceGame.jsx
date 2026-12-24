@@ -238,6 +238,88 @@ function drawBody(c, S, T, t) {
   [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(0, -T - 0.002 * S); c.quadraticCurveTo(sd * 0.03 * S, -T - 0.016 * S, sd * 0.05 * S, -T - 0.006 * S); c.quadraticCurveTo(sd * 0.045 * S, -T + 0.016 * S, 0, -T - 0.002 * S); c.fill(); c.stroke(); });
 }
 
+// ───────────── 배경: 유나네 거실 (TV 를 등지고 춤춰요) ─────────────
+// 유나네 모험(AdventureGame.jsx) 의 거실과 같게: 크림색 벽 · 반쯤 묻힌 77인치 TV(베이지 벽 홈) · 흰 템바보드 TV장(서랍 4개)
+// · 왼편 브론즈 원통 공기청정기 · 오른편 흰 스탠드 에어컨 · 나무 마루 · 분홍 러그
+// m = 벽에서 1m 가 몇 px, yB = 벽과 바닥이 만나는 높이, cx = TV 가운데 (유나 뒤)
+function roomLayout(W, H, cx, S) {
+  const yB = H * 0.66;
+  const m = Math.min(S / 0.9 * 0.55, (yB - 12) / 1.8);
+  return { W, H, cx, yB, m, tv: { x: cx - 0.835 * m, y: yB - 1.71 * m, w: 1.67 * m, h: 0.96 * m } };
+}
+function drawRoom(c, R) {
+  const { W, H, cx, yB, m } = R;
+  // 벽
+  const wg = c.createLinearGradient(0, 0, 0, yB); wg.addColorStop(0, '#f6efe3'); wg.addColorStop(1, '#fbf6ee');
+  c.fillStyle = wg; c.fillRect(0, 0, W, yB);
+  // 마루: 멀수록 촘촘한 가로 널 + 엇갈린 이음매
+  const fg = c.createLinearGradient(0, yB, 0, H); fg.addColorStop(0, '#d9a56a'); fg.addColorStop(1, '#e6ba84');
+  c.fillStyle = fg; c.fillRect(0, yB, W, H - yB);
+  c.strokeStyle = 'rgba(120,70,30,0.22)'; c.lineWidth = 1;
+  let y = yB, gap = (H - yB) * 0.07, row = 0;
+  while (y < H) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    const len = gap * 9, off = (row % 2) * len * 0.5;
+    for (let x = -off; x < W; x += len) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + gap); c.stroke(); }
+    y += gap; gap *= 1.28; row++;
+  }
+  // 걸레받이
+  c.fillStyle = '#ffffff'; c.fillRect(0, yB - 0.07 * m, W, 0.07 * m); c.fillStyle = 'rgba(0,0,0,0.06)'; c.fillRect(0, yB - 1, W, 2);
+  // 분홍 러그 (유나가 서 있는 곳)
+  const rug = (k, col) => { const t = yB + (H - yB) * (0.14 + k * 0.05), wT = (1.1 - k * 0.08) * m, wB = (1.75 - k * 0.12) * m;
+    c.beginPath(); c.moveTo(cx - wT, t); c.lineTo(cx + wT, t); c.lineTo(cx + wB, H + 2); c.lineTo(cx - wB, H + 2); c.closePath(); c.fillStyle = col; c.fill(); };
+  rug(0, '#ffd6e7'); rug(1, '#ffe9f2');
+  // TV 벽 홈 + TV
+  c.fillStyle = '#d6d0c4'; c.fillRect(cx - 0.9 * m, yB - 1.78 * m, 1.8 * m, 1.1 * m);
+  c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(cx - 0.9 * m, yB - 1.78 * m, 1.8 * m, 0.03 * m);
+  c.fillStyle = '#1f2937'; c.fillRect(cx - 0.855 * m, yB - 1.74 * m, 1.71 * m, 1.02 * m);
+  // TV장: 흰 템바보드
+  const sx = cx - 1.1 * m, sw = 2.2 * m, sy = yB - 0.44 * m, sh = 0.44 * m;
+  c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(sx + 4, yB - 3, sw, 6);
+  c.fillStyle = '#eceef0'; c.fillRect(sx, sy, sw, sh);
+  c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1, 0.016 * m);
+  for (let x = sx + 0.03 * m; x < sx + sw; x += 0.036 * m) { c.beginPath(); c.moveTo(x, sy + 0.04 * m); c.lineTo(x, yB - 0.02 * m); c.stroke(); }
+  c.strokeStyle = '#c9ccd1'; c.lineWidth = Math.max(1, 0.012 * m);
+  [0.25, 0.5, 0.75].forEach(k => { c.beginPath(); c.moveTo(sx + sw * k, sy + 0.04 * m); c.lineTo(sx + sw * k, yB - 0.02 * m); c.stroke(); });
+  c.fillStyle = '#f8f9fa'; c.fillRect(sx - 0.01 * m, sy - 0.02 * m, sw + 0.02 * m, 0.04 * m);
+  c.strokeStyle = '#d1d5db'; c.lineWidth = 1; c.strokeRect(sx, sy, sw, sh);
+  // 공기청정기 (브론즈 원통, TV장 왼편)
+  const px = cx - 1.42 * m, pr = 0.165 * m, py = yB + 0.03 * m;
+  const pg = c.createLinearGradient(px - pr, 0, px + pr, 0); pg.addColorStop(0, '#8a5f3a'); pg.addColorStop(0.4, '#c49a6c'); pg.addColorStop(1, '#7a5233');
+  c.fillStyle = pg; c.fillRect(px - pr, py - 0.62 * m, pr * 2, 0.62 * m);
+  c.fillStyle = '#d9c3a5'; c.fillRect(px - pr, py - 0.67 * m, pr * 2, 0.05 * m);
+  c.fillStyle = pg; c.fillRect(px - pr, py - 1.03 * m, pr * 2, 0.36 * m);
+  c.fillStyle = '#5c4632'; ell(c, px, py - 1.04 * m, pr * 0.9, 0.035 * m); c.fill();
+  c.strokeStyle = 'rgba(90,55,30,0.45)'; c.lineWidth = 1;
+  for (let i = 0; i < 6; i++) { const yy = py - (0.08 + i * 0.09) * m; c.beginPath(); c.moveTo(px - pr, yy); c.lineTo(px + pr, yy); c.stroke(); }
+  c.fillStyle = 'rgba(0,0,0,0.1)'; ell(c, px, py, pr * 1.1, 0.03 * m); c.fill();
+  // 스탠드 에어컨 (흰색, 대각선으로 서 있어 옆면이 보임)
+  const ax = cx + 1.42 * m, aw = 0.3 * m, ad = 0.14 * m, ah = 1.82 * m, ay = yB + 0.04 * m;
+  c.fillStyle = 'rgba(0,0,0,0.1)'; ell(c, ax, ay, aw * 0.9, 0.03 * m); c.fill();
+  c.fillStyle = '#dfe3e8'; c.fillRect(ax + aw / 2, ay - ah, ad, ah);
+  const ag = c.createLinearGradient(ax - aw / 2, 0, ax + aw / 2, 0); ag.addColorStop(0, '#ffffff'); ag.addColorStop(1, '#eef1f4');
+  c.fillStyle = ag; c.fillRect(ax - aw / 2, ay - ah, aw, ah);
+  c.strokeStyle = '#d1d5db'; c.lineWidth = 1; c.strokeRect(ax - aw / 2, ay - ah, aw + ad, ah);
+  [1.5, 1.1].forEach(h => { ell(c, ax, ay - h * m, 0.12 * m, 0.12 * m); c.fillStyle = '#dee2e6'; c.fill(); ell(c, ax, ay - h * m, 0.08 * m, 0.08 * m); c.fillStyle = '#adb5bd'; c.fill(); });
+  c.fillStyle = '#4dabf7'; c.fillRect(ax - 0.05 * m, ay - 0.82 * m, 0.1 * m, 0.04 * m);
+}
+// TV 화면: 노래가 나오면 파스텔 빛이 돌고 음표가 흘러가요, 멈추면 꺼진 화면
+function drawTvScreen(c, R, t, on) {
+  const { x, y, w, h } = R.tv;
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (on) {
+    const g = c.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, `hsl(${(t * 30) % 360},80%,82%)`); g.addColorStop(1, `hsl(${(t * 30 + 90) % 360},80%,80%)`);
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.85)'; c.font = `${Math.round(h * 0.22)}px ${JUA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i < 6; i++) { const k = ((t * 0.12 + i / 6) % 1); c.fillText(i % 2 ? '♪' : '♫', x + w * k, y + h * (0.5 + 0.28 * Math.sin(t * 1.5 + i * 2))); }
+  } else {
+    c.fillStyle = '#111827'; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.moveTo(x + w * 0.55, y); c.lineTo(x + w * 0.8, y); c.lineTo(x + w * 0.45, y + h); c.lineTo(x + w * 0.2, y + h); c.closePath(); c.fill();
+  }
+  c.restore();
+}
+
 // 영감님 소품 (머리 가운데가 원점, r = 머리 반지름)
 function drawProps(c, which, r, nose) {
   if (which === 0) {   // 털보: 하얀 수염
@@ -352,7 +434,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
   const [ended, setEnded] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncCount, setSyncCount] = useState(0);
-  const audioRef = useRef(null), raf = useRef(0), cvRef = useRef(null), boxRef = useRef(null);
+  const audioRef = useRef(null), raf = useRef(0), cvRef = useRef(null), boxRef = useRef(null), bgRef = useRef(null), stageRef = useRef(null);
   const st = useRef(null), cuesRef = useRef(cues), syncRef = useRef([]), t0 = useRef(0);
   useEffect(() => { cuesRef.current = cues; }, [cues]);
 
@@ -362,11 +444,17 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
   // 그리기: 화면을 보는 동안 계속 (노래가 멈춰 있으면 살랑살랑 쉬기)
   useEffect(() => {
     if (view !== 'play') return undefined;
-    const cv = cvRef.current, box = boxRef.current; if (!cv || !box) return undefined;
-    const c = cv.getContext('2d');
-    let W = 0, H = 0, dpr = 1, last = performance.now();
-    const fit = () => { const rc = box.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = rc.width; H = rc.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
-    fit(); const ro = new ResizeObserver(fit); ro.observe(box);
+    const cv = cvRef.current, box = boxRef.current, bg = bgRef.current, stage = stageRef.current; if (!cv || !box || !bg || !stage) return undefined;
+    const c = cv.getContext('2d'), bc = bg.getContext('2d');
+    let W = 0, H = 0, dpr = 1, last = performance.now(), room = null;
+    const fit = () => {
+      const rc = box.getBoundingClientRect(), sr = stage.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = rc.width; H = rc.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      bg.width = Math.round(sr.width * dpr); bg.height = Math.round(sr.height * dpr); bg.style.width = sr.width + 'px'; bg.style.height = sr.height + 'px';
+      room = roomLayout(sr.width, sr.height, rc.left - sr.left + W / 2, Math.min(H * 0.9, W * 1.05));   // TV 는 유나 바로 뒤
+      bc.setTransform(dpr, 0, 0, dpr, 0, 0); drawRoom(bc, room);
+    };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(box); ro.observe(stage);
     const tick = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const au = audioRef.current, cs = cuesRef.current, tm = au ? au.currentTime : 0, wall = (now - t0.current) / 1000;
@@ -390,6 +478,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
       s.l = [s.l[0] + (target.l[0] - s.l[0]) * k, s.l[1] + (target.l[1] - s.l[1]) * k];
       s.r = [s.r[0] + (target.r[0] - s.r[0]) * k, s.r[1] + (target.r[1] - s.r[1]) * k];
 
+      if (room) drawTvScreen(bc, room, wall, !!(au && !au.paused));
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
       c.save(); c.translate(W / 2, H * 0.96);
       ell(c, 0, 0, S * 0.2, S * 0.03); c.fillStyle = 'rgba(120,60,80,0.15)'; c.fill();
@@ -459,10 +548,12 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
         <div style={{ fontFamily: JUA, fontSize: '1.4rem', color: '#7a1c3a', flex: 1, textAlign: 'center' }}>{dance.title}</div>
         <button onClick={syncing ? () => { stopAudio(); setSyncing(false); } : startSync} title="가사 시작 시각 맞추기" style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 14px', background: syncing ? '#fecaca' : '#f1f5f9', color: '#64748b', fontSize: '0.85rem', cursor: 'pointer', touchAction: 'manipulation' }}>⚙ 싱크 맞추기</button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', background: 'linear-gradient(180deg,#fff1f2 0%,#fef9c3 72%,#d9f99d 72%,#bef264 100%)', borderRadius: 28, overflow: 'hidden', position: 'relative' }}>
+      <div ref={stageRef} style={{ flex: 1, minHeight: 0, display: 'flex', background: '#fbf6ee', borderRadius: 28, overflow: 'hidden', position: 'relative' }}>
+        <canvas ref={bgRef} style={{ position: 'absolute', left: 0, top: 0 }} />
         <div ref={boxRef} style={{ width: '44%', flexShrink: 0, position: 'relative' }}><canvas ref={cvRef} style={{ position: 'absolute', inset: 0 }} /></div>
         {/* 가사 */}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '0 14px', textAlign: 'center' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '0 14px', textAlign: 'center', position: 'relative' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '18px 22px', borderRadius: 28, background: 'rgba(255,255,255,0.82)', boxShadow: '0 6px 24px rgba(120,80,40,0.12)', maxWidth: '100%' }}>   {/* 거실 배경 위에서도 잘 읽히게 */}
           {cur ? <>
             <div key={cueIdx} style={{ width: 'min(20vh, 15vw)', height: 'min(20vh, 15vw)', animation: 'dnPop .45s ease-out' }}><LineIcon kind={cur.icon} /></div>
             <div style={{ fontFamily: JUA, fontSize: 'clamp(1.8rem, 5vw, 3.3rem)', lineHeight: 1.35, wordBreak: 'keep-all' }}>
@@ -470,6 +561,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
             </div>
             <div style={{ fontFamily: JUA, fontSize: 'clamp(1rem, 2.5vw, 1.45rem)', color: '#b9aeb2', minHeight: '1.5em' }}>{nextLine?.text}</div>
           </> : <div style={{ fontFamily: JUA, fontSize: 'clamp(1.6rem, 4.4vw, 2.8rem)', color: '#c2185b' }}>{ended ? '참 잘했어요!' : playing ? (cueIdx === -2 ? '신나게 춤춰요!' : '♪ 곧 시작해요 ♪') : '▶ 눌러서 시작해요!'}</div>}
+          </div>
         </div>
         {syncing && <button onClick={tapSync} style={{ position: 'absolute', right: 16, bottom: 16, left: '48%', height: 96, border: 'none', borderRadius: 28, background: '#2563eb', color: '#fff', fontFamily: JUA, fontSize: '1.6rem', cursor: 'pointer', touchAction: 'manipulation' }}>다음 줄 시작! ({syncCount + 1}/{PASS.length})<br /><span style={{ fontSize: '1rem' }}>{LYRICS[PASS[Math.min(syncCount, PASS.length - 1)]].text}</span></button>}
       </div>
