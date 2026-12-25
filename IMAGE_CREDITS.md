@@ -51,3 +51,13 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 |---|---|---|
 | `public/icons/*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
 | `public/fonts/Paperlogy-Bold.woff2` | [Paperlogy](https://freesentation.blog/paperlogyfont) | SIL OFL 1.1 |
+
+## 유나의 방 (`public/room/`)
+
+| 파일 | 출처 | 라이선스 |
+|---|---|---|
+| `models/alarm_clock_01.glb`, `models/rubber_duck_toy.glb` (줄인 것) | [Poly Haven](https://polyhaven.com/models) | CC0 |
+| `tex/*` (바닥·벽 재질, `view_*.jpg` 창밖 풍경은 HDRI 를 잘라 만듦) | [Poly Haven](https://polyhaven.com) | CC0 |
+| `thumb/ui_*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
+
+나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것

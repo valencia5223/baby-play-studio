@@ -3839,7 +3839,10 @@ const STROKE_MAX = 2500;   // 그림 점 최대 수
 const tteokPanAt = (x, y, R) => ({ x: x + R * 0.25, y, r: R * 0.85, ir: R * 0.85 * 0.86 });
 const tteokPan = (L) => tteokPanAt(L.cx, L.cy, L.R);
 
-export default function KitchenGame({ audio, speak }) {
+// 완성된 요리 그림 (유나마트 간식). 150×120 칸 가운데에 그린다
+export const drawMenuDish = (ctx, menu) => { const [yk, size] = ICON_POS[menu]; drawFood(ctx, menu, SAMPLE[menu](), 75, 120 * yk, size, 0); };
+// order { menu, guest } 가 있으면 유나마트 주문: 그 손님이 시킨 요리만 하고 다 되면 onDone
+export default function KitchenGame({ audio, speak, order = null, onDone, onCancel }) {
   const canvasRef = useRef(null);
   // 게임 상태는 매 화면 바뀌므로 React 상태가 아닌 ref 에 두고(처음 effect 에서 만듦), 버튼에 필요한 것만 ui 로 옮긴다(sync)
   const G = useRef(null);
@@ -3858,7 +3861,7 @@ export default function KitchenGame({ audio, speak }) {
     later(() => { if (g.phase === 'arrive') { g.phase = 'menu'; sync(); } }, 1000);
     sync();
   };
-  useEffect(() => { G.current = makeGame(); arrive(); return () => { G.current.timers.forEach(clearTimeout); G.current.timers = []; }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { G.current = makeGame(); if (order) { G.current.order = [order.guest]; chooseMenu(order.menu); } else arrive(); return () => { G.current.timers.forEach(clearTimeout); G.current.timers = []; }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseMenu = (id) => {
     const g = G.current;
@@ -4547,11 +4550,11 @@ export default function KitchenGame({ audio, speak }) {
     g.phase = 'serve'; g.phaseT = g.t;
     audio.playXylophone(1568, 0.5);
     sparkle(g.L.cx, g.L.cy, 18);
-    say(VOICE.kitchenServe());
+    if (order) { say(VOICE.shopCooked(MENU_BY_ID[order.menu])); later(onDone, 2300); } else say(VOICE.kitchenServe());
     sync();
   };
   const serve = (fx, fy) => {
-    const g = G.current; if (g.phase !== 'serve') return;
+    const g = G.current; if (g.phase !== 'serve' || order) return;
     g.phase = 'carry'; g.carry = { x0: fx, y0: fy, t0: g.t }; g.phaseT = g.t;
     audio.playPopSound();
     sync();
@@ -5509,15 +5512,15 @@ export default function KitchenGame({ audio, speak }) {
     'sodapop:syrup': '🍓 색깔 시럽을 콕! 컵에 부어요', 'sodapop:pour': '🥤 치익~ 뽀글뽀글!', 'sodapop:top': '👆 컵을 톡! 뽀글뽀글~ 얼음이랑 과일도 올려요',
     'friedegg:crack': '🥚 달걀을 콕콕 눌러서 톡톡 깨요', 'friedegg:drop': '🍳 톡! 퐁!', 'friedegg:fry': '🔥 지글지글 익는 중...', 'friedegg:plate': '✨ 접시에 담아요', 'friedegg:top': '🍅 케첩을 콕! 골라서 그림을 그리고, 재료도 올려요'
   };
-  const hint = ui.phase === 'cook' ? HINT[`${ui.menu}:${ui.step}`] : ui.phase === 'serve' ? (ui.land ? '👈 접시를 손님에게 갖다 주세요!' : '👆 접시를 손님에게 갖다 주세요!') : ui.phase === 'eat' || ui.phase === 'carry' ? (ui.lyricK != null ? '🎂 다 같이 생일 노래를 불러요!' : '😋 냠냠 먹는 중...') : null;
+  const hint = ui.phase === 'cook' ? HINT[`${ui.menu}:${ui.step}`] : ui.phase === 'serve' ? order ? '🎉 완성! 손님에게 갖다 줄게요' : (ui.land ? '👈 접시를 손님에게 갖다 주세요!' : '👆 접시를 손님에게 갖다 주세요!') : ui.phase === 'eat' || ui.phase === 'carry' ? (ui.lyricK != null ? '🎂 다 같이 생일 노래를 불러요!' : '😋 냠냠 먹는 중...') : null;
   const workArea = ui.land ? { left: '34%', right: '1.5%', top: '6%', bottom: '6%' } : { left: '3%', right: '3%', top: '39%', bottom: '3%' };
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
-        <button onClick={nextGuest} style={btn('#eff3f8', '#1e2b4a')}>🙋 다른 손님</button>
-        {(ui.phase === 'cook') && <button onClick={backToMenu} style={btn('#ffffff', '#9a3412')}>📋 다른 요리</button>}
-        <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#9a3412', minWidth: '160px' }}>🍽️ {gu.name} 손님의 식당</div>
+        {order ? <button onClick={onCancel} style={btn('#eff3f8', '#1e2b4a')}>🛒 마트로 돌아가기</button> : <button onClick={nextGuest} style={btn('#eff3f8', '#1e2b4a')}>🙋 다른 손님</button>}
+        {!order && (ui.phase === 'cook') && <button onClick={backToMenu} style={btn('#ffffff', '#9a3412')}>📋 다른 요리</button>}
+        <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#9a3412', minWidth: '160px' }}>{order ? `👩‍🍳 ${gu.name} 손님이 시킨 ${MENU_BY_ID[order.menu].name} 만들기` : `🍽️ ${gu.name} 손님의 식당`}</div>
         {action}
       </div>
       <div style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: '26px', overflow: 'hidden', boxShadow: '0 16px 30px -18px rgba(154,52,18,0.55)' }}>

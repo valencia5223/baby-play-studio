@@ -1,4 +1,4 @@
-// 🛒 동물 마을 가게: 파는 물건·손님 주문·저장 (ShopGame.jsx 가 쓰고, 안내 문장은 voiceLines.js 의 VOICE.shop*)
+// 🛒 유나마트: 파는 물건·손님 주문·저장 (ShopGame.jsx 가 쓰고, 그림은 martArt.js, 안내 문장은 voiceLines.js 의 VOICE.shop*)
 // 손님은 요리 놀이의 동물 손님(KITCHEN_GUESTS)이 그대로 온다.
 
 export const SHOP_GOODS = [
@@ -13,43 +13,56 @@ export const SHOP_GOODS = [
   { id: 'milk', name: '우유', emoji: '🥛' },
   { id: 'potato', name: '감자', emoji: '🥔' },
   { id: 'onion', name: '양파', emoji: '🧅' },
-  { id: 'kiwi', name: '키위', emoji: '🥝' },
   { id: 'cheese', name: '치즈', emoji: '🧀' },
   { id: 'fish', name: '생선', emoji: '🐟' },
   { id: 'honey', name: '꿀', emoji: '🍯' },
   { id: 'lettuce', name: '상추', emoji: '🥬' },
   { id: 'cherry', name: '체리', emoji: '🍒' },
-  { id: 'blueberry', name: '블루베리', emoji: '🫐' }
+  { id: 'blueberry', name: '블루베리', emoji: '🫐' },
+  { id: 'grape', name: '포도', emoji: '🍇' }, { id: 'watermelon', name: '수박', emoji: '🍉' }, { id: 'meat', name: '고기', emoji: '🥩' },
+  { id: 'yogurt', name: '요구르트', emoji: '🥛' }, { id: 'butter', name: '버터', emoji: '🧈' }, { id: 'tofu', name: '두부', emoji: '⬜' }, { id: 'ham', name: '햄', emoji: '🥓' }, { id: 'orangejuice', name: '오렌지 주스', emoji: '🧃' },
+  { id: 'water', name: '생수', emoji: '💧' }, { id: 'cola', name: '콜라', emoji: '🥤' }, { id: 'cider', name: '사이다', emoji: '🥤' }, { id: 'barley', name: '보리차', emoji: '🍵' }, { id: 'grapejuice', name: '포도 주스', emoji: '🧃' }, { id: 'applejuice', name: '사과 주스', emoji: '🧃' }, { id: 'strawmilk', name: '딸기 우유', emoji: '🥛' }, { id: 'chocomilk', name: '초코 우유', emoji: '🥛' },
+  { id: 'potatochip', name: '감자칩', emoji: '🥔' }, { id: 'shrimpsnack', name: '새우 과자', emoji: '🍤' }, { id: 'cookie', name: '쿠키', emoji: '🍪' }, { id: 'chocolate', name: '초콜릿', emoji: '🍫' }, { id: 'popcorn', name: '팝콘', emoji: '🍿' }, { id: 'jelly', name: '젤리', emoji: '🍬' }, { id: 'cracker', name: '크래커', emoji: '🍘' }, { id: 'stick', name: '막대 과자', emoji: '🥢' },
+  { id: 'ramen', name: '라면', emoji: '🍜' }, { id: 'cupnoodle', name: '컵라면', emoji: '🍜' }, { id: 'tuna', name: '참치 캔', emoji: '🥫' }, { id: 'jam', name: '딸기잼', emoji: '🍓' }, { id: 'rice', name: '쌀', emoji: '🍚' }, { id: 'cereal', name: '시리얼', emoji: '🥣' }, { id: 'ketchup', name: '케첩', emoji: '🍅' },
+  { id: 'tissue', name: '휴지', emoji: '🧻' }, { id: 'wipes', name: '물티슈', emoji: '🧻' }, { id: 'toothbrush', name: '칫솔', emoji: '🪥' }, { id: 'toothpaste', name: '치약', emoji: '🪥' }, { id: 'shampoo', name: '샴푸', emoji: '🧴' }, { id: 'soap', name: '비누', emoji: '🧼' }, { id: 'detergent', name: '세제', emoji: '🧺' }, { id: 'bandage', name: '반창고', emoji: '🩹' },
+  { id: 'bear', name: '곰 인형', emoji: '🧸' }, { id: 'soccer', name: '축구공', emoji: '⚽' }, { id: 'toycar', name: '장난감 자동차', emoji: '🚗' }, { id: 'blocks', name: '블록', emoji: '🧱' }, { id: 'crayons', name: '크레용', emoji: '🖍️' }, { id: 'sketchbook', name: '스케치북', emoji: '📒' }, { id: 'bubbles', name: '비눗방울', emoji: '🫧' }, { id: 'balloon', name: '풍선', emoji: '🎈' }
 ];
-// 카운터 진열장 물건: 손님이 계산대에서 "○○ 주세요!" 하고 점원(아이)에게 달라고 하는 것
+// 카운터 간식: 재고 없이, 손님이 시키면 유나가 요리 놀이(KitchenGame 의 order 모드)로 바로 만들어 준다. id = 요리 놀이 메뉴 id
 export const COUNTER_GOODS = [
-  { id: 'mandu', name: '만두', emoji: '🥟' },
-  { id: 'sweetpotato', name: '군고구마', emoji: '🍠' },
-  { id: 'chicken', name: '치킨', emoji: '🍗' },
+  { id: 'kimbap', name: '김밥', emoji: '🍙' },
   { id: 'hotdog', name: '핫도그', emoji: '🌭' },
-  { id: 'candy', name: '사탕', emoji: '🍬' },
+  { id: 'mandu', name: '만두', emoji: '🥟' },
+  { id: 'burger', name: '햄버거', emoji: '🍔' },
+  { id: 'donut', name: '도넛', emoji: '🍩' },
   { id: 'icecream', name: '아이스크림', emoji: '🍦' }
 ];
-export const ASK_MAX_N = 2;   // 카운터에서 한 가지를 달라고 할 때 최대 개수
+export const COOK_IDS = COUNTER_GOODS.map(g => g.id);
+export const ASK_MAX_N = 1;   // 카운터에서 한 가지를 달라고 할 때 최대 개수
 export const GOOD_BY_ID = Object.fromEntries([...SHOP_GOODS, ...COUNTER_GOODS].map(g => [g.id, g]));
 
 // 손님이 자주 사는 물건 (반쯤은 이걸 산다)
-const SHOP_FAV = { rabbit: 'carrot', monkey: 'banana', pig: 'apple', chick: 'corn', fox: 'egg', cat: 'fish', penguin: 'fish', mouse: 'cheese', elephant: 'orange', bear: 'honey', hippo: 'kiwi', koala: 'lettuce', panda: 'blueberry', lion: 'potato', dog: 'milk', squirrel: 'cherry' };
+const SHOP_FAV = { rabbit: 'carrot', monkey: 'banana', pig: 'apple', chick: 'corn', fox: 'egg', cat: 'fish', penguin: 'fish', mouse: 'cheese', elephant: 'orange', bear: 'honey', hippo: 'watermelon', koala: 'lettuce', panda: 'blueberry', lion: 'potato', dog: 'milk', squirrel: 'cherry' };
 
 // 💵 돈은 원(지폐). 시장(도매)에서 싸게 사 와서 가게에서 비싸게 판다 → 남는 돈(이익)
 // 품목별 [시장에서 사는 값, 가게에서 파는 값] (천 원 단위 = 지폐로만 계산)
 const PRICE_TABLE = {
-  apple: [1000, 2000], banana: [2000, 4000], strawberry: [5000, 8000], orange: [3000, 5000], kiwi: [1000, 2000], cherry: [6000, 10000],
-  carrot: [1000, 2000], tomato: [2000, 3000], corn: [1000, 2000], potato: [2000, 4000], onion: [1000, 2000], lettuce: [2000, 3000],
-  milk: [2000, 3000], egg: [4000, 7000], cheese: [3000, 5000], fish: [5000, 9000], blueberry: [4000, 7000], honey: [7000, 12000],
-  mandu: [3000, 5000], sweetpotato: [2000, 3000], chicken: [9000, 15000], hotdog: [1000, 2000], candy: [1000, 2000], icecream: [2000, 3000]
+  apple: [1000, 3000], banana: [2000, 5000], strawberry: [5000, 10000], orange: [3000, 7000], cherry: [6000, 13000], blueberry: [4000, 9000], grape: [5000, 10000], watermelon: [8000, 15000],
+  carrot: [1000, 3000], tomato: [2000, 4000], corn: [1000, 3000], potato: [2000, 5000], onion: [1000, 3000], lettuce: [2000, 4000], fish: [5000, 11000], meat: [8000, 15000],
+  milk: [2000, 4000], egg: [4000, 8000], cheese: [3000, 7000], honey: [7000, 14000], yogurt: [1000, 3000], butter: [4000, 8000], tofu: [1000, 3000], ham: [4000, 8000], orangejuice: [2000, 5000],
+  water: [1000, 2000], cola: [1000, 3000], cider: [1000, 3000], barley: [1000, 3000], grapejuice: [2000, 4000], applejuice: [2000, 4000], strawmilk: [1000, 3000], chocomilk: [1000, 3000],
+  potatochip: [1000, 3000], shrimpsnack: [1000, 3000], cookie: [2000, 5000], chocolate: [2000, 4000], popcorn: [2000, 4000], jelly: [1000, 3000], cracker: [2000, 4000], stick: [1000, 3000],
+  ramen: [3000, 6000], cupnoodle: [1000, 3000], tuna: [2000, 5000], jam: [4000, 8000], rice: [8000, 15000], cereal: [4000, 8000], ketchup: [2000, 5000],
+  tissue: [6000, 12000], wipes: [2000, 4000], toothbrush: [2000, 4000], toothpaste: [2000, 5000], shampoo: [5000, 10000], soap: [2000, 4000], detergent: [7000, 13000], bandage: [2000, 4000],
+  bear: [8000, 15000], soccer: [7000, 14000], toycar: [6000, 12000], blocks: [7000, 14000], crayons: [3000, 7000], sketchbook: [2000, 4000], bubbles: [2000, 4000], balloon: [1000, 3000],
+  // 간식은 직접 만들어서 사는 값이 없다
+  kimbap: [0, 8000], hotdog: [0, 7000], mandu: [0, 9000], burger: [0, 14000], donut: [0, 6000], icecream: [0, 6000]
 };
 export const PRICE = Object.fromEntries(Object.entries(PRICE_TABLE).map(([id, [buy, sell]]) => [id, { buy, sell }]));
 export const TOTAL_MAX = 3 * 15000;   // 손님 한 명이 낼 수 있는 가장 큰 돈 (음성 '모두 ○원이에요' 만들 범위)
 export const STOCK_MAX = 6;       // 매대 칸 하나에 놓을 수 있는 개수
 export const STOCK_START = 3;     // 처음 재고
 export const MONEY_START = 10000; // 처음 가진 돈
-export const MONEY_GOAL = 10000;  // 만 원 모일 때마다 축하
+export const MONEY_GOAL = 100000; // 십만 원 모일 때마다 축하
 export const BILLS = [50000, 10000, 5000, 1000];
 // 손님이 내는 지폐 (큰 돈부터)
 export function billsFor(total) { const out = []; let r = total; BILLS.forEach(v => { while (r >= v) { out.push(v); r -= v; } }); return out; }
@@ -69,45 +82,46 @@ export function wonText(n) {
   return `${parts.join(' ') || '영'} 원`;
 }
 
-export const MULTI_RATE = 0.2;   // 카운터에서 두 가지를 달라는 비율 (한 가지 8 : 두 가지 2)
-
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-// 편의점 진열대 3개 (왼쪽부터, 칸 6개씩 = 2열 × 3층). 가게를 열 때마다 진열대 안에서 자리만 섞는다
+// 벽 진열대 6개 (4단 × 2칸 = 8가지씩). kind: shelf(선반) · fridge(냉장고)
 export const SHOP_UNITS = [
-  { id: 'fruit', label: '🍎 과일', color: '#ef4444', kind: 'shelf', items: ['apple', 'banana', 'strawberry', 'orange', 'kiwi', 'cherry'] },
-  { id: 'veg', label: '🥕 채소', color: '#16a34a', kind: 'shelf', items: ['carrot', 'tomato', 'corn', 'potato', 'onion', 'lettuce'] },
-  { id: 'cold', label: '🥛 냉장', color: '#2563eb', kind: 'fridge', items: ['milk', 'egg', 'cheese', 'fish', 'blueberry', 'honey'] }
+  { id: 'dairy', name: '유제품', color: '#2f7fd1', kind: 'fridge', items: ['milk', 'egg', 'cheese', 'yogurt', 'butter', 'tofu', 'ham', 'orangejuice'] },
+  { id: 'drink', name: '음료', color: '#1596a8', kind: 'fridge', items: ['water', 'cola', 'cider', 'barley', 'grapejuice', 'applejuice', 'strawmilk', 'chocomilk'] },
+  { id: 'cookie', name: '과자', color: '#e0702b', kind: 'shelf', items: ['potatochip', 'shrimpsnack', 'cookie', 'chocolate', 'popcorn', 'jelly', 'cracker', 'stick'] },
+  { id: 'grocery', name: '라면·통조림', color: '#cf4436', kind: 'shelf', items: ['ramen', 'cupnoodle', 'tuna', 'jam', 'rice', 'cereal', 'ketchup', 'honey'] },
+  { id: 'home', name: '생활용품', color: '#6a5bc9', kind: 'shelf', items: ['tissue', 'wipes', 'toothbrush', 'toothpaste', 'shampoo', 'soap', 'detergent', 'bandage'] },
+  { id: 'toy', name: '장난감', color: '#d24a86', kind: 'shelf', items: ['bear', 'soccer', 'toycar', 'blocks', 'crayons', 'sketchbook', 'bubbles', 'balloon'] }
 ];
-// 시장 진열 묶음 (매대 3개 + 카운터 간식)
-export const MARKET_GROUPS = [...SHOP_UNITS.map(u => ({ id: u.id, label: u.label, color: u.color, items: u.items })),
-  { id: 'snack', label: '🍗 간식', color: '#ea580c', items: COUNTER_GOODS.map(g => g.id) }];
-export function arrangeStore() { return SHOP_UNITS.flatMap(u => shuffle(u.items)); }
+// 가운데 매대 2개 (앞뒤 2줄 × 4칸)
+export const SHOP_ISLANDS = [
+  { id: 'fruit', name: '과일', color: '#d6432f', items: ['strawberry', 'cherry', 'blueberry', 'grape', 'apple', 'banana', 'orange', 'watermelon'] },
+  { id: 'veg', name: '채소·고기·생선', color: '#2c8a4b', items: ['carrot', 'tomato', 'corn', 'lettuce', 'potato', 'onion', 'meat', 'fish'] }
+];
+// 시장 진열 묶음 (간식은 직접 만들어서 없다)
+export const MARKET_GROUPS = [...SHOP_ISLANDS, ...SHOP_UNITS].map(u => ({ id: u.id, label: u.name, color: u.color, items: u.items }));
 export function arrangeCounter() { return shuffle(COUNTER_GOODS.map(g => g.id)); }
 
 export const ASK_RATE = 0.6;   // 계산대에서 카운터 물건을 달라고 하는 손님 비율
-export const BASKET_MAX = 3;   // 손님 바구니에 담기는 물건 수 최대
+export const BASKET_MAX = 3;   // 유나 계산대 손님 바구니에 담기는 물건 수 최대
+export const SELF_MAX = 5;     // 셀프계산대 손님은 더 많이 산다
 
-// 카운터 주문: 한 가지 1~2개, 또는 (MULTI_RATE) 두 가지 한 개씩 → { lines: [{ item, n }], item, n }
-export function makeCounterOrder() {
-  const ids = shuffle(COUNTER_GOODS.map(g => g.id));
-  const lines = Math.random() < MULTI_RATE ? [{ item: ids[0], n: 1 }, { item: ids[1], n: 1 }] : [{ item: ids[0], n: 1 + Math.floor(Math.random() * ASK_MAX_N) }];
-  return { lines, item: lines[0].item, n: lines.reduce((x, l) => x + l.n, 0) };
-}
+// 카운터 주문: 간식 한 가지 한 개 → { lines: [{ item, n }], item, n }
+export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return { lines: [{ item, n: 1 }], item, n: 1 }; }
 // 손님 한 명의 장보기: 매대에서 스스로 고르는 물건(self, 1개 이상) + 가끔 계산대에서 부탁(ask)
 //  → { steps: [{ kind: 'self', item }], ask: 주문|null, payBy }
-export function makeVisit(guestId) {
-  const ask = Math.random() < ASK_RATE ? makeCounterOrder() : null;
-  const room = BASKET_MAX - (ask ? ask.n : 0);
+export function makeVisit(guestId, self = false) {
+  const ask = !self && Math.random() < ASK_RATE ? makeCounterOrder() : null;
+  const room = self ? SELF_MAX - 1 : BASKET_MAX - (ask ? ask.n : 0);
   const fav = SHOP_FAV[guestId];
   let pool = shuffle(SHOP_GOODS.map(g => g.id));
   if (fav && Math.random() < 0.5) pool = [fav, ...pool.filter(id => id !== fav)];
-  const selfN = 1 + Math.floor(Math.random() * room);
+  const selfN = (self ? 2 : 1) + Math.floor(Math.random() * room);
   return { steps: pool.slice(0, selfN).map(item => ({ kind: 'self', item })), ask, payBy: Math.random() < 0.5 ? 'card' : 'cash' };
 }
 
 const KEY = 'bps_shop_v1';
-const freshInv = () => Object.fromEntries(Object.keys(PRICE).map(id => [id, STOCK_START]));
+const freshInv = () => Object.fromEntries(Object.keys(PRICE).filter(id => !COOK_IDS.includes(id)).map(id => [id, STOCK_START]));
 // 저장: { version: 2, money(원), inv: { 물건: 개수 }, earned(판 돈), spent(산 돈) }. v1(동전 수)은 동전 1개 = 천 원으로
 export function loadShop() {
   let s = null;

@@ -11,6 +11,7 @@ import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
 import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
 import { TOYS, TOY_BY_ID } from './toyData.js';
 import { HANGUL } from './hangulData.js';
+import { HOMES, ROOM_ITEMS } from './roomData.js';
 import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
@@ -227,8 +228,7 @@ export const VOICE = {
   trainNeedMore: () => '별이 조금 더 필요해요!',
   trainBuy: () => '와아! 멋지게 바뀌었어요!',
 
-  // 🛒 동물 마을 가게 (ShopGame.jsx)
-  shopFull: (a) => `${attachJosa(a.name, '은/는')} 다 담았어요! 다른 것도 찾아 볼까요?`,
+  // 🛒 유나마트 (ShopGame.jsx)
   shopCount: (n) => ['', '하나!', '둘!', '셋!', '넷!', '다섯!'][n],
   shopWrong: (got, want) => `음, 그건 ${attachJosa(got.name, '이에요/예요')}. ${attachJosa(want.name, '을/를')} 찾아 주세요!`,
   shopFind: (want) => `${attachJosa(want.name, '이/가')} 어디 있을까요? 반짝반짝 빛나는 걸 눌러 보세요!`,
@@ -243,16 +243,31 @@ export const VOICE = {
   shopWelcome: (g) => `딩동! ${g.name} 손님이 왔어요! 어서 오세요!`,
   shopThanks: () => '와, 고마워요!',
   shopAsk: (item, n) => `그리고 ${item.name} ${KOR_COUNT[n]} 개 주세요!`,
-  shopAsk2: (a, b) => `그리고 ${a.name} 한 개랑 ${b.name} 한 개 주세요!`,
-  shopPiggy: () => '와아! 돈이 만 원 더 모였어요! 최고예요!',
+  shopPiggy: () => '와아! 돈이 십만 원 더 모였어요! 최고예요!',
   shopTotal: (n) => `모두 ${wonText(n)}이에요!`,
   shopBill: (v) => `${wonText(v)}!`,
   shopSoldOut: (a) => `앗, ${attachJosa(a.name, '이/가')} 다 팔렸어요! 시장에서 사 와야겠어요!`,
+  shopCooked: (a) => `${a.name} 완성! 손님에게 갖다 줄게요!`,
+  shopSelf: () => '셀프계산대예요! 손님이 혼자서 삑, 계산해요!',
+  shopFill: () => '빈 매대를 채웠어요!',
   shopNothing: () => '어, 살 게 없네요. 다음에 또 올게요!',
   shopMarket: () => '시장이에요! 가게에 놓을 물건을 사 볼까요?',
   shopBuy: (a) => `${attachJosa(a.name, '을/를')} 사 왔어요! 매대에 놓을게요!`,
   shopNoMoney: () => '돈이 모자라요! 손님에게 물건을 팔아서 돈을 모아요!',
   shopShelfFull: () => '매대가 꽉 찼어요! 다른 물건을 사 볼까요?',
+  // 🏠 유나의 방
+  roomHello: () => '어서 오세요, 부동산이에요! 어떤 집에서 살고 싶어요?',
+  roomBuyHome: (h) => `축하해요! 이제 ${attachJosa(h.name, '이/가')} 유나 집이에요! 예쁘게 꾸며 봐요!`,
+  roomMove: () => '이사 왔어요! 짐을 풀어 볼까요?',
+  roomOrder: (h) => `${attachJosa(h.name, '을/를')} 먼저 사야 해요!`,
+  roomNeedMoney: () => '돈이 조금 모자라요! 가게에서 더 벌어 올까요?',
+  roomBuy: (i) => `${attachJosa(i.name, '을/를')} 샀어요! 손으로 끌어서 놓아 봐요!`,
+  roomSkin: () => '와! 방이 새로워졌어요!',
+  roomStash: () => '보관함에 넣었어요!',
+  roomNight: () => '밤이 됐어요! 스탠드를 콕 눌러서 불을 켜 봐요!',
+  roomSit: () => '아, 편하다!',
+  roomSleep: () => '코 자요. 잘 자요!',
+  roomNice: () => '우와, 정말 예쁘다!',
 
   // 🍳 요리 놀이 (동물 친구 식당, KitchenGame.jsx)
   kitchenArrive: (g) => `딸랑딸랑! ${g.name} 손님이 왔어요! 무엇을 만들어 줄까요?`,
@@ -748,7 +763,12 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.shopNothing(), VOICE.shopMarket(), VOICE.shopNoMoney(), VOICE.shopShelfFull());
   for (let n = 1000; n <= TOTAL_MAX; n += 1000) lines.push(VOICE.shopTotal(n));
   BILLS.forEach(v => lines.push(VOICE.shopBill(v)));
-  [...SHOP_GOODS, ...COUNTER_GOODS].forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
+  lines.push(VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomSleep(), VOICE.roomNice());
+  HOMES.forEach((h, i) => { lines.push(VOICE.roomBuyHome(h)); if (i < HOMES.length - 1) lines.push(VOICE.roomOrder(h)); });
+  ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
+  SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
+  COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
+  lines.push(VOICE.shopSelf(), VOICE.shopFill());
   KITCHEN_GUESTS.forEach(g => lines.push(VOICE.shopWelcome(g)));
   lines.push(VOICE.townWelcome(), VOICE.townPickup(), VOICE.townBell(), VOICE.townTransfer(), VOICE.townBusNextTransfer(), VOICE.townStampAll());
   TOWN_LIST.forEach(tw => {
@@ -762,8 +782,8 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   TRANSFERS.forEach(x => lines.push(VOICE.townMetroTransfer(SPOT_BY_ID[x.id], x.line)));   // 갈아타는 역 (금정·사당)
   COUNTER_GOODS.forEach(a => {
     for (let n = 1; n <= ASK_MAX_N; n++) lines.push(VOICE.shopAsk(a, n));
-    lines.push(VOICE.shopFind(a), VOICE.shopFull(a));
-    COUNTER_GOODS.forEach(b => { if (a.id !== b.id) lines.push(VOICE.shopWrong(a, b), VOICE.shopAsk2(a, b)); });
+    lines.push(VOICE.shopFind(a));
+    COUNTER_GOODS.forEach(b => { if (a.id !== b.id) lines.push(VOICE.shopWrong(a, b)); });
   });
   KITCHEN_GUESTS.forEach(g => lines.push(VOICE.kitchenArrive(g), VOICE.kitchenFav(g), VOICE.kitchenYum(g), VOICE.kitchenYumFav(g)));
   KITCHEN_MENUS.forEach(m => lines.push(VOICE.kitchenMenu(m)));

@@ -305,7 +305,9 @@ function shoeThumbs() {
 const SHOE_NAMES = { velcro: '찍찍이 운동화', flat: '단화', crocs: '크록스' };
 
 // ─────────────────────────────── 유나 ───────────────────────────────
-function makeYuna() {
+// 유나의 방(RoomGame)도 이 유나를 쓴다
+// eslint-disable-next-line react-refresh/only-export-components
+export function makeYuna() {
   const root = new THREE.Group();
   const L = (c) => new THREE.MeshLambertMaterial({ color: c });
   const skin = L('#ffe0c7'), hair = L('#3b2a20'), dress = L('#ffd43b'), sock = L('#ffffff');

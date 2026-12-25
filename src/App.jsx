@@ -44,6 +44,7 @@ import { AccountButton } from './LoginGate.jsx';
 const AdventureGame = React.lazy(() => import('./AdventureGame.jsx'));   // 3D(three.js)라 열 때만 불러온다
 const BathGame = React.lazy(() => import('./BathGame.jsx'));   // 3D 목욕 놀이도 열 때만 불러온다
 import ShopGame from './ShopGame.jsx';
+const RoomGame = React.lazy(() => import('./RoomGame.jsx'));   // 유나의 방(3D)도 열 때만 불러온다
 import TownGame from './TownGame.jsx';
 import RadishGame from './RadishGame.jsx';
 import DanceGame from './DanceGame.jsx';   // 💃 율동 (노래 + 가사 + 춤추는 캐릭터)
@@ -1236,6 +1237,7 @@ function pickBearChoices(targetFood) {
 // 🎵 Vite 동적 파일 스캐너: public/music/ 폴더 안의 모든 MP3 파일을 자동으로 감지하여 100% 실시간 리스트화!
 // 맨 위 '🚗 우리 동네' 버튼 보이기 (지금은 숨김)
 const SHOW_TOWN_BUTTON = false;
+const SHOW_LOTTO_BUTTON = false;   // 🎰 로또 뽑기는 숨김 (true 로 하면 다시 보임)
 
 const musicModules = import.meta.glob('/public/music/*.mp3', { query: '?url', eager: true });
 
@@ -4456,8 +4458,19 @@ export default function App() {
           }}>
             <img className="hd-ico" src="/icons/radish.png" alt="" /> 무 뽑기
           </button>}
+          {/* 🏠 유나의 방 (RoomGame.jsx) */}
+          {pageMode === 'play' && <button className={activeTab === 'room' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
+            audioEngine.interruptVoice();
+            setActiveTab('room');
+            audioEngine.playFreq(520, 'sine', 0.15);
+          }} title="유나의 방 - 집을 사고 꾸며요" style={{
+            display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
+          }}>
+            <img className="hd-ico" src="/icons/room.png" alt="" /> 유나의 방
+          </button>}
           {/* 🎰 로또 뽑기 (LottoGacha.jsx, 어른용) */}
-          {pageMode === 'play' && <button className={activeTab === 'lotto' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
+          {SHOW_LOTTO_BUTTON && pageMode === 'play' && <button className={activeTab === 'lotto' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('lotto');
             audioEngine.playFreq(520, 'sine', 0.15);
@@ -4516,7 +4529,7 @@ export default function App() {
             { id: 'kitchen', icon: '🍳', label: '요리 놀이', sub: '동물 친구 식당', hue: 'var(--tomato)', shape: 'circle' },
             { id: 'hospital', icon: '🏥', label: '병원 놀이', sub: '아픈 친구 치료해요', hue: 'var(--lagoon)', shape: 'square' },
             { id: 'ocean', icon: '🐠', label: '내 어항', sub: '물고기 키우기', hue: 'var(--sky)', shape: 'arch' },
-            { id: 'shop', icon: '🛒', label: '동물 마을 가게', sub: '사과 두 개 주세요!', hue: 'var(--leaf)', shape: 'quarter' },
+            { id: 'shop', icon: '🛒', label: '유나마트', sub: '삑! 계산해 주세요', hue: 'var(--leaf)', shape: 'quarter' },
             // 🚗 우리 동네는 맨 위 헤더 버튼으로 옮겼다
             // 🐮 내 목장·🌱 텃밭 가꾸기는 메뉴에서만 뺐다 (FarmGame.jsx·GardenGame.jsx·저장 데이터는 그대로, 기차 마을이 목장 동물 그림을 빌려 쓰므로 파일은 지우지 말 것. 아래 줄을 되살리면 다시 보인다)
             // { id: 'farm', icon: '🐮', label: '내 목장', sub: '동물 키우기', pastel: '#c8ebc0', soft: '#e8f7e4', ink: '#2f6b25' },
@@ -4565,7 +4578,7 @@ export default function App() {
         {/* 캔버스 영역 (스크롤 메뉴와 비스크롤 고정 메뉴 분기) */}
         <div style={{
           flex: 1,
-          padding: ['paint', 'story', 'dance', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
+          padding: ['paint', 'story', 'dance', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'room', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
           position: 'relative',
           background: 'var(--canvas)',
           overflowY: isScrollableTab ? 'auto' : 'hidden',
@@ -4837,11 +4850,14 @@ export default function App() {
           {activeTab === 'hospital' && <HospitalGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'bath' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🛁</div>}><BathGame audio={audioEngine} speak={speakNaturalKorean} animals={REAL_ANIMALS} /></React.Suspense>}
           {activeTab === 'adventure' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏡</div>}><AdventureGame audio={audioEngine} speak={speakNaturalKorean} songs={LOCAL_NURSERY_SONGS} playSong={playSelectedSong} stopSong={stopSongPlayer} nowSong={isSongPlaying ? LOCAL_NURSERY_SONGS[currentSongIdx]?.title : null} /></React.Suspense>}
-          {/* ===== 🛒 동물 마을 가게 (ShopGame.jsx) ===== */}
+          {/* ===== 🛒 유나마트 (ShopGame.jsx) ===== */}
           {activeTab === 'shop' && <ShopGame audio={audioEngine} speak={speakNaturalKorean} />}
           {/* ===== 🚗 우리 동네 군포 (TownGame.jsx) ===== */}
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
           {['find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}
+          {/* ===== 🏠 유나의 방 (RoomGame.jsx, 유나마트에서 번 돈을 쓴다) ===== */}
+          {activeTab === 'room' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: '1.4rem', color: 'var(--ink-2)' }}>집으로 가는 중이에요</div>}>
+            <RoomGame audio={audioEngine} speak={speakNaturalKorean} onClose={() => { audioEngine.interruptVoice(); audioEngine.playPopSound(); setActiveTab('shop'); }} /></React.Suspense>}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'dance' && <DanceGame songs={LOCAL_NURSERY_SONGS} stopVoice={() => audioEngine.interruptVoice()} onSongStart={() => { if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'story' && (

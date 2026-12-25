@@ -238,6 +238,16 @@ function drawBody(c, S, T, t) {
   [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(0, -T - 0.002 * S); c.quadraticCurveTo(sd * 0.03 * S, -T - 0.016 * S, sd * 0.05 * S, -T - 0.006 * S); c.quadraticCurveTo(sd * 0.045 * S, -T + 0.016 * S, 0, -T - 0.002 * S); c.fill(); c.stroke(); });
 }
 
+// 유나마트 계산대에 서 있는 유나 (같은 몸·얼굴). l·r = 손 자리(키 S 기준, 어깨 높이가 y 0), 원점 = 발 사이 바닥
+export function drawYunaClerk(c, S, t, { l = [-0.17, 0.2], r = [0.17, 0.2], wave = false, laugh = false } = {}) {
+  const F = frame(S, 0, 0.004 * S * (1 + Math.sin(t * 2)), 0.014 * Math.sin(t * 1.3)), hx = P.hipW * S;
+  drawLegFront(c, -hx, F.hipY, -F.kneeX, F.kneeY, -0.07 * S, S); drawLegFront(c, hx, F.hipY, F.kneeX, F.kneeY, 0.07 * S, S);
+  c.save(); c.translate(0, F.hipY); c.rotate(F.a); drawBody(c, S, F.T, t); c.translate(0, F.headY - F.hipY); c.rotate(-F.a * 0.7);
+  drawHead(c, Y, F.r, laugh ? 'laugh' : 'smile', t, 0.2, true, { bangs: true, brows: true, braid: true, band: true, soft: true }); c.restore();
+  const at = (p) => [p[0] * S, F.shY + p[1] * S], w = wave ? Math.sin(t * 9) * 0.25 : 0;
+  drawArm(c, F.sh, at(l), S, 'open', -1, F, 0); drawArm(c, F.shR, wave ? [0.24 * S + w * 0.1 * S, F.shY - 0.13 * S] : at(r), S, 'open', 1, F, w);
+}
+
 // ───────────── 배경: 유나네 거실 (TV 를 등지고 춤춰요) ─────────────
 // 유나네 모험(AdventureGame.jsx) 의 거실과 같게: 크림색 벽 · 반쯤 묻힌 77인치 TV(베이지 벽 홈) · 흰 템바보드 TV장(서랍 4개)
 // · 왼편 브론즈 원통 공기청정기 · 오른편 흰 스탠드 에어컨 · 나무 마루 · 분홍 러그
