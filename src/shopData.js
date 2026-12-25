@@ -58,8 +58,8 @@ const PRICE_TABLE = {
   kimbap: [0, 8000], hotdog: [0, 7000], mandu: [0, 9000], burger: [0, 14000], donut: [0, 6000], icecream: [0, 6000]
 };
 export const PRICE = Object.fromEntries(Object.entries(PRICE_TABLE).map(([id, [buy, sell]]) => [id, { buy, sell }]));
-export const TOTAL_MAX = 3 * 15000;   // 손님 한 명이 낼 수 있는 가장 큰 돈 (음성 '모두 ○원이에요' 만들 범위)
-export const STOCK_MAX = 6;       // 매대 칸 하나에 놓을 수 있는 개수
+export const TOTAL_MAX = 6 * 15000;   // 손님 한 명이 낼 수 있는 가장 큰 돈 (음성 '모두 ○원이에요' 만들 범위)
+export const STOCK_MAX = 10;      // 매대 칸 하나에 놓을 수 있는 개수
 export const STOCK_START = 3;     // 처음 재고
 export const MONEY_START = 10000; // 처음 가진 돈
 export const MONEY_GOAL = 100000; // 십만 원 모일 때마다 축하
@@ -102,9 +102,9 @@ export const SHOP_ISLANDS = [
 export const MARKET_GROUPS = [...SHOP_ISLANDS, ...SHOP_UNITS].map(u => ({ id: u.id, label: u.name, color: u.color, items: u.items }));
 export function arrangeCounter() { return shuffle(COUNTER_GOODS.map(g => g.id)); }
 
-export const ASK_RATE = 0.6;   // 계산대에서 카운터 물건을 달라고 하는 손님 비율
-export const BASKET_MAX = 3;   // 유나 계산대 손님 바구니에 담기는 물건 수 최대
-export const SELF_MAX = 5;     // 셀프계산대 손님은 더 많이 산다
+export const ASK_RATE = 0.2;   // 계산대에서 카운터 물건을 달라고 하는 손님 비율
+export const BASKET_MIN = 3, BASKET_MAX = 6;   // 유나 계산대 손님 바구니에 담기는 물건 수 (간식 포함)
+export const SELF_MIN = 5, SELF_MAX = 10;      // 셀프계산대 손님은 더 많이 산다
 
 // 카운터 주문: 간식 한 가지 한 개 → { lines: [{ item, n }], item, n }
 export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return { lines: [{ item, n: 1 }], item, n: 1 }; }
@@ -112,11 +112,11 @@ export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return {
 //  → { steps: [{ kind: 'self', item }], ask: 주문|null, payBy }
 export function makeVisit(guestId, self = false) {
   const ask = !self && Math.random() < ASK_RATE ? makeCounterOrder() : null;
-  const room = self ? SELF_MAX - 1 : BASKET_MAX - (ask ? ask.n : 0);
+  const min = self ? SELF_MIN : BASKET_MIN, max = self ? SELF_MAX : BASKET_MAX - (ask ? ask.n : 0);
   const fav = SHOP_FAV[guestId];
   let pool = shuffle(SHOP_GOODS.map(g => g.id));
   if (fav && Math.random() < 0.5) pool = [fav, ...pool.filter(id => id !== fav)];
-  const selfN = (self ? 2 : 1) + Math.floor(Math.random() * room);
+  const selfN = min + Math.floor(Math.random() * (max - min + 1));
   return { steps: pool.slice(0, selfN).map(item => ({ kind: 'self', item })), ask, payBy: Math.random() < 0.5 ? 'card' : 'cash' };
 }
 

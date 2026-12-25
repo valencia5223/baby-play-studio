@@ -164,14 +164,14 @@ function paintCell(c, cell, drawGood) {
     const r = Math.min(w * 0.13, h * 0.5), k = Math.min(n, 6) * 2; [[-0.1, -0.42], [0.13, -0.42], [-0.34, -0.42], [0.36, -0.42], [0.02, -0.78], [-0.23, -0.78], [0.25, -0.78], [-0.1, -1.1], [0.14, -1.1], [-0.33, -1.02], [0.35, -1.02], [0.02, -1.32]].slice(0, k).sort((a, b) => a[1] - b[1]).forEach(([dx, dy], q) => drawGood(c, id, x + dx * w, base + dy * h * 0.85, r * 1.15, (q % 3 - 1) * 0.16));
     if (row || n <= 0) tag(c, x, base + h * 0.02, Math.max(8, h * 0.32), cell); return;   // 뒷줄 값표는 앞줄 과일에 가려서 품절일 때만 (누르면 값이 나온다)
   }
-  const r = Math.min(w * 0.17, h * 0.45), y = base - r * 0.98, back = Math.max(0, n - 3);   // 앞줄 3개 + 뒷줄 (뒤는 살짝 위·어둡게)
+  const r = Math.min(w * 0.17, h * 0.45), y = base - r * 0.98, back = Math.min(3, Math.max(0, n - 3));   // 앞줄 3개 + 뒷줄 (뒤는 살짝 위·어둡게)
   for (let i = 0; i < back; i++) drawGood(c, id, x + (i - (back - 1) / 2) * w * 0.3, y - r * 0.28, r * 0.93); if (back) { c.fillStyle = 'rgba(50,60,75,0.16)'; c.fillRect(x - w * 0.48, y - r * 1.4, w * 0.96, r * 2.3); }
   const f = Math.min(3, n); for (let i = 0; i < f; i++) drawGood(c, id, x + (i - (f - 1) / 2) * w * 0.31, y, r);
   tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell);
 }
 let cache = null;
 export function drawMart(ctx, L, cells, drawGood) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${font}`, sig = cells.map(k => k.n).join('');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${font}`, sig = cells.map(k => k.n).join(',');
   const mkCv = () => { const cv = document.createElement('canvas'); cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); return cv; };
   if (!cache || cache.key !== key) { const bg = mkCv(), c = bg.getContext('2d'); c.scale(dpr, dpr); paintStore(c, L); cache = { key, bg, full: mkCv(), sig: null }; }
   if (cache.sig !== sig) { const c = cache.full.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cache.bg, 0, 0); c.scale(dpr, dpr); cells.forEach(k => paintCell(c, k, drawGood)); L.units.forEach((U, u) => SHOP_UNITS[u].kind === 'fridge' && glassDoor(c, U)); cache.sig = sig; }

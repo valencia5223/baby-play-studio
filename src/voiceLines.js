@@ -12,6 +12,7 @@ import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
 import { TOYS, TOY_BY_ID } from './toyData.js';
 import { HANGUL } from './hangulData.js';
 import { HOMES, ROOM_ITEMS } from './roomData.js';
+import { REGIONS, HOME_REGION } from './branchData.js';
 import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
@@ -229,7 +230,7 @@ export const VOICE = {
   trainBuy: () => '와아! 멋지게 바뀌었어요!',
 
   // 🛒 유나마트 (ShopGame.jsx)
-  shopCount: (n) => ['', '하나!', '둘!', '셋!', '넷!', '다섯!'][n],
+  shopCount: (n) => ['', '하나!', '둘!', '셋!', '넷!', '다섯!', '여섯!'][n],
   shopWrong: (got, want) => `음, 그건 ${attachJosa(got.name, '이에요/예요')}. ${attachJosa(want.name, '을/를')} 찾아 주세요!`,
   shopFind: (want) => `${attachJosa(want.name, '이/가')} 어디 있을까요? 반짝반짝 빛나는 걸 눌러 보세요!`,
   shopPay: () => '와! 고맙습니다! 여기 돈이요! 지폐를 콕 눌러서 받아 주세요!',
@@ -254,6 +255,13 @@ export const VOICE = {
   shopMarket: () => '시장이에요! 가게에 놓을 물건을 사 볼까요?',
   shopBuy: (a) => `${attachJosa(a.name, '을/를')} 사 왔어요! 매대에 놓을게요!`,
   shopNoMoney: () => '돈이 모자라요! 손님에게 물건을 팔아서 돈을 모아요!',
+  branchMap: () => '우리나라 지도예요! 어느 동네에 유나마트를 열어 볼까요?',
+  branchHome: () => '여기는 유나가 일하는 본점이에요!',
+  branchTap: (r) => `${attachJosa(r.full, '이에요/예요')}!`,
+  branchOpen: (r) => `축하해요! ${r.full}에도 유나마트가 생겼어요! 누가 일하면 좋을까요?`,
+  branchHire: (g) => `${attachJosa(g.name, '이/가')} 직원이 됐어요! 열심히 일할게요!`,
+  branchAway: () => '쉬는 동안 다른 동네 유나마트에서 돈을 벌어 왔어요!',
+  roomMoveMode: () => '손으로 끌어서 옮겨 봐요!',
   shopShelfFull: () => '매대가 꽉 찼어요! 다른 물건을 사 볼까요?',
   // 🏠 유나의 방
   roomHello: () => '어서 오세요, 부동산이에요! 어떤 집에서 살고 싶어요?',
@@ -769,6 +777,9 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
   lines.push(VOICE.shopSelf(), VOICE.shopFill());
+  lines.push(VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
+  REGIONS.filter(r => r.id !== HOME_REGION).forEach(r => lines.push(VOICE.branchTap(r), VOICE.branchOpen(r)));
+  KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.branchHire(g)));
   KITCHEN_GUESTS.forEach(g => lines.push(VOICE.shopWelcome(g)));
   lines.push(VOICE.townWelcome(), VOICE.townPickup(), VOICE.townBell(), VOICE.townTransfer(), VOICE.townBusNextTransfer(), VOICE.townStampAll());
   TOWN_LIST.forEach(tw => {

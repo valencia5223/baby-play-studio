@@ -15,6 +15,8 @@ import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.js
 import { drawYunaClerk } from './DanceGame.jsx';
 import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
 import { GOOD_BY_ID, COOK_IDS, arrangeCounter, makeVisit, loadShop, saveShop, PRICE, STOCK_MAX, MONEY_GOAL, billsFor, fmtWon, MARKET_GROUPS } from './shopData.js';
+import { takeAway } from './branchData.js';
+import BranchMap from './BranchMap.jsx';
 import { VOICE } from './voiceLines.js';
 
 const TAU = Math.PI * 2;
@@ -134,7 +136,7 @@ function caseCells(L, stock) {
   });
 }
 // 바구니 안 물건 자리 (왼쪽 → 오른쪽 → 가운데 위)
-const BASKET_SLOT = [[-0.42, -0.36], [0.42, -0.36], [0, -0.55], [-0.5, -0.72], [0.48, -0.74]];
+const BASKET_SLOT = [[-0.42, -0.36], [0.42, -0.36], [0, -0.55], [-0.5, -0.72], [0.48, -0.74], [0.02, -0.95], [-0.3, -1.12], [0.33, -1.14], [-0.02, -1.35], [0.02, -0.3]];
 
 // 자동문 유리 두 짝 (k = 열린 정도)
 function drawDoor(ctx, L, k) {
@@ -249,7 +251,7 @@ function basketFront(ctx, x, y, r) {
 }
 function drawBasket(ctx, x, y, r, items, hide = -1) {
   basketBack(ctx, x, y, r);
-  items.forEach((id, i) => { if (i === hide || !id) return; const [dx, dy] = BASKET_SLOT[i]; drawGood(ctx, id, x + dx * r, y + dy * r, r * 0.4, dx * 0.4); });
+  items.forEach((id, i) => { if (i === hide || !id) return; const [dx, dy] = BASKET_SLOT[i]; drawGood(ctx, id, x + dx * r, y + dy * r, r * (items.length > 6 ? 0.34 : 0.4), dx * 0.4); });
   basketFront(ctx, x, y, r);
 }
 // 문 옆 장바구니 더미 (n 개 겹쳐 쌓임)
@@ -424,14 +426,14 @@ function drawRegister(ctx, x, base, R, t, o) {
 
 // 말풍선: 물건 그림(담은 것 ✔) + 글자, 또는 하트
 function drawBubble(ctx, L, x, y, icons, label, heart, popK, t) {
-  const ir = L.S * (L.land ? 0.12 : 0.13), n = icons.length, gap = ir * 2.5;
-  const bw = heart ? ir * 3.4 : Math.max(n * gap + ir * 0.8, label.length > 4 ? ir * 5.2 : ir * 3), bh = ir * 3.2;
+  const ir = L.S * (L.land ? 0.12 : 0.13), n = icons.length, cols = n > 3 ? 3 : n, rows = Math.ceil(n / cols) || 1, gap = ir * 2.5, up = (rows - 1) * ir * 2.2;   // 4개부터는 세 개씩 두 줄 (유나를 가리지 않게)
+  const bw = heart ? ir * 3.4 : Math.max(cols * gap + ir * 0.8, label.length > 4 ? ir * 5.2 : ir * 3), bh = ir * 3.2;
   let bx = x, flip = false;
   if (bx + bw > L.W - 8) { bx = x - L.S * 0.76 - bw; flip = true; }
   const by = y;
   ctx.save(); ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(popK, popK); ctx.translate(-(bx + bw / 2), -(by + bh / 2));
   shadowOn(ctx, 12, 4, 'rgba(0,0,0,0.18)'); ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh * 0.35); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx, by - up, bw, bh + up, bh * 0.35); ctx.fill();
   ctx.beginPath();
   if (flip) { ctx.moveTo(bx + bw - bh * 0.25, by + bh * 0.7); ctx.lineTo(bx + bw + bh * 0.22, by + bh * 1.05); ctx.lineTo(bx + bw - bh * 0.5, by + bh * 0.95); }
   else { ctx.moveTo(bx + bh * 0.25, by + bh * 0.7); ctx.lineTo(bx - bh * 0.22, by + bh * 1.05); ctx.lineTo(bx + bh * 0.5, by + bh * 0.95); }
@@ -439,7 +441,7 @@ function drawBubble(ctx, L, x, y, icons, label, heart, popK, t) {
   if (heart) drawHeart(ctx, bx + bw / 2, by + bh * 0.55, ir * 1.1 * (1 + Math.sin(t * 6) * 0.08), '#f472b6');
   else {
     icons.forEach((ic, i) => {
-      const cx = bx + bw / 2 + (i - (n - 1) / 2) * gap, cy = by + ir * 1.25;
+      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), cx = bx + bw / 2 + (i % cols - (inRow - 1) / 2) * gap, cy = by - up + ir * 1.25 + row * ir * 2.2;
       drawGood(ctx, ic.id, cx, cy, ir, 0, ic.done ? 0.35 : 1);
       if (ic.done) { ctx.fillStyle = '#22c55e'; ell(ctx, cx + ir * 0.55, cy + ir * 0.5, ir * 0.42, ir * 0.42); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = ir * 0.14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx + ir * 0.36, cy + ir * 0.52); ctx.lineTo(cx + ir * 0.5, cy + ir * 0.68); ctx.lineTo(cx + ir * 0.76, cy + ir * 0.34); ctx.stroke(); }
     });
@@ -447,7 +449,7 @@ function drawBubble(ctx, L, x, y, icons, label, heart, popK, t) {
     ctx.fillText(label, bx + bw / 2, by + ir * 2.75);
   }
   ctx.restore();
-  return { x0: bx - 10, x1: bx + bw + 10, y0: by - 10, y1: by + bh + 10 };
+  return { x0: bx - 10, x1: bx + bw + 10, y0: by - up - 10, y1: by + bh + 10 };
 }
 
 // 손님·유나는 작은 그림판에 1초 10번쯤만 새로 그려 두고 복사한다 (손님이 많아도 가볍게). 원점 = 발
@@ -519,7 +521,7 @@ function MarketPanel({ ui, flash, onBuy, onFill, onClose }) {
             <button key={id} onClick={() => onBuy(id)} style={{ border: n <= 0 ? '3px solid #f87171' : '3px solid transparent', borderRadius: '20px', background: '#ffffff', padding: '8px 6px 10px', cursor: 'pointer', touchAction: 'manipulation', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', fontFamily: JUA, boxShadow: '0 8px 16px -12px rgba(120,60,20,0.6)', opacity: full || poor ? 0.6 : 1, animation: anim }}>
               <GoodPic id={id} size={72} />
               <div style={{ fontSize: '1.2rem', color: '#44403c' }}>{g.name}</div>
-              <div style={{ display: 'flex', gap: '3px' }}>{Array.from({ length: STOCK_MAX }, (_, i) => <span key={i} style={{ width: '12px', height: '12px', borderRadius: '50%', background: i < n ? '#22c55e' : '#e7e5e4' }} />)}</div>
+              <div style={{ display: 'flex', gap: '3px' }}>{Array.from({ length: STOCK_MAX }, (_, i) => <span key={i} style={{ width: '10px', height: '10px', borderRadius: '50%', background: i < n ? '#22c55e' : '#e7e5e4' }} />)}</div>
               <div style={{ fontSize: '0.95rem', color: n <= 0 ? '#dc2626' : '#78716c' }}>{n <= 0 ? '매대가 비었어요!' : `매대에 ${n}개`}</div>
               <div style={{ fontSize: '1.35rem', color: '#1d4ed8' }}>{fmtWon(p.buy)}</div>
               <div style={{ marginTop: '4px', background: full ? '#a8a29e' : poor ? '#fca5a5' : '#2563eb', color: '#fff', borderRadius: '14px', padding: '6px 12px', fontSize: '1.05rem' }}>{full ? '꽉 찼어요' : poor ? '돈이 모자라요' : '💵 사기'}</div>
@@ -858,6 +860,14 @@ function Mart({ audio, speak, active, act }) {
   };
 
   const openMarket = () => { const g = G.current; if (!g) return; g.market = true; audio.playPopSound(); if (!g.marketSaid) { g.marketSaid = true; say(VOICE.shopMarket()); } sync(); };
+  const openMap = () => { const g = G.current; if (!g || g.cook) return; g.market = 'map'; audio.playPopSound(); say(VOICE.branchMap()); sync(); };
+  // 앱을 꺼 둔 동안 지점이 번 돈 알림
+  const [awayWon, setAwayWon] = useState(0);
+  useEffect(() => {
+    if (!active) return undefined; const won = takeAway(); if (!won) return undefined;
+    setAwayWon(won); const a = setTimeout(() => say(VOICE.branchAway()), 1200), b = setTimeout(() => setAwayWon(0), 7000);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [active]);   // eslint-disable-line react-hooks/exhaustive-deps
   const closeMarket = () => { const g = G.current; if (!g) return; g.market = false; audio.playPopSound(); sync(); };
   const buyGood = (id) => {
     const g = G.current; if (!g) return; const p = PRICE[id];
@@ -1037,7 +1047,7 @@ function Mart({ audio, speak, active, act }) {
         // 진열대 → 손님 바구니로 날아가는 물건
         g.fly = g.fly.filter(f => {
           const k = (t - f.t0) / f.dur; if (k < 0) return true;
-          const bk = f.ask ? counterBk() : handBk(f.c), [dx, dy] = BASKET_SLOT[Math.min(f.slot, 4)], tx = bk.x + dx * bk.r, ty = bk.y + dy * bk.r;
+          const bk = f.ask ? counterBk() : handBk(f.c), [dx, dy] = BASKET_SLOT[Math.min(f.slot, 9)], tx = bk.x + dx * bk.r, ty = bk.y + dy * bk.r;
           const kk = easeOut(k), x = f.x0 + (tx - f.x0) * kk, y = f.y0 + (ty - f.y0) * kk - Math.sin(clamp01(k) * Math.PI) * L.S * 0.35;
           drawGood(ctx, f.id, x, y, Math.max(bk.r * 0.4, L.S * 0.12), k * 2);
           if (k >= 1) { landItem(f); return false; }
@@ -1222,13 +1232,16 @@ function Mart({ audio, speak, active, act }) {
         <button onClick={replay} style={btn('#ffffff', '#9a3412')}>🔊 다시 듣기</button>
         <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.2rem', color: '#1e2b4a', minWidth: '200px' }}>{hint}</div>
         <button onClick={resetAll} style={btn('#eff3f8', '#1e2b4a')} title="가게를 처음부터">🔄</button>
+        <button onClick={openMap} style={btn('#27895a')}>🗺️ 전국 매장</button>
         <button onClick={openMarket} style={btn(ui.empty ? '#f97316' : '#2a74cc')}>🚚 시장{ui.empty ? ` (품절 ${ui.empty})` : ''}</button>
         <div style={{ fontFamily: JUA, fontSize: '1.3rem', color: '#166534', background: '#dcfce7', borderRadius: '20px', padding: '8px 16px', boxShadow: '0 6px 14px -10px rgba(20,90,40,0.6)' }}>💵 {fmtWon(ui.money)}</div>
       </div>
       <div style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: '26px', overflow: 'hidden', boxShadow: '0 16px 30px -18px rgba(21,128,61,0.5)' }}>
         <canvas ref={canvasRef} onPointerDown={onDown}
           style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none' }} />
-        {ui.market && <MarketPanel ui={ui} flash={flash} onBuy={buyGood} onFill={fillAll} onClose={closeMarket} />}
+        {ui.market === true && <MarketPanel ui={ui} flash={flash} onBuy={buyGood} onFill={fillAll} onClose={closeMarket} />}
+        {ui.market === 'map' && <BranchMap audio={audio} say={say} money={ui.money} onClose={closeMarket} drawGood={drawGood} />}
+        {awayWon > 0 && <div role="status" style={{ position: 'absolute', left: 0, right: 0, top: '16px', margin: '0 auto', width: 'max-content', maxWidth: '90%', zIndex: 4, background: '#1e2b4a', color: '#fff', borderRadius: '20px', padding: '14px 22px', fontFamily: JUA, fontSize: '1.2rem', pointerEvents: 'none' }}>쉬는 동안 전국 매장에서 {fmtWon(awayWon)} 벌었어요</div>}
       </div>
     </div>
   );

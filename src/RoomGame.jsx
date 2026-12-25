@@ -236,7 +236,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       }
       P.x = 0; P.z = 0.2; return settle(P);
     };
-    const select = (P) => { g.sel = P; setUi(u => ({ ...u, sel: P ? { uid: P.uid, name: P.it.name, turn: P.it.kind !== 'wall' && P.id !== 'rugRound' } : null })); g.dirty = true; };
+    const select = (P, mv = false) => { g.sel = P; g.mv = mv && P ? P : null; setUi(u => ({ ...u, sel: P ? { mv, uid: P.uid, name: P.it.name, turn: P.it.kind !== 'wall' && P.id !== 'rugRound' } : null })); g.dirty = true; };
     const removeItem = (P) => {
       if (Y.act === P) getUp();
       kids(P).forEach(c => { c.on = null; c.y = 0; if (c.blob) c.blob.visible = true; });
@@ -292,7 +292,8 @@ export default function RoomGame({ audio, speak, onClose }) {
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) { if (act && act.moved && act.P) drop(act.P); const [a, b] = [...ptrs.values()]; act = { pinch: Math.hypot(a.x - b.x, a.y - b.y), zoom: g.zoom }; return; }
       if (ptrs.size > 2) return;
-      aimRay(e); const h = itemAt(); act = { x: e.clientX, y: e.clientY, P: h ? h.P : null, moved: false, yaw: g.yaw, pitch: g.pitch };
+      // 그냥 만지면 고르기만 하고, '옮기기'를 누른 가구만 끌린다 (손이 스쳐서 가구가 밀리지 않게)
+      aimRay(e); let h = itemAt(); const tapP = h ? h.P : null; if (h && h.P !== g.mv) h = null; act = { tapP, x: e.clientX, y: e.clientY, P: h ? h.P : null, moved: false, yaw: g.yaw, pitch: g.pitch };
       if (h && h.P.it.kind !== 'wall') { act.gy = h.P.it.kind === 'top' && h.P.on ? h.P.y : Math.min(h.y, 0.9); const p = floorAt(act.gy); if (p) { act.ox = h.P.x - p.x; act.oz = h.P.z - p.z; } }
     };
     const onMove = (e) => {
@@ -301,7 +302,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       const dx = e.clientX - act.x, dy = e.clientY - act.y; if (!act.moved && Math.hypot(dx, dy) < 9) return;
       const P = act.P;
       if (!P) { act.moved = true; g.yaw = clamp(act.yaw - dx * 0.0045, 8 * DEG, 82 * DEG); g.pitch = clamp(act.pitch + dy * 0.0035, 12 * DEG, 68 * DEG); g.dirty = true; return; }
-      if (!act.moved) { act.moved = true; act.from = { x: P.x, z: P.z, y: P.y, on: P.on, side: P.side, r: P.r }; if (Y.act === P || kids(P).includes(Y.act)) getUp(); holdKids(P); select(P); P.grp.traverse(o => { if (o.isMesh && o.castShadow) { o.userData.cs = true; o.castShadow = false; } }); reshadow(); audio.playPopSound(); }
+      if (!act.moved) { act.moved = true; act.from = { x: P.x, z: P.z, y: P.y, on: P.on, side: P.side, r: P.r }; if (Y.act === P || kids(P).includes(Y.act)) getUp(); holdKids(P); P.grp.traverse(o => { if (o.isMesh && o.castShadow) { o.userData.cs = true; o.castShadow = false; } }); reshadow(); audio.playPopSound(); }
       aimRay(e);
       if (P.it.kind === 'wall') { const q = wallAt(P); if (q) { P.side = q.side; P.y = q.y; P.x = P.z = q.c; place(P); } }
       else {
@@ -327,7 +328,8 @@ export default function RoomGame({ audio, speak, onClose }) {
       if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (!act) return;
       if (act.pinch) { if (!ptrs.size) act = null; return; }
       const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.moved || e.type === 'pointercancel') return;
-      if (a.P) { audio.playFreq(660, 'sine', 0.07, 0.25); select(a.P); useItem(a.P); }
+      if (a.P) return;   // 옮기는 중인 가구를 콕 누른 것
+      if (a.tapP) { audio.playFreq(660, 'sine', 0.07, 0.25); select(a.tapP); useItem(a.tapP); }
       else { select(null); aimRay(e); const p = floorAt(0), h = g.home; if (p && Math.abs(p.x) < h.w / 2 && Math.abs(p.z) < h.d / 2) { if (Y.mode === 'act') getUp(); walkTo(p.x, p.z); } }
     };
     const onWheel = (e) => { e.preventDefault(); g.zoom = clamp(g.zoom * (1 + e.deltaY * 0.0009), 0.42, 1.1); g.dirty = true; g.lastTouch = performance.now(); };
@@ -404,10 +406,11 @@ export default function RoomGame({ audio, speak, onClose }) {
       g, Y, renderer, scene, camera,
       openHome,
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
-      add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; popIn(P); place(P); select(P); reshadow(); store(); happy(1.6); return true; },
+      add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; popIn(P); place(P); select(P, true); reshadow(); store(); happy(1.6); return true; },
       turn: () => { const P = g.sel; if (!P) return; if (Y.act === P) getUp(); holdKids(P); const from = { x: P.x, z: P.z, r: P.r, on: P.on, y: P.y }; P.r = (P.r + Math.PI / 4) % TAU; const [x, z] = limit(P, P.x, P.z); if (!P.on) { P.x = x; P.z = z; } if (!settle(P)) Object.assign(P, from); if (P.blob) P.blob.visible = !P.on; place(P); moveKids(P); audio.playFreq(740, 'triangle', 0.08, 0.3); if (P.glow) applyLight(); reshadow(); store(); },
       stash: () => { const P = g.sel; if (!P) return; removeItem(P); S.current.stash.push(P.id); select(null); applyLight(); reshadow(); store(); saveRoom(S.current); audio.playPopSound(); say(VOICE.roomStash()); sync(); },
       near: () => { g.near = !g.near; g.zoom = 1; g.dirty = true; g.lastTouch = performance.now(); audio.playPopSound(); setUi(u => ({ ...u, near: g.near })); },
+      move: () => { const P = g.sel; if (!P) return; select(P, true); audio.playPopSound(); say(VOICE.roomMoveMode()); },
       done: () => select(null),
       skin: async (part, id) => { S.current.layouts[g.home.id][part] = id; saveRoom(S.current); if (g.H) await g.H.setSkin(part, id); g.dirty = true; happy(1.6); },
       wake: () => { g.dirty = true; g.lastTouch = performance.now(); }
@@ -477,7 +480,8 @@ export default function RoomGame({ audio, speak, onClose }) {
         {ui.busy && home && <div className="room-load">집에 불을 켜는 중이에요</div>}
         {home && !panel && !ui.busy && <button className="room-near" onClick={() => E.current.near()}>{ui.near ? '집 전체 보기' : '유나 가까이 보기'}</button>}
         {ui.sel && !panel && <div className="room-tools">
-          <span>{ui.sel.name}</span>
+          <span>{ui.sel.mv ? '손으로 끌어서 옮겨요' : ui.sel.name}</span>
+          {!ui.sel.mv && <button className="is-move" onClick={() => E.current.move()}>옮기기</button>}
           {ui.sel.turn && <button onClick={() => E.current.turn()}>돌리기</button>}
           <button onClick={() => E.current.stash()}>보관함에 넣기</button>
           <button className="is-main" onClick={() => E.current.done()}>다 됐어요</button>

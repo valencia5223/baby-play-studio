@@ -61,3 +61,9 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `thumb/ui_*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
 
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
+
+## 전국 유나마트 지도
+
+| 파일 | 출처 | 라이선스 |
+|---|---|---|
+| `src/koreaMap.json` (점을 줄이고 작은 섬을 뺀 것) | 통계청(KOSTAT) 2018 시·도 경계, [southkorea-maps](https://github.com/southkorea/southkorea-maps) | Free to share or remix |
