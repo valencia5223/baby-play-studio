@@ -20,7 +20,8 @@ export const HOME_BY_ID = Object.fromEntries(HOMES.map(h => [h.id, h]));
 // kind: floor(바닥) · rug(깔개, 위에 다른 것을 놓을 수 있음) · top(작은 소품, 탁자·침대 위에도 올라감) · wall(벽)
 // surf: 위에 소품을 올릴 수 있는 높이(m, true = 맨 위) · seat: 앉는 높이·앞뒤 위치 · mid: 샀을 때 벽 말고 방 가운데에 놓음
 // act: 누르면 일어나는 일 (RoomGame.jsx 의 useItem). power 는 켜고 끄는 가전, emo 는 켜져 있을 때 떠오르는 그림
-export const ROOM_CATS = [['bed', '침대·의자'], ['table', '책상·수납'], ['elec', '가전'], ['light', '조명'], ['toy', '장난감'], ['deco', '소품·러그'], ['wall', '벽 장식'], ['skin', '벽지·바닥']];
+// [id, 이름, 대표 물건(글자를 못 읽어도 고르게 그림으로 보여 준다)]
+export const ROOM_CATS = [['bed', '침대·의자', 'bedCar'], ['table', '책상·수납', 'drawers'], ['elec', '가전', 'fridge'], ['light', '조명', 'lampRabbit'], ['toy', '장난감', 'slide'], ['deco', '소품·러그', 'rugRound'], ['wall', '벽 장식', 'clockWall'], ['skin', '벽지·바닥', null]];
 export const ROOM_ITEMS = [
   { id: 'bedSingle', name: '구름 침대', price: 80000, cat: 'bed', kind: 'floor', act: 'sleep', surf: 0.44 },
   { id: 'bedCar', name: '자동차 침대', price: 180000, cat: 'bed', kind: 'floor', act: 'sleep', surf: 0.46 },

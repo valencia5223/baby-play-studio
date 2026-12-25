@@ -136,4 +136,5 @@ export function loadShop() {
   if (typeof s.coins === 'number') base.money = MONEY_START + s.coins * 1000;
   return base;
 }
-export function saveShop(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } }
+// 마트는 다른 탭에 있어도 계속 돌아가므로, 저장할 때마다 'bps-shop' 으로 알려 마트와 유나의 방이 같은 돈을 본다
+export function saveShop(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } window.dispatchEvent(new Event('bps-shop')); }

@@ -531,7 +531,14 @@ function MarketPanel({ ui, flash, onBuy, onFill, onClose }) {
   );
 }
 
-export default function ShopGame({ audio, speak }) {
+// active=false: 다른 탭에 있는 동안. 소리·그림 없이 손님만 계속 움직인다 (셀프계산대는 돈을 벌고, 카운터 손님은 유나를 기다린다)
+export default function ShopGame({ audio: engine, speak, active = true }) {
+  const act = useRef(active); act.current = active;
+  const audio = useRef(null);
+  if (!audio.current) audio.current = new Proxy(engine, { get: (o, k) => { const v = o[k]; return typeof v === 'function' ? (...a) => (act.current ? v.apply(o, a) : undefined) : v; } });
+  return <Mart audio={audio.current} speak={speak} active={active} act={act} />;
+}
+function Mart({ audio, speak, active, act }) {
   const canvasRef = useRef(null);
   const G = useRef(null);
   const [ui, setUi] = useState({ phase: 'none', guest: null, lines: '', cardSt: null, money: 0, inv: {}, earned: 0, spent: 0, market: false, empty: 0, land: true, nc: 0 });
@@ -543,7 +550,7 @@ export default function ShopGame({ audio, speak }) {
   };
   const persist = () => { const g = G.current; saveShop({ version: 2, money: g.money, inv: g.inv, earned: g.earned, spent: g.spent }); };
   const later = (fn, ms) => { const g = G.current; const id = setTimeout(() => { g.timers = g.timers.filter(x => x !== id); fn(); }, ms); g.timers.push(id); };
-  const say = (text) => { if (speak && text && !G.current.cook) speak(text); };
+  const say = (text) => { if (speak && text && act.current && !G.current.cook) speak(text); };
   const talk = (c, sec) => { if (c) c.mouthUntil = G.current.t + sec; };
   const sparkle = (x, y, n) => { const g = G.current; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 60 + Math.random() * 120; g.parts.push({ kind: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, born: g.t, life: 0.6 }); } };
   const hearts = (x, y, n) => { const g = G.current; for (let i = 0; i < n; i++) g.parts.push({ kind: 'heart', x: x + (Math.random() - 0.5) * 80, y, vx: (Math.random() - 0.5) * 40, vy: -60 - Math.random() * 60, born: g.t + i * 0.1, life: 2.2 }); };
@@ -883,6 +890,19 @@ export default function ShopGame({ audio, speak }) {
     G.current = fresh; sync();
   };
   useEffect(() => { G.current = makeGame(); return () => { G.current.timers.forEach(clearTimeout); G.current.timers = []; }; }, []);
+  // 유나의 방에서 쓴 돈을 바로 반영한다 (안 하면 다음 저장 때 쓴 돈이 되살아난다)
+  useEffect(() => {
+    const on = () => { const g = G.current, s = loadShop(); if (!g || (g.money === s.money && g.spent === s.spent)) return; g.money = s.money; g.spent = s.spent; g.earned = s.earned; sync(); };
+    window.addEventListener('bps-shop', on); return () => window.removeEventListener('bps-shop', on);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 마트로 돌아오면 기다리던 손님이 다시 부탁한다
+  const wasAway = useRef(false);
+  useEffect(() => {
+    if (!active) { wasAway.current = true; return undefined; }
+    if (!wasAway.current) return undefined;
+    wasAway.current = false; const g = G.current; g.lastAct = g.t; g.help = false; sync();
+    const id = setTimeout(replay, 700); return () => clearTimeout(id);
+  }, [active]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 터치 ──
   const custAt = (x, y) => {
@@ -926,9 +946,39 @@ export default function ShopGame({ audio, speak }) {
 
   // ── 그림 루프 ──
   useEffect(() => {
-    let raf = 0, last = performance.now(); const t0 = last;
+    let raf = 0, away = 0, last = performance.now(); const t0 = last;
+    // 손님 움직이기. hold = 시장 보는 동안은 가게가 잠깐 멈춤
+    const moveCusts = (g, L, t, dt, hold) => {
+      if (hold) { g.nextSpawnT = Math.max(g.nextSpawnT, t + 2); g.nextSelfT = Math.max(g.nextSelfT, t + 1); g.custs.forEach(c => { if (c.state === 'kiosk') c.kT += dt; }); }
+      if (t > g.nextSpawnT && g.custs.filter(c => !c.self).length < 2) spawn();
+      if (t > g.nextSelfT) spawn(true);
+      if (!g.custs.some(c => !c.self) && g.nextSpawnT > t + 3) g.nextSpawnT = t + 3;
+      g.custs.forEach(c => {
+        if (c.state === 'enter' && t - c.t0 >= 0.7) advance(c);
+        else if (c.state === 'walk') {
+          const depth = L.laneY - L.backY, dx = (c.txf - c.xf) * L.W, dy = (c.tyk - c.yk) * depth, dist = Math.hypot(dx, dy);
+          const v = L.speed * L.W * (hold ? 0 : dt) * (0.7 + 0.3 * c.yk);   // 멀리(매대 쪽) 갈수록 천천히 보이게
+          if (dist <= v) { c.xf = c.txf; c.yk = c.tyk; if (c.way.length) [c.txf, c.tyk] = c.way.shift(); else arrived(c); }
+          else { c.xf += dx / dist * v / L.W; c.yk += dy / dist * v / depth; if (Math.abs(dx) > 1) c.dir = Math.sign(dx); c.wt += dt; }
+        } else if (c.state === 'kiosk') kioskStep(c);
+        else if (c.state === 'selfq') { if (L.kx.some((_, k) => !g.kiosk[k])) toKiosk(c); }
+        else if (c.state === 'queue' && !g.task) { g.task = { kind: 'counter', c }; walkTo(c, L.gx, 'counter'); }
+      });
+      const nBefore = g.custs.length;
+      g.custs = g.custs.filter(c => !(c.state === 'exit' && t - c.t0 >= 0.7));
+      if (g.custs.length !== nBefore) sync();
+    };
     const loop = (now) => {
       const g = G.current, cv = canvasRef.current;
+      if (g && !act.current) {   // 다른 탭: 1초에 네 번, 그림 없이
+        const dt = Math.min(0.3, (now - last) / 1000); last = now; g.t = (now - t0) / 1000;
+        if (g.L && !g.cook) {
+          moveCusts(g, g.L, g.t, dt, false);
+          g.fly = g.fly.filter(f => { if (g.t - f.t0 < f.dur) return true; landItem(f); return false; });
+          g.parts = g.parts.filter(p => g.t - p.born < p.life);
+        }
+        away = setTimeout(() => loop(performance.now()), 250); return;
+      }
       if (!g || !cv) { raf = requestAnimationFrame(loop); return; }
       cv.__g = g;
       const dt = Math.min(0.05, (now - last) / 1000); last = now; g.t = (now - t0) / 1000; const t = g.t;
@@ -941,25 +991,7 @@ export default function ShopGame({ audio, speak }) {
         g.cells = martCells(L, g.inv); g.caseCells = caseCells(L, g.caseStock);
 
         // ── 손님 움직이기 ──
-        if (g.market) g.nextSpawnT = Math.max(g.nextSpawnT, t + 2);   // 시장 보는 동안은 가게가 잠깐 멈춤
-        if (g.market) { g.nextSelfT = Math.max(g.nextSelfT, t + 1); g.custs.forEach(c => { if (c.state === 'kiosk') c.kT += dt; }); }
-        if (t > g.nextSpawnT && g.custs.filter(c => !c.self).length < 2) spawn();
-        if (t > g.nextSelfT) spawn(true);
-        if (!g.custs.some(c => !c.self) && g.nextSpawnT > t + 3) g.nextSpawnT = t + 3;
-        g.custs.forEach(c => {
-          if (c.state === 'enter' && t - c.t0 >= 0.7) advance(c);
-          else if (c.state === 'walk') {
-            const depth = L.laneY - L.backY, dx = (c.txf - c.xf) * W, dy = (c.tyk - c.yk) * depth, dist = Math.hypot(dx, dy);
-            const v = L.speed * W * (g.market ? 0 : dt) * (0.7 + 0.3 * c.yk);   // 멀리(매대 쪽) 갈수록 천천히 보이게
-            if (dist <= v) { c.xf = c.txf; c.yk = c.tyk; if (c.way.length) [c.txf, c.tyk] = c.way.shift(); else arrived(c); }
-            else { c.xf += dx / dist * v / W; c.yk += dy / dist * v / depth; if (Math.abs(dx) > 1) c.dir = Math.sign(dx); c.wt += dt; }
-          } else if (c.state === 'kiosk') kioskStep(c);
-          else if (c.state === 'selfq') { if (L.kx.some((_, k) => !g.kiosk[k])) toKiosk(c); }
-          else if (c.state === 'queue' && !g.task) { g.task = { kind: 'counter', c }; walkTo(c, L.gx, 'counter'); }
-        });
-        const nBefore = g.custs.length;
-        g.custs = g.custs.filter(c => !(c.state === 'exit' && t - c.t0 >= 0.7));
-        if (g.custs.length !== nBefore) sync();
+        moveCusts(g, L, t, dt, g.market);
         // 화면 위치
         g.custs.forEach(c => {
           const ly = L.laneY + c.dep * L.laneD;
@@ -1166,7 +1198,7 @@ export default function ShopGame({ audio, speak }) {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); clearTimeout(away); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 화면 (캔버스 + 버튼) ──

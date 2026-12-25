@@ -3666,6 +3666,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => (pageMode === 'learn' ? 'cards' : PLAY_FIRST_TAB));
   // 놀이터 ↔ 배움터를 오가면 각 페이지에서 마지막으로 보던 탭으로 돌아간다 (동요 · 그림책은 두 페이지가 같이 씀)
   const lastTabRef = useRef({ learn: 'cards', play: PLAY_FIRST_TAB });
+  const shopOpened = useRef(false); if (activeTab === 'shop') shopOpened.current = true;   // 유나마트는 한 번 열면 계속 켜 둔다
   useEffect(() => { if (activeTab === 'song' || activeTab === 'story' || activeTab === 'dance') return; lastTabRef.current[LEARN_TAB_IDS.includes(activeTab) ? 'learn' : 'play'] = activeTab; }, [activeTab]);
   const switchPage = () => {
     const to = pageMode === 'learn' ? 'play' : 'learn';
@@ -4851,7 +4852,8 @@ export default function App() {
           {activeTab === 'bath' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🛁</div>}><BathGame audio={audioEngine} speak={speakNaturalKorean} animals={REAL_ANIMALS} /></React.Suspense>}
           {activeTab === 'adventure' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏡</div>}><AdventureGame audio={audioEngine} speak={speakNaturalKorean} songs={LOCAL_NURSERY_SONGS} playSong={playSelectedSong} stopSong={stopSongPlayer} nowSong={isSongPlaying ? LOCAL_NURSERY_SONGS[currentSongIdx]?.title : null} /></React.Suspense>}
           {/* ===== 🛒 유나마트 (ShopGame.jsx) ===== */}
-          {activeTab === 'shop' && <ShopGame audio={audioEngine} speak={speakNaturalKorean} />}
+          {/* 한 번 열면 다른 탭에 가도 닫지 않고 숨겨 두어, 손님과 계산이 그대로 이어진다 */}
+          {(shopOpened.current || activeTab === 'shop') && <div style={{ display: activeTab === 'shop' ? 'contents' : 'none' }}><ShopGame active={activeTab === 'shop'} audio={audioEngine} speak={speakNaturalKorean} /></div>}
           {/* ===== 🚗 우리 동네 군포 (TownGame.jsx) ===== */}
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
           {['find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}

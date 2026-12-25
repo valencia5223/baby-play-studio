@@ -55,6 +55,7 @@ export default function RoomGame({ audio, speak, onClose }) {
   const [cat, setCat] = useState('bed');
   const [toast, setToast] = useState(null);
   const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
+  useEffect(() => { const on = () => setUi(u => ({ ...u, money: shopMoney() })); window.addEventListener('bps-shop', on); return () => window.removeEventListener('bps-shop', on); }, []);   // 마트가 뒤에서 버는 돈
   const sync = (o = {}) => setUi(u => ({ ...u, money: shopMoney(), cur: S.current.cur, homes: S.current.homes.length, stash: S.current.stash.length, ...o }));
   const toastT = useRef(0);
   const tell = (text) => { clearTimeout(toastT.current); setToast(text); toastT.current = setTimeout(() => setToast(null), 3200); };
@@ -434,7 +435,10 @@ export default function RoomGame({ audio, speak, onClose }) {
   const full = () => E.current.g.items.length >= HOME_BY_ID[S.current.cur].max && (tell('방이 꽉 찼어요. 안 쓰는 가구를 보관함에 넣어 주세요'), true);
   const busyRef = useRef(false);
   const putItem = async (id, from) => {   // from: 'buy' | 'stash'
-    if (busyRef.current || ui.busy || full()) return;   // 집을 여는 중에는 놓을 수 없다 const it = ITEM_BY_ID[id];
+    // 집을 여는 중에는 놓을 수 없다
+    if (busyRef.current || ui.busy) { tell('잠깐만요, 아직 준비하고 있어요'); return; }
+    if (full()) return;
+    const it = ITEM_BY_ID[id];
     if (from === 'buy' && !canPay(it.price)) { poor(it.price); return; }
     busyRef.current = true; setPanel(null);
     let ok = false; try { ok = await E.current.add(id); } catch { ok = null; }
@@ -500,7 +504,8 @@ export default function RoomGame({ audio, speak, onClose }) {
 
         {panel === 'store' && lay && <div className="room-panel">
           <div className="room-panel-head"><h3>가구점</h3>
-            <div className="room-cats">{ROOM_CATS.map(([id, l]) => <button key={id} className={cat === id ? 'is-on' : ''} onClick={() => { setCat(id); audio.playFreq(620, 'sine', 0.06, 0.2); }}>{l}</button>)}</div>
+            <div className="room-cats">{ROOM_CATS.map(([id, l, pic]) => <button key={id} className={cat === id ? 'is-on' : ''} onClick={() => { setCat(id); audio.playFreq(620, 'sine', 0.06, 0.2); }}>
+              {pic ? <img src={`/room/thumb/${pic}.jpg`} alt="" /> : <i style={{ backgroundImage: `url(${skinPic(SKIN_BY_ID.cloud)})` }} />}<span>{l}</span></button>)}</div>
             <button className="room-x" onClick={close}>닫기</button></div>
           <div className="room-goods" key={cat}>
             {cat !== 'skin' ? ROOM_ITEMS.filter(i => i.cat === cat).map(i => <button key={i.id} onClick={() => putItem(i.id, 'buy')}>
