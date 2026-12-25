@@ -1167,7 +1167,7 @@ const REAL_VEHICLES = [
     category: 'vehicle', detail: '페달을 밟아 씽씽 달리는 두 바퀴 자전거'
   },
   {
-    id: 'tractor', name: '트랙터', soundText: '덜덜덜~ 밭을 갈아요!', icon: '🌾',
+    id: 'tractor', name: '트랙터', soundText: '덜덜덜~ 밭을 갈아요!', icon: '🚜',
     img: '/vehicles/tractor.jpg',
     color: '#65a30d', bg: '#f7fee7', fitPos: 'center 50%',
     category: 'vehicle', detail: '시골 들판에서 열심히 일하는 트랙터'
@@ -3637,23 +3637,23 @@ function PuzzlePiece({ theme, idx, uid, style, className }) {
 
 // 📸 생생 카드 탭 안에서 고르는 세 가지 종류 (activeTab 값은 예전 탭 id 그대로)
 const CARD_CATEGORIES = [
-  // color: 진한 글자색, bg: 파스텔 카드 바탕, pastel: 고른 버튼 바탕 (파스텔 테마)
-  { id: 'animal', icon: '🦁', label: '동물', sub: '진짜 울음소리가 들려요', color: '#b0413e', bg: '#ffeceb', pastel: '#ffc9c9' },
-  { id: 'fruit', icon: '🍎', label: '과일·채소', sub: '싱싱한 사진과 먹이기 놀이', color: '#2f7a4f', bg: '#e7f7ec', pastel: '#bfe8cc' },
-  { id: 'vehicle', icon: '🚗', label: '탈것', sub: '부릉부릉 소리가 들려요', color: '#1d6a93', bg: '#e6f4fb', pastel: '#b9e3f5' }
+  // hue: 블록 색(theme.css), shape: 그림 자리 모양, 그림은 public/icons/<id>.png
+  { id: 'animal', icon: '🦁', label: '동물', sub: '진짜 울음소리가 들려요', hue: 'var(--tomato)', shape: 'circle' },
+  { id: 'fruit', icon: '🍎', label: '과일·채소', sub: '싱싱한 사진과 먹이기 놀이', hue: 'var(--leaf)', shape: 'arch' },
+  { id: 'vehicle', icon: '🚗', label: '탈것', sub: '부릉부릉 소리가 들려요', hue: 'var(--sky)', shape: 'square' }
 ];
 
 // 📚 배움터 (헤더 오른쪽 버튼으로 놀이터 ↔ 배움터). 생생 카드는 배움터로 옮겼다
 const LEARN_NAV = [
-  { id: 'cards', icon: '📸', label: '생생 카드', sub: '동물·과일·탈것', pastel: '#ffc9c9', soft: '#ffe8e8', ink: '#9b2c2c' },
-  { id: 'find', icon: '🔎', label: '어디 있지?', sub: '이름 듣고 찾아요', pastel: '#bfdbfe', soft: '#e3effe', ink: '#1e4e8c' },
-  { id: 'count', icon: '🔢', label: '하나 둘 셋', sub: '콕콕 세어 봐요', pastel: '#ffe0b2', soft: '#fff2df', ink: '#9a5b0d' },
-  { id: 'compare', icon: '⚖️', label: '크다 작다', sub: '많다 적다 비교해요', pastel: '#c8ebc0', soft: '#e8f7e4', ink: '#2f6b25' },
-  { id: 'memory', icon: '🧠', label: '짝 맞추기', sub: '같은 그림 찾기', pastel: '#fecdd3', soft: '#ffe4e6', ink: '#9f1239' },
-  { id: 'shadow', icon: '🌓', label: '그림자', sub: '누구일까요?', pastel: '#ddd6fe', soft: '#f3f0ff', ink: '#5b21b6' },
-  { id: 'color', icon: '🎈', label: '무슨 색?', sub: '색깔 풍선 찾기', pastel: '#ddd2fa', soft: '#f1ecfd', ink: '#55399e' },
-  { id: 'hangul', icon: '가', label: '가나다', sub: '글자와 그림', pastel: '#fbcfe8', soft: '#fdf2f8', ink: '#9d174d' },
-  { id: 'abc', icon: '🔤', label: 'ABC', sub: '노래 · 색 · 숫자', pastel: '#fde68a', soft: '#fef9e7', ink: '#854d0e' }
+  { id: 'cards', icon: '📸', label: '생생 카드', sub: '동물·과일·탈것', hue: 'var(--tomato)', shape: 'square' },
+  { id: 'find', icon: '🔎', label: '어디 있지?', sub: '이름 듣고 찾아요', hue: 'var(--sky)', shape: 'circle' },
+  { id: 'count', icon: '🔢', label: '하나 둘 셋', sub: '콕콕 세어 봐요', hue: 'var(--marigold)', on: 'var(--ink)', shape: 'quarter' },
+  { id: 'compare', icon: '⚖️', label: '크다 작다', sub: '많다 적다 비교해요', hue: 'var(--leaf)', shape: 'arch' },
+  { id: 'memory', icon: '🧠', label: '짝 맞추기', sub: '같은 그림 찾기', hue: 'var(--rose)', shape: 'leaf' },
+  { id: 'shadow', icon: '🌓', label: '그림자', sub: '누구일까요?', hue: 'var(--plum)', shape: 'circle' },
+  { id: 'color', icon: '🎈', label: '무슨 색?', sub: '색깔 풍선 찾기', hue: 'var(--lagoon)', shape: 'drop' },
+  { id: 'hangul', icon: '가', label: '가나다', sub: '글자와 그림', hue: 'var(--cobalt)', shape: 'square' },
+  { id: 'abc', icon: '🔤', label: 'ABC', sub: '노래 · 색 · 숫자', hue: 'var(--marigold)', on: 'var(--ink)', shape: 'leaf' }
 ];
 const LEARN_TAB_IDS = ['cards', 'animal', 'fruit', 'vehicle', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'];
 const PLAY_FIRST_TAB = 'kitchen';
@@ -4352,55 +4352,45 @@ export default function App() {
   };
 
   return (
-    <div style={{
+    <div className="bps-shell" style={{
       width: '100%', height: '100dvh',
       position: 'fixed', inset: 0,
-      background: 'radial-gradient(circle at 8% 0%, #ffe4e6 0%, rgba(255,228,230,0) 38%), radial-gradient(circle at 96% 100%, #dcfce7 0%, rgba(220,252,231,0) 42%), radial-gradient(circle at 90% 4%, #e0f2fe 0%, rgba(224,242,254,0) 34%), #fff8f0',
       padding: isIpadFrame ? '8px 12px' : '4px 8px',
       display: 'flex', flexDirection: 'column', alignItems: 'center', userSelect: 'none',
       overflow: 'hidden', overscrollBehavior: 'none', touchAction: 'none'
     }}>
       {/* 헤더 (12.9인치 규격에 딱 맞는 컴팩트 레이아웃) */}
       <header className="bps-header" style={{
-        width: '100%', maxWidth: '1366px', background: 'rgba(255,255,255,0.86)', borderRadius: '26px',
-        padding: '0.55rem 1.2rem', boxShadow: '0 10px 30px -12px rgba(120, 86, 60, 0.18)',
-        border: '1px solid #f3e8dc', display: 'flex', alignItems: 'center',
+        width: '100%', maxWidth: '1366px', minHeight: '80px',
+        padding: '0.55rem 1.2rem', border: '1px solid transparent', display: 'flex', alignItems: 'center',
         justifyContent: 'space-between', marginBottom: '0.55rem', flexShrink: 0
       }}>
-        <div className="bps-brand" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div className="bps-logo" style={{
-            background: 'linear-gradient(145deg, #ffe4e6, #fde68a)',
-            width: '56px', height: '56px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 6px 14px -6px rgba(244, 114, 182, 0.55)'
-          }}>
-            <span role="img" aria-label={pageMode === 'learn' ? '부엉이' : '판다'} style={{ fontSize: '2rem', lineHeight: 1 }}>{pageMode === 'learn' ? '🦉' : '🐼'}</span>
-          </div>
+        <div className={songPlayerOn ? 'bps-brand is-tight' : 'bps-brand'} style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div>
-            <h1 className="bps-title" style={{ fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.7rem', fontWeight: 400, color: '#3f3a52', margin: 0, letterSpacing: '-0.3px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {pageMode === 'learn' ? '유나의 쑥쑥 배움터 📚' : '유나의 두뇌 발달 놀이터 🖍️'}
+            <h1 className="bps-title" style={{ fontWeight: 400, margin: 0, lineHeight: 1.2 }}>
+              {pageMode === 'learn' ? '유나의 쑥쑥 배움터' : '유나의 두뇌 발달 놀이터'}
             </h1>
-            <span className="bps-subtitle" style={{ fontSize: '0.76rem', fontWeight: 800, color: '#8a7f96', display: 'inline-block', marginTop: '1px' }}>
-              {pageMode === 'learn' ? '✨ 듣고 찾고 세어 보며 똑똑해져요!' : '✨ 보고 듣고 만지며 쑥쑥 자라는 놀이 세상!'}
+            <span className="bps-subtitle" style={{ fontSize: '0.8rem', fontWeight: 600, display: 'inline-block', marginTop: '2px' }}>
+              {pageMode === 'learn' ? '듣고 찾고 세어 보며 똑똑해져요' : '보고 듣고 만지며 쑥쑥 자라요'}
             </span>
           </div>
         </div>
         {/* 🎵 동요 미니 플레이어: 탭을 바꿔도 노래가 계속 나오고 여기서 멈추고 넘긴다 */}
         {songPlayerOn && (
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: '6px', background: isSongPlaying ? '#dcfce7' : '#f1f5f9',
-            border: `2.5px solid ${isSongPlaying ? '#16a34a' : '#cbd5e1'}`, borderRadius: '18px', padding: '4px 6px 4px 12px',
-            minWidth: 0, maxWidth: '420px', flex: '0 1 420px', margin: '0 12px'
+          <div className="hd-player" style={{
+            display: 'flex', alignItems: 'center', gap: '6px', border: '2.5px solid transparent', borderRadius: '18px', padding: '4px 6px 4px 12px',
+            minWidth: '250px', maxWidth: '420px', flex: '0 1 420px', margin: '0 12px'
           }}>
             <span style={{ fontSize: '1.3rem', lineHeight: 1 }}>{isSongPlaying ? '🎶' : '🎵'}</span>
             <button onClick={() => setActiveTab('song')} title="동요 재생 탭으로" style={{
               flex: 1, minWidth: 0, border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', padding: 0,
-              fontWeight: 900, fontSize: '0.92rem', color: '#14532d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+              fontWeight: 900, fontSize: '0.92rem', color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
             }}>{LOCAL_NURSERY_SONGS[currentSongIdx]?.title || '동요'}</button>
             {[
-              ['이전 곡', <SkipBack size={18} />, handlePrevSong, '#ffffff', '#166534'],
-              [isSongPlaying ? '일시정지' : '재생', isSongPlaying ? <Pause size={20} /> : <Play size={20} />, togglePlaySong, isSongPlaying ? '#ef4444' : '#16a34a', '#ffffff'],
-              ['다음 곡', <SkipForward size={18} />, handleNextSong, '#ffffff', '#166534'],
-              ['동요 끄기', <X size={18} />, stopSongPlayer, '#ffffff', '#64748b']
+              ['이전 곡', <SkipBack size={18} />, handlePrevSong, 'var(--quiet)', 'var(--ink)'],
+              [isSongPlaying ? '일시정지' : '재생', isSongPlaying ? <Pause size={20} /> : <Play size={20} />, togglePlaySong, 'var(--ink)', '#ffffff'],
+              ['다음 곡', <SkipForward size={18} />, handleNextSong, 'var(--quiet)', 'var(--ink)'],
+              ['동요 끄기', <X size={18} />, stopSongPlayer, 'var(--quiet)', 'var(--ink-2)']
             ].map(([label, icon, fn, bg, col]) => (
               <button key={label} onClick={fn} aria-label={label} title={label} style={{
                 width: '40px', height: '40px', borderRadius: '50%', border: '2px solid #bbf7d0', background: bg, color: col,
@@ -4411,105 +4401,92 @@ export default function App() {
         )}
         <div className="bps-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           {/* 🎵 동요 재생 (탭 줄 대신 맨 위에. 노래가 나오는 중에는 미니 플레이어의 곡 제목을 누르면 같은 화면) */}
-          {!songPlayerOn && <button onClick={() => {
+          {!songPlayerOn && <button className={activeTab === 'song' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('song');
             audioEngine.playFreq(520, 'sine', 0.15);
           }} title={`한국 동요 ${LOCAL_NURSERY_SONGS.length}곡`} style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: activeTab === 'song' ? '#f9a8d4' : '#ffe4ef', color: activeTab === 'song' ? '#5b1239' : '#b03a72',
-            boxShadow: activeTab === 'song' ? '0 8px 18px -8px rgba(219,39,119,0.6)' : 'none'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
           }}>
-            🎵 동요 재생 <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>({LOCAL_NURSERY_SONGS.length}곡)</span>
+            <img className="hd-ico" src="/icons/song.png" alt="" /> 동요 재생 <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>({LOCAL_NURSERY_SONGS.length}곡)</span>
           </button>}
           {/* 💃 율동 (헤더 버튼, DanceGame.jsx) */}
-          <button onClick={() => {
+          <button className={activeTab === 'dance' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('dance');
             audioEngine.playFreq(520, 'sine', 0.15);
           }} title="노래에 맞춰 율동" style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: activeTab === 'dance' ? '#fda4af' : '#ffe4e6', color: activeTab === 'dance' ? '#4c0519' : '#be123c',
-            boxShadow: activeTab === 'dance' ? '0 8px 18px -8px rgba(190,18,60,0.6)' : 'none'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
           }}>
-            💃 율동
+            <img className="hd-ico" src="/icons/dance.png" alt="" /> 율동
           </button>
           {/* 🌙 잠자리 그림책 (헤더 버튼, StoryBook.jsx) */}
-          <button onClick={() => {
+          <button className={activeTab === 'story' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             if (songPlayerOn) stopSongPlayer();   // 동요가 나오고 있으면 끄고 그림책 목소리만
             setActiveTab('story');
             audioEngine.playFreq(520, 'sine', 0.15);
           }} title="잠자리 그림책" style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: activeTab === 'story' ? '#a5b4fc' : '#e0e7ff', color: activeTab === 'story' ? '#1e1b4b' : '#4338ca',
-            boxShadow: activeTab === 'story' ? '0 8px 18px -8px rgba(67,56,202,0.6)' : 'none'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
           }}>
-            🌙 그림책
+            <img className="hd-ico" src="/icons/story.png" alt="" /> 그림책
           </button>
           {/* 🚗 우리 동네 (탭 줄 대신 맨 위에, 예전 로또 뽑기 자리) — 지금은 숨김 (SHOW_TOWN_BUTTON 을 true 로 하면 다시 보임) */}
-          {SHOW_TOWN_BUTTON && <button onClick={() => {
+          {SHOW_TOWN_BUTTON && <button className={activeTab === 'town' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('town');
             audioEngine.playFreq(520, 'sine', 0.15);
           }} title="우리 동네 - 아빠 차·버스 타기" style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: activeTab === 'town' ? '#b2ece4' : '#e0f7f3', color: activeTab === 'town' ? '#0f5f56' : '#1f8a7c',
-            boxShadow: activeTab === 'town' ? '0 8px 18px -8px rgba(15,95,86,0.55)' : 'none'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
           }}>
-            🚗 우리 동네
+            <img className="hd-ico" src="/icons/vehicle.png" alt="" /> 우리 동네
           </button>}
           {/* 🌱 무 뽑기 (RadishGame.jsx) */}
-          {pageMode === 'play' && <button onClick={() => {
+          {pageMode === 'play' && <button className={activeTab === 'radish' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('radish');
             audioEngine.playFreq(520, 'sine', 0.15);
           }} title="무 뽑기 - 쑥 뽑아요" style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: activeTab === 'radish' ? '#d3f0b8' : '#eefae4', color: activeTab === 'radish' ? '#3b6a12' : '#4f8a1c',
-            boxShadow: activeTab === 'radish' ? '0 8px 18px -8px rgba(59,106,18,0.55)' : 'none'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
           }}>
-            🌱 무 뽑기
+            <img className="hd-ico" src="/icons/radish.png" alt="" /> 무 뽑기
           </button>}
           {/* 🎰 로또 뽑기 (LottoGacha.jsx, 어른용) */}
-          {pageMode === 'play' && <button onClick={() => {
+          {pageMode === 'play' && <button className={activeTab === 'lotto' ? 'hd-btn is-on' : 'hd-btn'} onClick={() => {
             audioEngine.interruptVoice();
             setActiveTab('lotto');
             audioEngine.playFreq(520, 'sine', 0.15);
           }} title="로또 번호 캡슐 뽑기" style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 18px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer',
-            border: 'none', background: activeTab === 'lotto' ? '#c7d2fe' : '#eef2ff', color: activeTab === 'lotto' ? '#1e1b4b' : '#4338ca',
-            boxShadow: activeTab === 'lotto' ? '0 8px 18px -8px rgba(67,56,202,0.55)' : 'none'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.05rem', cursor: 'pointer'
           }}>
-            🎰 로또 뽑기
+            <img className="hd-ico" src="/icons/lotto.png" alt="" /> 로또 뽑기
           </button>}
           {/* 📚 놀이터 ↔ 배움터 */}
-          <button onClick={switchPage} title={pageMode === 'learn' ? '놀이터로 가기' : '배움터로 가기'} style={{
+          <button className="hd-btn is-switch" onClick={switchPage} title={pageMode === 'learn' ? '놀이터로 가기' : '배움터로 가기'} style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '0 20px', height: '48px', borderRadius: '24px', whiteSpace: 'nowrap',
-            fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontWeight: 400, fontSize: '1.08rem', cursor: 'pointer',
-            border: `3px solid ${pageMode === 'learn' ? '#f59e0b' : '#3b82f6'}`, background: pageMode === 'learn' ? '#fff7e6' : '#eaf3ff', color: pageMode === 'learn' ? '#9a5b0d' : '#1e4e8c',
-            boxShadow: '0 8px 18px -10px rgba(30,78,140,0.5)'
+            fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.08rem', cursor: 'pointer',
+            border: '3px solid transparent'
           }}>
-            {pageMode === 'learn' ? '🎈 놀이터' : '📚 배움터'}
+            <img className="hd-ico" src={pageMode === 'learn' ? '/icons/play.png' : '/icons/learn.png'} alt="" /> {pageMode === 'learn' ? '놀이터' : '배움터'}
           </button>
           {/* 부모용 버튼 (아기가 잘 누르지 않게 작고 차분하게 한 묶음) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '2px', background: '#f6efe7', borderRadius: '20px', padding: '3px', marginLeft: '4px' }}>
+          <div className="hd-tools" style={{ display: 'flex', alignItems: 'center', gap: '2px', borderRadius: '20px', padding: '3px', marginLeft: '4px' }}>
             <button onClick={() => setIsIpadFrame(!isIpadFrame)} title={isIpadFrame ? 'iPad 12.9" 규격뷰' : '전체화면'} style={{
               display: 'flex', alignItems: 'center', gap: '5px', padding: '0 12px', height: '34px', borderRadius: '17px', whiteSpace: 'nowrap',
-              border: 'none', background: isIpadFrame ? '#ffffff' : 'transparent', boxShadow: isIpadFrame ? '0 2px 6px rgba(120,86,60,0.12)' : 'none',
+              border: 'none', background: isIpadFrame ? '#ffffff' : 'transparent',
               color: '#7c6f66', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer'
             }}>
               <Smartphone size={15} /> {isIpadFrame ? 'iPad 규격' : '전체화면'}
             </button>
             <button onClick={() => setSoundEnabled(!soundEnabled)} title={soundEnabled ? '소리 켜짐' : '음소거'} style={{
               display: 'flex', alignItems: 'center', gap: '5px', padding: '0 12px', height: '34px', borderRadius: '17px', whiteSpace: 'nowrap',
-              border: 'none', background: soundEnabled ? '#ffffff' : 'transparent', boxShadow: soundEnabled ? '0 2px 6px rgba(120,86,60,0.12)' : 'none',
+              border: 'none', background: soundEnabled ? '#ffffff' : 'transparent',
               color: soundEnabled ? '#3f8f6a' : '#a1958c', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer'
             }}>
               {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -4523,34 +4500,33 @@ export default function App() {
       {/* 메인 뷰포트 (12.9인치 화면에 1px 오차 없이 완전 고정) */}
       <main style={{
         width: '100%', maxWidth: isIpadFrame ? '1366px' : '100%',
-        flex: 1, minHeight: 0, background: '#ffffff', borderRadius: '30px',
-        border: '1px solid #f3e8dc',
-        boxShadow: '0 18px 40px -18px rgba(120, 86, 60, 0.25)',
+        flex: 1, minHeight: 0, background: 'var(--surface)', borderRadius: '28px',
+        border: '1px solid transparent',
         overflow: 'hidden', display: 'flex', flexDirection: 'column'
       }}>
         {/* 탭 네비게이션 (동물·과일·탈것은 '생생 카드' 하나로 모았다) */}
         <nav className="bps-nav" style={{
           display: 'grid', gridTemplateColumns: `repeat(${pageMode === 'learn' ? LEARN_NAV.length : 8}, 1fr)`, gap: '6px',
-          padding: '10px 12px', background: '#fffcf8', borderBottom: '1px solid #f3e8dc',
+          padding: '10px 12px',
           flexShrink: 0
         }}>
           {(pageMode === 'learn' ? LEARN_NAV : [
-            // 파스텔 테마: pastel = 고른 메뉴 바탕, soft = 그림 동그라미, ink = 글자
+            // 블록 테마: hue = 블록 색(theme.css), on = 고른 메뉴 글자색(없으면 흰색), shape = 블록 모양, 그림은 public/icons/<id>.png
             // 📸 생생 카드는 맨 위 헤더 버튼으로 옮겼다
-            { id: 'kitchen', icon: '🍳', label: '요리 놀이', sub: '동물 친구 식당', pastel: '#ffc9c9', soft: '#ffe8e8', ink: '#9b2c2c' },
-            { id: 'hospital', icon: '🏥', label: '병원 놀이', sub: '아픈 친구 치료해요', pastel: '#b2f2e0', soft: '#e3faf2', ink: '#087f5b' },
-            { id: 'ocean', icon: '🐠', label: '내 어항', sub: '물고기 키우기', pastel: '#b9e3f5', soft: '#e3f4fb', ink: '#1d5f7a' },
-            { id: 'shop', icon: '🛒', label: '동물 마을 가게', sub: '사과 두 개 주세요!', pastel: '#c8ebc0', soft: '#e8f7e4', ink: '#2f6b25' },
+            { id: 'kitchen', icon: '🍳', label: '요리 놀이', sub: '동물 친구 식당', hue: 'var(--tomato)', shape: 'circle' },
+            { id: 'hospital', icon: '🏥', label: '병원 놀이', sub: '아픈 친구 치료해요', hue: 'var(--lagoon)', shape: 'square' },
+            { id: 'ocean', icon: '🐠', label: '내 어항', sub: '물고기 키우기', hue: 'var(--sky)', shape: 'arch' },
+            { id: 'shop', icon: '🛒', label: '동물 마을 가게', sub: '사과 두 개 주세요!', hue: 'var(--leaf)', shape: 'quarter' },
             // 🚗 우리 동네는 맨 위 헤더 버튼으로 옮겼다
             // 🐮 내 목장·🌱 텃밭 가꾸기는 메뉴에서만 뺐다 (FarmGame.jsx·GardenGame.jsx·저장 데이터는 그대로, 기차 마을이 목장 동물 그림을 빌려 쓰므로 파일은 지우지 말 것. 아래 줄을 되살리면 다시 보인다)
             // { id: 'farm', icon: '🐮', label: '내 목장', sub: '동물 키우기', pastel: '#c8ebc0', soft: '#e8f7e4', ink: '#2f6b25' },
             // { id: 'garden', icon: '🌱', label: '텃밭 가꾸기', sub: '심고 물 주고 수확', pastel: '#e3eeb4', soft: '#f3f8de', ink: '#5a6b16' },
             // 🚂 기차 마을은 잠시 메뉴에서만 뺐다 (TrainGame.jsx·저장 데이터는 그대로, 아래 줄을 되살리면 다시 보인다)
             // { id: 'train', label: '🚂 기차 마을', sub: '칙칙폭폭 달려요', color: '#0ea5e9' },
-            { id: 'puzzle', icon: '🧩', label: '아기 퍼즐', sub: '조각 맞추기', pastel: '#ddd2fa', soft: '#f1ecfd', ink: '#55399e' },
-            { id: 'paint', icon: '🎨', label: '무지개 물감', sub: '터치 감각 미술', pastel: '#ffe0b2', soft: '#fff2df', ink: '#9a5b0d' },
-            { id: 'adventure', icon: '🏡', label: '유나의 모험', sub: '집에서 출발!', pastel: '#bfdbfe', soft: '#e3effe', ink: '#1e4e8c' },
-            { id: 'bath', icon: '🛁', label: '목욕 놀이', sub: '뽀글뽀글 거품 목욕', pastel: '#c5f6fa', soft: '#e6fcfe', ink: '#0b7285' },
+            { id: 'puzzle', icon: '🧩', label: '아기 퍼즐', sub: '조각 맞추기', hue: 'var(--plum)', shape: 'leaf' },
+            { id: 'paint', icon: '🎨', label: '무지개 물감', sub: '터치 감각 미술', hue: 'var(--marigold)', on: 'var(--ink)', shape: 'drop' },
+            { id: 'adventure', icon: '🏡', label: '유나의 모험', sub: '집에서 출발!', hue: 'var(--cobalt)', shape: 'square' },
+            { id: 'bath', icon: '🛁', label: '목욕 놀이', sub: '뽀글뽀글 거품 목욕', hue: 'var(--rose)', shape: 'arch' },
             // 🎂 생일 파티는 요리 놀이로 합쳤다 (케이크를 주면 촛불·생일 노래 2절·가사). BirthdayParty.jsx 는 요리 놀이가 동물 그림을 빌려 쓰므로 지우지 말 것
             // { id: 'birthday', icon: '🎂', label: '생일 파티', sub: '촛불 후~ 불기', pastel: '#fecdd3', soft: '#ffe4e6', ink: '#9f1239' },
             // 📞 전화 놀이는 잠시 메뉴에서만 뺐다 (PhoneCall.jsx·Supabase baby-call/baby-voice 는 그대로, 아래 줄을 되살리면 다시 보인다)
@@ -4568,22 +4544,18 @@ export default function App() {
                 }
                 setActiveTab(tab.id);
                 audioEngine.playFreq(520, 'sine', 0.15);
-              }} className="bps-nav-tab" style={{
-                minHeight: '74px', padding: '6px 6px', borderRadius: '22px', border: 'none',
-                background: isActive ? tab.pastel : '#ffffff',
-                color: tab.ink, cursor: 'pointer',
-                boxShadow: isActive ? `0 10px 22px -12px ${tab.ink}` : '0 2px 8px -4px rgba(120,86,60,0.18)',
-                transition: 'background 0.2s ease, box-shadow 0.2s ease',
+              }} className={isActive ? 'bps-nav-tab is-on' : 'bps-nav-tab'} style={{
+                '--hue': tab.hue, '--on': tab.on || '#ffffff',
+                minHeight: '74px', padding: '6px 6px', borderRadius: '20px', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', minWidth: 0
               }}>
-                <span className="bps-nav-icon" style={{
-                  width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0,
-                  background: isActive ? 'rgba(255,255,255,0.7)' : tab.soft,
+                <span className={`bps-nav-icon shape-${tab.shape}`} style={{
+                  width: '44px', height: '44px', flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.7rem', lineHeight: 1
-                }}>{tab.icon}</span>
+                }}>{tab.id === 'hangul' ? '가' : <img src={`/icons/${tab.id}.png`} alt="" />}</span>
                 <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 }}>
-                  <span style={{ fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.02rem', lineHeight: 1.15, whiteSpace: 'nowrap' }}>{tab.label}</span>
-                  <span className="bps-nav-sub" style={{ fontSize: '0.66rem', opacity: 0.7, fontWeight: 800, marginTop: '2px', whiteSpace: 'nowrap' }}>{tab.sub}</span>
+                  <span style={{ fontFamily: "'Paperlogy', sans-serif", fontSize: '1.02rem', lineHeight: 1.15, whiteSpace: 'nowrap' }}>{tab.label}</span>
+                  <span className="bps-nav-sub" style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '2px', whiteSpace: 'nowrap' }}>{tab.sub}</span>
                 </span>
               </button>
             );
@@ -4595,7 +4567,7 @@ export default function App() {
           flex: 1,
           padding: ['paint', 'story', 'dance', 'phone', 'birthday', 'kitchen', 'hospital', 'town', 'radish', 'adventure', 'bath', 'find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) ? '0.6rem 1rem' : '1.2rem 1.6rem',
           position: 'relative',
-          background: '#fffdfa',
+          background: 'var(--canvas)',
           overflowY: isScrollableTab ? 'auto' : 'hidden',
           overscrollBehaviorY: isScrollableTab ? 'contain' : 'none',
           touchAction: isScrollableTab ? 'pan-y' : 'none',
@@ -4608,22 +4580,22 @@ export default function App() {
           {/* ===== 📸 생생 카드: 동물·과일·탈것 중에서 골라 들어간다 ===== */}
           {activeTab === 'cards' && (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1.4rem' }}>
-              <h2 style={{ fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.9rem', fontWeight: 400, color: '#3f3a52', margin: 0, textAlign: 'center' }}>
-                📸 무엇을 볼까요? 콕 눌러 보세요!
+              <h2 style={{ fontFamily: "'Paperlogy', sans-serif", fontSize: '1.9rem', fontWeight: 400, color: 'var(--ink)', margin: 0, textAlign: 'center' }}>
+                무엇을 볼까요? 콕 눌러 보세요!
               </h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.4rem' }}>
                 {CARD_CATEGORIES.map(cat => (
-                  <button key={cat.id} onClick={() => enterCardTab(cat.id)} style={{
-                    background: cat.bg, border: 'none', borderRadius: '36px', cursor: 'pointer',
+                  <button key={cat.id} className="pick-card" onClick={() => enterCardTab(cat.id)} style={{
+                    '--hue': cat.hue, border: 'none', borderRadius: '36px', cursor: 'pointer',
                     padding: '2rem 1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px',
-                    boxShadow: `0 18px 34px -20px ${cat.color}`, touchAction: 'manipulation'
+                    touchAction: 'manipulation'
                   }}>
-                    <span style={{
-                      width: '9.5rem', height: '9.5rem', borderRadius: '50%', background: 'rgba(255,255,255,0.75)',
+                    <span className={`pick-ico shape-${cat.shape}`} style={{
+                      width: '9.5rem', height: '9.5rem',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '6rem', lineHeight: 1
-                    }}>{cat.icon}</span>
-                    <span style={{ fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '2rem', fontWeight: 400, color: cat.color }}>{cat.label}</span>
-                    <span style={{ fontSize: '0.98rem', fontWeight: 800, color: '#8a7f96' }}>{cat.sub}</span>
+                    }}><img src={`/icons/${cat.id}.png`} alt="" /></span>
+                    <span style={{ fontFamily: "'Paperlogy', sans-serif", fontSize: '2rem', fontWeight: 400 }}>{cat.label}</span>
+                    <span style={{ fontSize: '0.98rem', fontWeight: 600 }}>{cat.sub}</span>
                   </button>
                 ))}
               </div>
@@ -4634,16 +4606,15 @@ export default function App() {
           {isCardTab && (
             <div style={{ display: 'flex', gap: '8px', marginBottom: '1rem', flexShrink: 0, flexWrap: 'wrap' }}>
               <button onClick={() => { audioEngine.interruptVoice(); setActiveTab('cards'); audioEngine.playFreq(440, 'sine', 0.12); }} style={{
-                border: 'none', background: '#f6efe7', color: '#5c5248', borderRadius: '24px', minHeight: '52px',
-                padding: '0 20px', fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.1rem', cursor: 'pointer', touchAction: 'manipulation'
+                border: 'none', background: 'var(--quiet)', color: 'var(--ink)', borderRadius: '24px', minHeight: '52px',
+                padding: '0 20px', fontFamily: "'Paperlogy', sans-serif", fontSize: '1.1rem', cursor: 'pointer', touchAction: 'manipulation'
               }}>🏠 처음으로</button>
               {CARD_CATEGORIES.map(cat => {
                 const on = activeTab === cat.id;
                 return (
                   <button key={cat.id} onClick={() => { if (!on) enterCardTab(cat.id); }} style={{
-                    border: 'none', background: on ? cat.pastel : cat.bg, color: cat.color, minHeight: '52px',
-                    boxShadow: on ? `0 10px 20px -12px ${cat.color}` : 'none',
-                    borderRadius: '24px', padding: '0 20px', fontFamily: "'Jua', 'Gowun Dodum', sans-serif", fontSize: '1.1rem', cursor: 'pointer', touchAction: 'manipulation'
+                    border: 'none', background: on ? cat.hue : 'var(--quiet)', color: on ? '#ffffff' : 'var(--ink)', minHeight: '52px',
+                    borderRadius: '24px', padding: '0 20px', fontFamily: "'Paperlogy', sans-serif", fontSize: '1.1rem', cursor: 'pointer', touchAction: 'manipulation'
                   }}>{cat.icon} {cat.label}</button>
                 );
               })}
@@ -4654,29 +4625,27 @@ export default function App() {
           {activeTab === 'animal' && (
             <div>
               <div style={{
-                background: '#ffedd5', borderRadius: '24px', padding: '1.2rem 1.6rem', marginBottom: '1.6rem',
+                background: 'var(--quiet)', borderRadius: '24px', padding: '1.2rem 1.6rem', marginBottom: '1.6rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                border: '2.5px solid #fed7aa', flexWrap: 'wrap', gap: '14px'
+                border: '2.5px solid transparent', flexWrap: 'wrap', gap: '14px'
               }}>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#9a3412', margin: 0 }}>
-                  📸 카드를 누르면 진짜 동물 울음소리가 들려요!
+                <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.35rem', fontWeight: 400, color: 'var(--ink)', margin: 0 }}>
+                  카드를 누르면 진짜 동물 울음소리가 들려요!
                 </h2>
                 <button onClick={startQuizModal} style={{
-                  background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)', color: '#ffffff',
-                  border: 'none', padding: '12px 24px', borderRadius: '18px', fontWeight: 900,
-                  fontSize: '1.1rem', cursor: 'pointer', boxShadow: '0 6px 18px rgba(239,68,68,0.35)',
+                  background: 'var(--tomato)', color: '#ffffff',
+                  border: 'none', padding: '12px 24px', borderRadius: '18px', fontWeight: 800,
+                  fontSize: '1.1rem', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '8px'
                 }}>
-                  <Sparkles size={22} /> 🎯 동물 퀴즈!
+                  <Sparkles size={22} /> 동물 퀴즈!
                 </button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1rem' }}>
                 {animalItems.map(item => (
-                  <div key={item.id} onClick={() => openRealDetailModal(item)} style={{
-                    background: '#ffffff', border: `3.5px solid ${item.color}`, borderRadius: '22px',
-                    overflow: 'hidden', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.07)',
-                    transition: 'transform 0.15s ease', display: 'flex', flexDirection: 'column'
+                  <div key={item.id} className="photo-card" onClick={() => openRealDetailModal(item)} style={{
+                    borderRadius: '22px', overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column'
                   }}>
                     <div style={{ width: '100%', height: '155px', overflow: 'hidden', background: '#f8fafc' }}>
                       <img
@@ -4692,21 +4661,21 @@ export default function App() {
                         }}
                       />
                     </div>
-                    <div style={{ padding: '0.75rem 0.5rem', textAlign: 'center', background: item.bg }}>
-                      <h3 style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1e293b', margin: '0 0 5px 0' }}>{item.name}</h3>
+                    <div style={{ padding: '0.75rem 0.5rem', textAlign: 'center' }}>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--ink)', margin: '0 0 5px 0' }}>{item.name}</h3>
                       {item.soundUrl ? (
-                        <span style={{
-                          background: item.color, color: '#ffffff', fontSize: '0.8rem', fontWeight: 900,
+                        <span className="photo-say" style={{
+                          background: item.bg, fontSize: '0.8rem', fontWeight: 800,
                           padding: '3px 10px', borderRadius: '12px', display: 'inline-block'
                         }}>🔊 {item.soundText}</span>
                       ) : item.soundText ? (
-                        <span style={{
-                          background: item.color, color: '#ffffff', fontSize: '0.8rem', fontWeight: 900,
+                        <span className="photo-say" style={{
+                          background: item.bg, fontSize: '0.8rem', fontWeight: 800,
                           padding: '3px 10px', borderRadius: '12px', display: 'inline-block'
                         }}>🗣️ {item.soundText}</span>
                       ) : (
                         <span style={{
-                          background: '#94a3b8', color: '#ffffff', fontSize: '0.8rem', fontWeight: 900,
+                          background: '#94a3b8', color: '#ffffff', fontSize: '0.8rem', fontWeight: 800,
                           padding: '3px 10px', borderRadius: '12px', display: 'inline-block'
                         }}>🔇 소리 준비 중</span>
                       )}
@@ -4721,29 +4690,27 @@ export default function App() {
           {activeTab === 'fruit' && (
             <div>
               <div style={{
-                background: '#fee2e2', borderRadius: '24px', padding: '1.2rem 1.6rem', marginBottom: '1.6rem',
+                background: 'var(--quiet)', borderRadius: '24px', padding: '1.2rem 1.6rem', marginBottom: '1.6rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                border: '2.5px solid #fecdd3', flexWrap: 'wrap', gap: '14px'
+                border: '2.5px solid transparent', flexWrap: 'wrap', gap: '14px'
               }}>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#9f1239', margin: 0 }}>
-                  🍎 싱싱한 과일·채소 카드를 콕콕 눌러보세요! 커다란 고화질 사진이 보여요!
+                <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.35rem', fontWeight: 400, color: 'var(--ink)', margin: 0 }}>
+                  싱싱한 과일·채소 카드를 콕콕 눌러보세요! 커다란 고화질 사진이 보여요!
                 </h2>
                 <button onClick={openFeedModal} style={{
-                  background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#ffffff',
-                  border: 'none', padding: '12px 24px', borderRadius: '18px', fontWeight: 900,
-                  fontSize: '1.1rem', cursor: 'pointer', boxShadow: '0 6px 18px rgba(245,158,11,0.35)',
+                  background: 'var(--leaf)', color: '#ffffff',
+                  border: 'none', padding: '12px 24px', borderRadius: '18px', fontWeight: 800,
+                  fontSize: '1.1rem', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '8px'
                 }}>
-                  <Sparkles size={22} /> 🦁 동물 친구들 과일 먹이기!
+                  <Sparkles size={22} /> 동물 친구들 과일 먹이기!
                 </button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '0.9rem' }}>
                 {fruitItems.map(item => (
-                  <div key={item.id} onClick={() => openRealDetailModal(item)} style={{
-                    background: '#ffffff', border: `3.5px solid ${item.color}`, borderRadius: '20px',
-                    overflow: 'hidden', cursor: 'pointer', boxShadow: '0 6px 16px rgba(0,0,0,0.06)',
-                    transition: 'transform 0.15s ease', display: 'flex', flexDirection: 'column'
+                  <div key={item.id} className="photo-card" onClick={() => openRealDetailModal(item)} style={{
+                    borderRadius: '20px', overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column'
                   }}>
                     <div style={{ width: '100%', height: '135px', overflow: 'hidden', background: '#f8fafc', padding: item.objectFit === 'contain' ? '8px' : '0' }}>
                       <img
@@ -4756,8 +4723,8 @@ export default function App() {
                         }}
                       />
                     </div>
-                    <div style={{ padding: '0.65rem 0.4rem', textAlign: 'center', background: item.bg }}>
-                      <h3 style={{ fontSize: '1.05rem', fontWeight: 900, color: '#1e293b', margin: 0 }}>{item.icon} {item.name}</h3>
+                    <div style={{ padding: '0.65rem 0.4rem', textAlign: 'center' }}>
+                      <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>{item.icon} {item.name}</h3>
                     </div>
                   </div>
                 ))}
@@ -4769,38 +4736,35 @@ export default function App() {
           {activeTab === 'vehicle' && (
             <div>
               <div style={{
-                background: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)', borderRadius: '24px', padding: '1.2rem 1.6rem', marginBottom: '1.6rem',
+                background: 'var(--quiet)', borderRadius: '24px', padding: '1.2rem 1.6rem', marginBottom: '1.6rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                border: '2.5px solid #7dd3fc', flexWrap: 'wrap', gap: '14px',
-                boxShadow: '0 8px 20px -4px rgba(2, 132, 199, 0.15)'
+                border: '2.5px solid transparent', flexWrap: 'wrap', gap: '14px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ fontSize: '2.4rem' }}>🚗</span>
+                  <img src="/icons/vehicle.png" alt="" width="44" height="44" />
                   <div>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0369a1', margin: 0 }}>
+                    <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.35rem', fontWeight: 400, color: 'var(--ink)', margin: 0 }}>
                       카드를 누르면 부릉부릉 씽씽 소리가 들려요!
                     </h2>
-                    <span style={{ fontSize: '0.85rem', color: '#0284c7', fontWeight: 800 }}>
-                      ✨ 렉서스 ES 350e 블랙 자동차와 소방차, 경찰차, 비행기 등 21종 생생 탈것 탐험
+                    <span style={{ fontSize: '0.85rem', color: 'var(--ink-2)', fontWeight: 600 }}>
+                      렉서스 ES 350e 블랙 자동차와 소방차, 경찰차, 비행기 등 21종 생생 탈것 탐험
                     </span>
                   </div>
                 </div>
                 <button onClick={() => startQuizModal('vehicle')} style={{
-                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', color: '#ffffff',
-                  border: 'none', padding: '12px 24px', borderRadius: '18px', fontWeight: 900,
-                  fontSize: '1.1rem', cursor: 'pointer', boxShadow: '0 6px 18px rgba(2,132,199,0.35)',
+                  background: 'var(--sky)', color: '#ffffff',
+                  border: 'none', padding: '12px 24px', borderRadius: '18px', fontWeight: 800,
+                  fontSize: '1.1rem', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '8px'
                 }}>
-                  <Sparkles size={22} /> 🎯 탈것 퀴즈!
+                  <Sparkles size={22} /> 탈것 퀴즈!
                 </button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.1rem' }}>
                 {vehicleItems.map(item => (
-                  <div key={item.id} onClick={() => openRealDetailModal(item)} style={{
-                    background: '#ffffff', border: `3.5px solid ${item.color}`, borderRadius: '22px',
-                    overflow: 'hidden', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.07)',
-                    transition: 'all 0.15s ease', display: 'flex', flexDirection: 'column'
+                  <div key={item.id} className="photo-card" onClick={() => openRealDetailModal(item)} style={{
+                    borderRadius: '22px', overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column'
                   }}>
                     <div style={{ width: '100%', height: '175px', overflow: 'hidden', background: '#f8fafc', position: 'relative' }}>
                       <img
@@ -4819,25 +4783,25 @@ export default function App() {
                         <div style={{
                           position: 'absolute', top: '10px', left: '10px',
                           background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(4px)',
-                          color: '#ffffff', fontSize: '0.74rem', fontWeight: 900,
+                          color: '#ffffff', fontSize: '0.74rem', fontWeight: 800,
                           padding: '3px 8px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '4px'
                         }}>
                           ⭐ 렉서스 ES350e
                         </div>
                       )}
                     </div>
-                    <div style={{ padding: '0.9rem 0.6rem', textAlign: 'center', background: item.bg }}>
-                      <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a', margin: '0 0 6px 0' }}>
+                    <div style={{ padding: '0.9rem 0.6rem', textAlign: 'center' }}>
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ink)', margin: '0 0 6px 0' }}>
                         {item.icon} {item.name}
                       </h3>
-                      <span style={{
-                        background: item.color, color: '#ffffff', fontSize: '0.84rem', fontWeight: 900,
+                      <span className="photo-say" style={{
+                        background: item.bg, fontSize: '0.84rem', fontWeight: 800,
                         padding: '4px 12px', borderRadius: '14px', display: 'inline-block'
                       }}>
                         🔊 {item.soundText}
                       </span>
                       {item.detail && (
-                        <p style={{ margin: '6px 0 0 0', fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>
+                        <p style={{ margin: '6px 0 0 0', fontSize: '0.76rem', color: 'var(--ink-2)', fontWeight: 500 }}>
                           {item.detail}
                         </p>
                       )}
@@ -4915,8 +4879,8 @@ export default function App() {
               {/* 테마 선택 바 (동물 퍼즐, 조각 적은 순) */}
               <div style={{
                 display: 'flex', gap: '8px', marginBottom: '0.8rem', overflowX: 'auto',
-                padding: '8px 12px', background: '#f5f3ff', borderRadius: '20px',
-                border: '2.5px solid #ddd6fe', flexShrink: 0
+                padding: '8px 12px', background: 'var(--quiet)', borderRadius: '20px',
+                border: '2.5px solid transparent', flexShrink: 0
               }}>
                 {BABY_PUZZLES.map(p => {
                   const isSelected = puzzleTheme.id === p.id;
@@ -4926,13 +4890,12 @@ export default function App() {
                       onClick={() => handleSelectPuzzleTheme(p)}
                       style={{
                         padding: '8px 16px', borderRadius: '16px',
-                        border: isSelected ? `3.5px solid ${p.color}` : '2px solid #e2e8f0',
+                        border: isSelected ? `3.5px solid ${p.color}` : '2px solid var(--line)',
                         background: isSelected ? p.color : '#ffffff',
-                        color: isSelected ? '#ffffff' : '#475569',
-                        fontWeight: 900, fontSize: '0.98rem', cursor: 'pointer',
+                        color: isSelected ? '#ffffff' : 'var(--ink)',
+                        fontWeight: 800, fontSize: '0.98rem', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', gap: '6px',
-                        boxShadow: isSelected ? '0 6px 16px rgba(0,0,0,0.15)' : 'none',
-                        transform: isSelected ? 'scale(1.05)' : 'scale(1)',
+                                                transform: isSelected ? 'scale(1.05)' : 'scale(1)',
                         transition: 'all 0.15s ease', whiteSpace: 'nowrap'
                       }}
                     >
@@ -4963,11 +4926,11 @@ export default function App() {
                 <div style={{ textAlign: 'center' }}>
                   <div style={{
                     display: 'inline-flex', alignItems: 'center', gap: '8px',
-                    background: puzzleCompleted ? '#dcfce7' : '#eff6ff',
-                    border: puzzleCompleted ? '2.5px solid #22c55e' : '2.5px solid #93c5fd',
+                    background: puzzleCompleted ? 'var(--quiet)' : 'var(--quiet)',
+                    border: puzzleCompleted ? '2.5px solid #22c55e' : '2.5px solid transparent',
                     padding: '6px 16px', borderRadius: '16px', marginBottom: '10px'
                   }}>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 900, color: puzzleCompleted ? '#15803d' : '#1d4ed8' }}>
+                    <span style={{ fontSize: '1.05rem', fontWeight: 800, color: puzzleCompleted ? 'var(--leaf)' : 'var(--ink)' }}>
                       {puzzleCompleted ? '🎉 100% 완성!! 참 잘했어요!' : `🧩 맞춰진 조각: ${placedPieces.filter(Boolean).length} / ${placedPieces.length}개`}
                     </span>
                   </div>
@@ -5011,11 +4974,11 @@ export default function App() {
                 {/* 셔플된 조각 트레이 & 완성 컨트롤 (드래그 앤 드롭 지원) */}
                 <div style={{
                   maxWidth: `${puzzleTrayPx}px`, width: '100%', background: '#ffffff',
-                  borderRadius: '28px', border: '3.5px solid #e2e8f0',
-                  padding: '1.2rem', boxShadow: '0 10px 24px rgba(0,0,0,0.06)',
+                  borderRadius: '28px', border: '3.5px solid var(--line)',
+                  padding: '1.2rem',
                   display: 'flex', flexDirection: 'column', alignItems: 'center'
                 }}>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1e293b', margin: '0 0 8px 0' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--ink)', margin: '0 0 8px 0' }}>
                     {puzzleCompleted ? '🌟 퍼즐 완성 축하해요!' : '👇 조각을 끌어다 같은 모양 자리에 쏙 맞춰보세요!'}
                   </h3>
 
@@ -5035,7 +4998,7 @@ export default function App() {
                           onPointerDown={(e) => handleStartDragPiece(e, quadIdx)}
                           style={{
                             height: `${Math.round(Math.min(puzzleTrayPx > 640 ? 112 : 150, puzzleTrayPx * (puzzleTrayCols === 2 ? 0.34 : puzzleTrayCols === 3 ? 0.26 : 0.2)))}px`, borderRadius: '16px',
-                            border: '2px dashed #e2e8f0', background: isPlaced ? '#f1f5f9' : '#fffdf7',
+                            border: '2px dashed #c5d1df', background: isPlaced ? 'var(--quiet)' : 'var(--quiet)',
                             cursor: isPlaced ? 'not-allowed' : 'grab',
                             padding: '3px', display: 'flex', alignItems: 'center', justifyContent: 'center',
                             touchAction: 'none', userSelect: 'none'
@@ -5060,8 +5023,8 @@ export default function App() {
                       onClick={() => handleResetPuzzle(puzzleTheme)}
                       style={{
                         flex: 1, padding: '10px', borderRadius: '16px',
-                        background: '#f1f5f9', color: '#475569', border: '2px solid #cbd5e1',
-                        fontWeight: 900, fontSize: '0.92rem', cursor: 'pointer',
+                        background: 'var(--quiet)', color: 'var(--ink)', border: '2px solid var(--line)',
+                        fontWeight: 800, fontSize: '0.92rem', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
                       }}
                     >
@@ -5071,14 +5034,13 @@ export default function App() {
                       onClick={handleNextPuzzleTheme}
                       style={{
                         flex: 1, padding: '10px', borderRadius: '16px',
-                        background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+                        background: 'var(--plum)',
                         color: '#ffffff', border: 'none',
-                        fontWeight: 900, fontSize: '0.92rem', cursor: 'pointer',
-                        boxShadow: '0 4px 12px rgba(139,92,246,0.3)',
+                        fontWeight: 800, fontSize: '0.92rem', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
                       }}
                     >
-                      <Sparkles size={16} /> 다음 퍼즐 ➡️
+                      <Sparkles size={16} /> 다음 퍼즐
                     </button>
                   </div>
                 </div>
@@ -5105,7 +5067,7 @@ export default function App() {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
               {/* 상단 툴바 */}
               <div style={{
-                background: '#eef7fc', border: 'none', borderRadius: '24px',
+                background: 'var(--quiet)', border: 'none', borderRadius: '24px',
                 padding: '0.7rem 1.2rem', marginBottom: '0.8rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px',
                 flexShrink: 0
@@ -5113,20 +5075,20 @@ export default function App() {
                 {/* 모드 선택 (물감 / 퐁퐁 스탬프 / 따라쓰기) */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <button onClick={() => { setPaintMode('brush'); setTracingMode(null); }} style={{
-                    background: paintMode === 'brush' ? '#3b82f6' : '#ffffff',
-                    color: paintMode === 'brush' ? '#ffffff' : '#0369a1',
-                    border: paintMode === 'brush' ? '3px solid #1d4ed8' : '2px solid #bae6fd',
-                    borderRadius: '14px', padding: '6px 14px', fontWeight: 900, cursor: 'pointer',
+                    background: paintMode === 'brush' ? 'var(--sky)' : '#ffffff',
+                    color: paintMode === 'brush' ? '#ffffff' : 'var(--ink)',
+                    border: paintMode === 'brush' ? '3px solid transparent' : '2px solid var(--line)',
+                    borderRadius: '14px', padding: '6px 14px', fontWeight: 800, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem'
                   }}>
                     🎨 물감 그리기
                   </button>
 
                   <button onClick={() => { setPaintMode('stamp'); setTracingMode(null); }} style={{
-                    background: paintMode === 'stamp' ? '#ec4899' : '#ffffff',
-                    color: paintMode === 'stamp' ? '#ffffff' : '#be185d',
-                    border: paintMode === 'stamp' ? '3px solid #db2777' : '2px solid #fbcfe8',
-                    borderRadius: '14px', padding: '6px 14px', fontWeight: 900, cursor: 'pointer',
+                    background: paintMode === 'stamp' ? 'var(--rose)' : '#ffffff',
+                    color: paintMode === 'stamp' ? '#ffffff' : 'var(--ink)',
+                    border: paintMode === 'stamp' ? '3px solid transparent' : '2px solid transparent',
+                    borderRadius: '14px', padding: '6px 14px', fontWeight: 800, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem'
                   }}>
                     🐾 퐁퐁 스탬프
@@ -5137,10 +5099,10 @@ export default function App() {
                     if (!tracingMode) setTracingMode(TRACING_TEMPLATES[0]);
                     setStrokes([]);
                   }} style={{
-                    background: paintMode === 'tracing' ? '#f59e0b' : '#ffffff',
-                    color: paintMode === 'tracing' ? '#ffffff' : '#92400e',
-                    border: paintMode === 'tracing' ? '3px solid #d97706' : '2px solid #fcd34d',
-                    borderRadius: '14px', padding: '6px 14px', fontWeight: 900, cursor: 'pointer',
+                    background: paintMode === 'tracing' ? 'var(--marigold)' : '#ffffff',
+                    color: paintMode === 'tracing' ? '#ffffff' : 'var(--ink)',
+                    border: paintMode === 'tracing' ? '3px solid transparent' : '2px solid var(--line)',
+                    borderRadius: '14px', padding: '6px 14px', fontWeight: 800, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem'
                   }}>
                     ✏️ 따라쓰기
@@ -5152,10 +5114,10 @@ export default function App() {
                   {/* 크기 선택 */}
                   {[{ key: 'small', label: '작게', sz: 14 }, { key: 'medium', label: '보통', sz: 20 }, { key: 'large', label: '크게', sz: 28 }].map(b => (
                     <button key={b.key} onClick={() => setBrushSize(b.key)} style={{
-                      background: brushSize === b.key ? '#0284c7' : '#ffffff',
-                      color: brushSize === b.key ? '#ffffff' : '#334155',
-                      border: brushSize === b.key ? '3px solid #0369a1' : '2px solid #cbd5e1',
-                      borderRadius: '14px', padding: '5px 10px', fontWeight: 900, cursor: 'pointer',
+                      background: brushSize === b.key ? 'var(--ink)' : '#ffffff',
+                      color: brushSize === b.key ? '#ffffff' : 'var(--ink)',
+                      border: brushSize === b.key ? '3px solid transparent' : '2px solid var(--line)',
+                      borderRadius: '14px', padding: '5px 10px', fontWeight: 800, cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.84rem'
                     }}>
                       <span style={{ width: b.sz, height: b.sz, borderRadius: '50%', background: brushSize === b.key ? '#7dd3fc' : '#94a3b8', display: 'inline-block', flexShrink: 0 }} />
@@ -5163,13 +5125,12 @@ export default function App() {
                     </button>
                   ))}
 
-                  <span style={{ width: '2px', height: '26px', background: '#bae6fd', borderRadius: '2px' }} />
+                  <span style={{ width: '2px', height: '26px', background: 'var(--line)', borderRadius: '2px' }} />
 
                   <button onClick={() => { setStrokes([]); setStamps([]); setPaintFx(null); }} style={{
-                    background: '#ef4444', color: '#ffffff', border: 'none', padding: '7px 14px',
-                    borderRadius: '14px', fontWeight: 900, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.86rem',
-                    boxShadow: '0 3px 10px rgba(239,68,68,0.25)'
+                    background: 'var(--tomato)', color: '#ffffff', border: 'none', padding: '7px 14px',
+                    borderRadius: '14px', fontWeight: 800, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.86rem'
                   }}><Eraser size={16} /> 싹 지우기</button>
                 </div>
               </div>
@@ -5177,17 +5138,17 @@ export default function App() {
               {/* ✨ 움직이기: 그린 그림에 효과를 줘서 움직인다 (다시 누르면 멈춤) */}
               <div style={{
                 display: 'flex', gap: '8px', marginBottom: '0.6rem', flexWrap: 'wrap', flexShrink: 0, alignItems: 'center',
-                background: '#f6f1fd', padding: '8px 14px', borderRadius: '22px', border: 'none'
+                background: 'var(--quiet)', padding: '8px 14px', borderRadius: '22px', border: 'none'
               }}>
-                <span style={{ fontSize: '0.88rem', fontWeight: 900, color: '#7e22ce', marginRight: '4px' }}>✨ 움직이기:</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--ink)', marginRight: '4px' }}>✨ 움직이기:</span>
                 {PAINT_FX.map(fx => {
                   const on = paintFx === fx.id;
                   return (
                     <button key={fx.id} onClick={() => togglePaintFx(fx)} style={{
-                      padding: '6px 14px', borderRadius: '14px', cursor: 'pointer', fontWeight: 900, fontSize: '0.9rem',
+                      padding: '6px 14px', borderRadius: '14px', cursor: 'pointer', fontWeight: 800, fontSize: '0.9rem',
                       display: 'flex', alignItems: 'center', gap: '6px',
-                      background: on ? fx.color : '#ffffff', color: on ? '#ffffff' : '#581c87',
-                      border: on ? '3px solid rgba(0,0,0,0.15)' : '2px solid #e9d5ff',
+                      background: on ? fx.color : '#ffffff', color: on ? '#ffffff' : 'var(--ink)',
+                      border: on ? '3px solid rgba(0,0,0,0.15)' : '2px solid var(--line)',
                       boxShadow: on ? '0 4px 12px rgba(0,0,0,0.18)' : 'none'
                     }}>
                       <span style={{ fontSize: '1.3rem', lineHeight: 1 }}>{fx.icon}</span>{fx.label}
@@ -5196,7 +5157,7 @@ export default function App() {
                 })}
                 {paintFx && (
                   <button onClick={() => { setPaintFx(null); audioEngine.playFreq(330, 'sine', 0.12); }} style={{
-                    padding: '6px 14px', borderRadius: '14px', cursor: 'pointer', fontWeight: 900, fontSize: '0.9rem',
+                    padding: '6px 14px', borderRadius: '14px', cursor: 'pointer', fontWeight: 800, fontSize: '0.9rem',
                     background: '#475569', color: '#ffffff', border: 'none'
                   }}>⏹ 멈추고 다시 그리기</button>
                 )}
@@ -5206,23 +5167,23 @@ export default function App() {
               {paintMode === 'stamp' && (
                 <div style={{
                   display: 'flex', gap: '8px', marginBottom: '0.6rem', flexWrap: 'wrap',
-                  flexShrink: 0, alignItems: 'center', background: '#fdf2f8', padding: '8px 14px',
-                  borderRadius: '16px', border: '2px solid #fbcfe8'
+                  flexShrink: 0, alignItems: 'center', background: 'var(--quiet)', padding: '8px 14px',
+                  borderRadius: '16px', border: '2px solid transparent'
                 }}>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 900, color: '#be185d', marginRight: '4px' }}>도장 선택:</span>
+                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--ink)', marginRight: '4px' }}>도장 선택:</span>
                   {STAMP_ITEMS.map(st => (
                     <button key={st.id} onClick={() => setSelectedStamp(st)} style={{
                       padding: '5px 12px', borderRadius: '14px',
-                      background: selectedStamp.id === st.id ? '#f472b6' : '#ffffff',
-                      border: selectedStamp.id === st.id ? '3px solid #db2777' : '2px solid #fbcfe8',
-                      fontSize: '1.25rem', fontWeight: 900,
-                      color: selectedStamp.id === st.id ? '#ffffff' : '#9d174d',
+                      background: selectedStamp.id === st.id ? 'var(--rose)' : '#ffffff',
+                      border: selectedStamp.id === st.id ? '3px solid transparent' : '2px solid transparent',
+                      fontSize: '1.25rem', fontWeight: 800,
+                      color: selectedStamp.id === st.id ? '#ffffff' : 'var(--ink)',
                       cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px',
                       transform: selectedStamp.id === st.id ? 'scale(1.08)' : 'scale(1)',
                       transition: 'all 0.15s ease'
                     }}>
                       <span>{st.icon}</span>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 900 }}>{st.name}</span>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 800 }}>{st.name}</span>
                     </button>
                   ))}
                 </div>
@@ -5232,16 +5193,16 @@ export default function App() {
               {paintMode === 'tracing' && tracingMode && (
                 <div style={{
                   display: 'flex', gap: '6px', marginBottom: '0.6rem', flexWrap: 'wrap',
-                  flexShrink: 0, alignItems: 'center', background: '#fffbeb', padding: '8px 14px',
-                  borderRadius: '16px', border: '2px solid #fde68a'
+                  flexShrink: 0, alignItems: 'center', background: 'var(--quiet)', padding: '8px 14px',
+                  borderRadius: '16px', border: '2px solid transparent'
                 }}>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 900, color: '#92400e', marginRight: '4px' }}>숫자 선택:</span>
+                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--ink)', marginRight: '4px' }}>숫자 선택:</span>
                   {TRACING_TEMPLATES.map(t => (
                     <button key={t.id} onClick={() => { setTracingMode(t); setStrokes([]); }} style={{
                       width: '40px', height: '40px', borderRadius: '12px',
                       background: tracingMode.id === t.id ? '#fbbf24' : '#ffffff',
-                      border: tracingMode.id === t.id ? '3px solid #d97706' : '2px solid #fcd34d',
-                      fontSize: '1.2rem', fontWeight: 900,
+                      border: tracingMode.id === t.id ? '3px solid transparent' : '2px solid var(--line)',
+                      fontSize: '1.2rem', fontWeight: 800,
                       color: tracingMode.id === t.id ? '#78350f' : '#92400e',
                       cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
                     }}>{t.label}</button>
@@ -5258,8 +5219,8 @@ export default function App() {
                 onPointerCancel={handlePointerUp}
                 style={{
                   width: '100%', flex: 1, minHeight: 0, background: '#ffffff', borderRadius: '24px',
-                  border: paintMode === 'stamp' ? '3px dashed #f9c4dc' : '3px dashed #bfe0f2',
-                  boxShadow: 'inset 0 2px 10px rgba(120,86,60,0.05)',
+                  border: paintMode === 'stamp' ? '3px dashed #c5d1df' : '3px dashed #c5d1df',
+                  boxShadow: 'inset 0 2px 10px rgba(30,43,74,0.05)',
                   position: 'relative', overflow: 'hidden',
                   cursor: paintMode === 'stamp' ? 'pointer' : 'crosshair',
                   touchAction: 'none'
@@ -5333,7 +5294,7 @@ export default function App() {
                     alignItems: 'center', justifyContent: 'center', color: '#94a3b8', pointerEvents: 'none'
                   }}>
                     <Sparkles size={56} style={{ color: '#38bdf8', marginBottom: '12px' }} />
-                    <p style={{ fontSize: '1.4rem', fontWeight: 900 }}>화면에 연필처럼 쓱쓱 자유롭게 그려보세요!</p>
+                    <p style={{ fontSize: '1.4rem', fontWeight: 800 }}>화면에 연필처럼 쓱쓱 자유롭게 그려보세요!</p>
                   </div>
                 )}
                 {strokes.length === 0 && stamps.length === 0 && paintMode === 'stamp' && (
@@ -5342,15 +5303,15 @@ export default function App() {
                     alignItems: 'center', justifyContent: 'center', color: '#f472b6', pointerEvents: 'none'
                   }}>
                     <span style={{ fontSize: '3rem', marginBottom: '8px' }}>🐾</span>
-                    <p style={{ fontSize: '1.35rem', fontWeight: 900 }}>화면을 콕콕 터치하여 귀여운 도장을 퐁퐁 찍어보세요!</p>
+                    <p style={{ fontSize: '1.35rem', fontWeight: 800 }}>화면을 콕콕 터치하여 귀여운 도장을 퐁퐁 찍어보세요!</p>
                   </div>
                 )}
                 {strokes.length === 0 && paintMode === 'tracing' && tracingMode && (
                   <div style={{
                     position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', justifyContent: 'center', color: '#92400e', pointerEvents: 'none'
+                    alignItems: 'center', justifyContent: 'center', color: 'var(--ink)', pointerEvents: 'none'
                   }}>
-                    <p style={{ fontSize: '1.3rem', fontWeight: 900, opacity: 0.6 }}>✏️ 점선을 따라 연필처럼 쓱쓱 그려보세요!</p>
+                    <p style={{ fontSize: '1.3rem', fontWeight: 800, opacity: 0.6 }}>✏️ 점선을 따라 연필처럼 쓱쓱 그려보세요!</p>
                   </div>
                 )}
               </div>
@@ -5361,28 +5322,28 @@ export default function App() {
           {activeTab === 'song' && (
             <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
               <div style={{
-                background: '#dcfce7', border: '2.5px solid #86efac', borderRadius: '20px',
+                background: 'var(--quiet)', border: '2.5px solid transparent', borderRadius: '20px',
                 padding: '0.6rem 1.4rem', display: 'inline-flex', alignItems: 'center', gap: '16px', marginBottom: '1rem',
-                fontSize: '1.05rem', fontWeight: 900, color: '#166534', flexWrap: 'wrap', justifyContent: 'center'
+                fontSize: '1.05rem', fontWeight: 800, color: 'var(--ink)', flexWrap: 'wrap', justifyContent: 'center'
               }}>
-                <span>🎵 유나와 함께 들어요! 총 {LOCAL_NURSERY_SONGS.length}곡의 신나는 동요 🎶</span>
+                <span>유나와 함께 들어요! 총 {LOCAL_NURSERY_SONGS.length}곡의 신나는 동요</span>
 
                 {/* 연속 / 셔플 자동 재생 토글 */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button onClick={() => setIsAutoPlayNext(!isAutoPlayNext)} style={{
-                    background: isAutoPlayNext ? '#16a34a' : '#ffffff',
-                    color: isAutoPlayNext ? '#ffffff' : '#475569',
-                    border: isAutoPlayNext ? '2px solid #15803d' : '2px solid #cbd5e1',
-                    borderRadius: '14px', padding: '5px 12px', fontWeight: 900, cursor: 'pointer',
+                    background: isAutoPlayNext ? 'var(--leaf)' : '#ffffff',
+                    color: isAutoPlayNext ? '#ffffff' : 'var(--ink)',
+                    border: isAutoPlayNext ? '2px solid transparent' : '2px solid var(--line)',
+                    borderRadius: '14px', padding: '5px 12px', fontWeight: 800, cursor: 'pointer',
                     fontSize: '0.85rem'
                   }}>
                     🔂 연속 재생 {isAutoPlayNext ? 'ON' : 'OFF'}
                   </button>
                   <button onClick={() => setIsShuffle(!isShuffle)} style={{
-                    background: isShuffle ? '#9333ea' : '#ffffff',
-                    color: isShuffle ? '#ffffff' : '#475569',
-                    border: isShuffle ? '2px solid #7e22ce' : '2px solid #cbd5e1',
-                    borderRadius: '14px', padding: '5px 12px', fontWeight: 900, cursor: 'pointer',
+                    background: isShuffle ? 'var(--plum)' : '#ffffff',
+                    color: isShuffle ? '#ffffff' : 'var(--ink)',
+                    border: isShuffle ? '2px solid transparent' : '2px solid var(--line)',
+                    borderRadius: '14px', padding: '5px 12px', fontWeight: 800, cursor: 'pointer',
                     fontSize: '0.85rem'
                   }}>
                     🔀 셔플 {isShuffle ? 'ON' : 'OFF'}
@@ -5393,8 +5354,7 @@ export default function App() {
               {/* 가로 슬림 콤팩트 MP3 플레이어 컨트롤러 */}
               <div style={{
                 maxWidth: '780px', margin: '0 auto 1rem auto', background: '#ffffff',
-                borderRadius: '24px', border: '4px solid #16a34a', padding: '1rem 1.6rem',
-                boxShadow: '0 10px 24px rgba(22, 163, 74, 0.15)',
+                borderRadius: '24px', border: '4px solid var(--ink)', padding: '1rem 1.6rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px'
               }}>
                 <div style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -5402,10 +5362,10 @@ export default function App() {
                     {isSongPlaying ? '🎵💃🎶' : '📻'}
                   </div>
                   <div>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
+                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
                       {LOCAL_NURSERY_SONGS[currentSongIdx]?.title || '동요 선택'}
                     </h2>
-                    <p style={{ color: '#64748b', fontSize: '0.88rem', fontWeight: 700, margin: '2px 0 0 0' }}>
+                    <p style={{ color: 'var(--ink-2)', fontSize: '0.88rem', fontWeight: 700, margin: '2px 0 0 0' }}>
                       {currentSongIdx + 1} / {LOCAL_NURSERY_SONGS.length} 곡 {isShuffle ? '(셔플 모드)' : ''}
                     </p>
                   </div>
@@ -5414,15 +5374,15 @@ export default function App() {
                 {/* 컨트롤 버튼 */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <button onClick={handlePrevSong} style={{
-                    background: '#f1f5f9', color: '#1e293b', border: 'none', borderRadius: '18px',
-                    padding: '10px 16px', fontSize: '0.98rem', fontWeight: 900, cursor: 'pointer',
+                    background: 'var(--quiet)', color: 'var(--ink)', border: 'none', borderRadius: '18px',
+                    padding: '10px 16px', fontSize: '0.98rem', fontWeight: 800, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: '6px'
                   }}><SkipBack size={20} /> 이전곡</button>
 
                   <button onClick={togglePlaySong} style={{
-                    background: isSongPlaying ? '#ef4444' : '#16a34a', color: '#ffffff', border: 'none',
-                    borderRadius: '22px', padding: '12px 28px', fontSize: '1.15rem', fontWeight: 900,
-                    cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,0,0,0.15)',
+                    background: isSongPlaying ? 'var(--ink)' : 'var(--leaf)', color: '#ffffff', border: 'none',
+                    borderRadius: '22px', padding: '12px 28px', fontSize: '1.15rem', fontWeight: 800,
+                    cursor: 'pointer', 
                     display: 'flex', alignItems: 'center', gap: '8px'
                   }}>
                     {isSongPlaying ? <Pause size={24} /> : <Play size={24} />}
@@ -5430,8 +5390,8 @@ export default function App() {
                   </button>
 
                   <button onClick={handleNextSong} style={{
-                    background: '#f1f5f9', color: '#1e293b', border: 'none', borderRadius: '18px',
-                    padding: '10px 16px', fontSize: '0.98rem', fontWeight: 900, cursor: 'pointer',
+                    background: 'var(--quiet)', color: 'var(--ink)', border: 'none', borderRadius: '18px',
+                    padding: '10px 16px', fontSize: '0.98rem', fontWeight: 800, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: '6px'
                   }}>다음곡 <SkipForward size={20} /></button>
                 </div>
@@ -5441,26 +5401,26 @@ export default function App() {
               <div style={{
                 display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
                 gap: '0.8rem', maxWidth: '1060px', margin: '0 auto', maxHeight: '600px', overflowY: 'auto',
-                padding: '14px', background: '#f8fafc', borderRadius: '24px', border: '2px solid #e2e8f0'
+                padding: '14px', background: '#f8fafc', borderRadius: '24px', border: '2px solid var(--line)'
               }}>
                 {LOCAL_NURSERY_SONGS.map((song, idx) => (
                   <div key={song.id} onClick={() => playSelectedSong(idx)} style={{
-                    background: currentSongIdx === idx ? '#dcfce7' : '#ffffff',
-                    border: currentSongIdx === idx ? '3px solid #16a34a' : '2px solid #e2e8f0',
+                    background: currentSongIdx === idx ? 'var(--quiet)' : '#ffffff',
+                    border: currentSongIdx === idx ? '3px solid var(--leaf)' : '2px solid var(--line)',
                     borderRadius: '18px', padding: '12px 14px', cursor: 'pointer',
                     textAlign: 'left', display: 'flex', alignItems: 'center', gap: '10px',
-                    boxShadow: '0 4px 10px rgba(0,0,0,0.03)'
+                    
                   }}>
                     <span style={{
-                      background: currentSongIdx === idx ? '#16a34a' : '#f1f5f9',
+                      background: currentSongIdx === idx ? 'var(--leaf)' : 'var(--quiet)',
                       color: currentSongIdx === idx ? '#ffffff' : '#64748b',
                       borderRadius: '50%', width: '28px', height: '28px', display: 'flex',
-                      alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 900,
+                      alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 800,
                       flexShrink: 0
                     }}>{idx + 1}</span>
                     <span style={{
                       fontSize: '0.98rem', fontWeight: 800,
-                      color: currentSongIdx === idx ? '#15803d' : '#334155',
+                      color: currentSongIdx === idx ? 'var(--leaf)' : 'var(--ink)',
                       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
                     }}>{song.title}</span>
                   </div>
@@ -5521,7 +5481,7 @@ export default function App() {
                   </button>
                 )}
                 <button onClick={() => speakNaturalKorean(selectedRealItem.soundText ? VOICE.itemSound(selectedRealItem) : VOICE.tasty(selectedRealItem))} style={{
-                  background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', color: '#ffffff', border: 'none',
+                  background: 'var(--ink)', color: '#ffffff', border: 'none',
                   padding: '14px 24px', borderRadius: '22px', fontSize: '1.2rem', fontWeight: 900,
                   cursor: 'pointer', boxShadow: '0 8px 20px rgba(99,102,241,0.25)',
                   display: 'inline-flex', alignItems: 'center', gap: '10px'
@@ -5543,7 +5503,7 @@ export default function App() {
         }}>
           <div style={{
             background: '#ffffff', borderRadius: '36px', maxWidth: '850px', width: '100%',
-            padding: '2.2rem', border: quizQuestion.pool === 'vehicle' ? '6px solid #0284c7' : '6px solid #ef4444',
+            padding: '2.2rem', border: quizQuestion.pool === 'vehicle' ? '6px solid var(--sky)' : '6px solid var(--tomato)',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.3)', position: 'relative'
           }}>
             <button onClick={() => { setIsQuizModalOpen(false); audioEngine.stopAllSounds(); }} style={{
@@ -5553,18 +5513,18 @@ export default function App() {
             }}><X size={26} /></button>
 
             <div style={{
-              background: quizQuestion.pool === 'vehicle' ? '#e0f2fe' : '#fff1f2',
-              border: quizQuestion.pool === 'vehicle' ? '3.5px solid #bae6fd' : '3.5px solid #fecdd3',
+              background: 'var(--quiet)',
+              border: '3.5px solid transparent',
               borderRadius: '24px', padding: '1.4rem', textAlign: 'center', marginBottom: '1.8rem'
             }}>
               <h2 style={{
                 fontSize: '1.8rem', fontWeight: 900,
-                color: quizQuestion.pool === 'vehicle' ? '#0369a1' : '#9f1239', margin: '0 0 10px 0'
+                color: 'var(--ink)', margin: '0 0 10px 0'
               }}>
                 ❓ {attachJosa(quizQuestion.target.name, '은/는')} {quizQuestion.pool === 'vehicle' ? '어디 있을까요?' : '누구일까요?'}
               </h2>
               <button onClick={() => speakQuizQuestion(quizQuestion.target)} style={{
-                background: '#be123c', color: '#ffffff', border: 'none', padding: '10px 22px',
+                background: 'var(--ink)', color: '#ffffff', border: 'none', padding: '10px 22px',
                 borderRadius: '16px', fontWeight: 900, fontSize: '1.05rem', cursor: 'pointer',
                 display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(190, 18, 60, 0.25)'
               }}><Volume2 size={22} /> 🔊 음성 다시 듣기</button>

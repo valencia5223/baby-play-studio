@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, idToEmail } from './auth.js';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 
 export default function LoginGate({ children }) {
   const [state, setState] = useState('loading');   // loading | in | out
@@ -17,7 +17,7 @@ export default function LoginGate({ children }) {
 
   if (import.meta.env.DEV && window.location.search.includes('devskip')) return children;   // 개발 서버 자동 테스트용 (배포본에는 없음)
   if (state === 'in') return children;
-  if (state === 'loading') return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: JUA, fontSize: '2rem', color: '#c084fc' }}>🐼</div>;
+  if (state === 'loading') return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#dde7f0', fontFamily: JUA, fontSize: '1.2rem', color: '#5a6782' }}>여는 중이에요</div>;
   return <LoginForm />;
 }
 
@@ -38,17 +38,16 @@ function LoginForm() {
     }
     setBusy(false);
   };
-  const field = { width: '100%', boxSizing: 'border-box', minHeight: '56px', borderRadius: '18px', border: '2px solid #e9d5ff', padding: '0 18px', fontSize: '1.2rem', outline: 'none', background: '#ffffff' };
+  const field = { width: '100%', boxSizing: 'border-box', minHeight: '56px', borderRadius: '18px', border: '2px solid #dfe6ef', padding: '0 18px', fontSize: '1.2rem', outline: 'none', background: '#ffffff' };
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', background: 'radial-gradient(circle at 20% 15%, #ffe4ef 0, rgba(255,228,239,0) 45%), radial-gradient(circle at 80% 85%, #e0f2fe 0, rgba(224,242,254,0) 45%), #fffaf5' }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: '400px', background: 'rgba(255,255,255,0.92)', borderRadius: '32px', padding: '32px 28px', boxShadow: '0 24px 50px -24px rgba(124,58,237,0.45)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div style={{ textAlign: 'center', fontSize: '3rem' }}>🐼</div>
-        <h1 style={{ margin: 0, textAlign: 'center', fontFamily: JUA, fontWeight: 400, fontSize: '1.8rem', color: '#6d28d9' }}>유나의 두뇌 발달 놀이터</h1>
-        <div style={{ textAlign: 'center', color: '#9ca3af', fontWeight: 700, marginBottom: '6px' }}>한 번 들어오면 다음부터는 바로 열려요</div>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', background: '#dde7f0' }}>
+      <form onSubmit={submit} style={{ width: '100%', maxWidth: '400px', background: '#ffffff', borderRadius: '32px', padding: '32px 28px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <h1 style={{ margin: 0, textAlign: 'center', fontFamily: JUA, fontWeight: 400, fontSize: '1.8rem', color: '#1e2b4a' }}>유나의 두뇌 발달 놀이터</h1>
+        <div style={{ textAlign: 'center', color: '#5a6782', fontWeight: 700, marginBottom: '6px' }}>한 번 들어오면 다음부터는 바로 열려요</div>
         <input value={id} onChange={e => setId(e.target.value)} placeholder="아이디" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} style={field} />
         <input value={pw} onChange={e => setPw(e.target.value)} placeholder="비밀번호" type="password" autoComplete="current-password" style={field} />
         {err && <div style={{ color: '#be123c', background: '#fff1f2', borderRadius: '14px', padding: '10px 14px', fontWeight: 700, textAlign: 'center' }}>{err}</div>}
-        <button type="submit" disabled={busy} style={{ minHeight: '58px', border: 'none', borderRadius: '20px', background: busy ? '#c4b5fd' : '#8b5cf6', color: '#ffffff', fontFamily: JUA, fontSize: '1.4rem', cursor: busy ? 'default' : 'pointer', touchAction: 'manipulation' }}>{busy ? '들어가는 중...' : '들어가기'}</button>
+        <button type="submit" disabled={busy} style={{ minHeight: '58px', border: 'none', borderRadius: '20px', background: busy ? '#8a97ad' : '#1e2b4a', color: '#ffffff', fontFamily: JUA, fontSize: '1.4rem', cursor: busy ? 'default' : 'pointer', touchAction: 'manipulation' }}>{busy ? '들어가는 중...' : '들어가기'}</button>
       </form>
     </div>
   );
@@ -61,7 +60,7 @@ export function AccountButton() {
     <>
       <button onClick={() => setOpen(true)} title="계정 (비밀번호 바꾸기)" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', width: '34px', height: '34px', borderRadius: '17px',
-        border: 'none', background: 'transparent', color: '#7c6f66', fontSize: '0.95rem', cursor: 'pointer'
+        border: 'none', background: 'transparent', color: '#5a6782', fontSize: '0.95rem', cursor: 'pointer'
       }}>🔒</button>
       {open && <AccountPanel onClose={() => setOpen(false)} />}
     </>
@@ -90,17 +89,17 @@ function AccountPanel({ onClose }) {
     setBusy(false);
   };
   const logout = async () => { if (window.confirm('로그아웃할까요? 다시 들어올 때 아이디와 비밀번호가 필요해요.')) await supabase.auth.signOut(); };
-  const field = { width: '100%', boxSizing: 'border-box', minHeight: '50px', borderRadius: '16px', border: '2px solid #e9d5ff', padding: '0 16px', fontSize: '1.1rem', outline: 'none', background: '#ffffff' };
+  const field = { width: '100%', boxSizing: 'border-box', minHeight: '50px', borderRadius: '16px', border: '2px solid #dfe6ef', padding: '0 16px', fontSize: '1.1rem', outline: 'none', background: '#ffffff' };
   const btn = (bg, color) => ({ minHeight: '50px', border: 'none', borderRadius: '16px', background: bg, color, fontFamily: JUA, fontSize: '1.15rem', cursor: 'pointer', touchAction: 'manipulation', padding: '0 18px' });
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(40,30,60,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <form onClick={e => e.stopPropagation()} onSubmit={change} style={{ width: '100%', maxWidth: '380px', background: '#ffffff', borderRadius: '28px', padding: '26px 24px', boxShadow: '0 24px 50px -20px rgba(0,0,0,0.4)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ fontFamily: JUA, fontSize: '1.5rem', color: '#6d28d9', textAlign: 'center' }}>🔒 비밀번호 바꾸기</div>
-        {who && <div style={{ textAlign: 'center', color: '#9ca3af', fontWeight: 700 }}>아이디: {who}</div>}
+        <div style={{ fontFamily: JUA, fontSize: '1.5rem', color: '#1e2b4a', textAlign: 'center' }}>🔒 비밀번호 바꾸기</div>
+        {who && <div style={{ textAlign: 'center', color: '#5a6782', fontWeight: 700 }}>아이디: {who}</div>}
         <input value={pw} onChange={e => setPw(e.target.value)} type="password" placeholder="새 비밀번호 (6글자 이상)" autoComplete="new-password" style={field} />
         <input value={pw2} onChange={e => setPw2(e.target.value)} type="password" placeholder="새 비밀번호 한 번 더" autoComplete="new-password" style={field} />
         {msg && <div style={{ color: msg.ok ? '#047857' : '#be123c', background: msg.ok ? '#ecfdf5' : '#fff1f2', borderRadius: '14px', padding: '10px 14px', fontWeight: 700, textAlign: 'center', lineHeight: 1.5 }}>{msg.text}</div>}
-        <button type="submit" disabled={busy} style={btn(busy ? '#c4b5fd' : '#8b5cf6', '#ffffff')}>{busy ? '바꾸는 중...' : '바꾸기'}</button>
+        <button type="submit" disabled={busy} style={btn(busy ? '#8a97ad' : '#1e2b4a', '#ffffff')}>{busy ? '바꾸는 중...' : '바꾸기'}</button>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button type="button" onClick={onClose} style={{ ...btn('#f3f4f6', '#374151'), flex: 1 }}>닫기</button>
           <button type="button" onClick={logout} style={{ ...btn('#fff1f2', '#be123c'), flex: 1 }}>로그아웃</button>

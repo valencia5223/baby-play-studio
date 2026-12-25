@@ -38,7 +38,7 @@ import { buildWalk, buildTreasureBasket, makeFind, findThumbs } from './Adventur
 import { FIND_INFO, FLOWERS, SEASON_FINDS, seasonNow, playgroundRect, WX_LABEL } from './adventureWalkData.js';
 import { makePet, buildParking, planParking, buildFleet, buildRamps, buildLandmarks, buildGate, GATE, makeRoadCheck, makeRoadGraph, buildDestParking, makePilotCabin, DAD_CAR, makeScooter, buildDaycareYard, daycarePitH, DAYCARE_YARD_BOX } from './AdventureExtras.js';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const HOME = ADV_HOME_FLOOR;
 const WALL_H = 2.2, T = 0.12;
 const HALL_Z = -6.96, LZ0 = -9.96, LX1 = 3.6;   // 엘리베이터 대기 공간: z LZ0~HALL_Z, x 0~LX1 (북쪽 벽 z=LZ0 에 엘리베이터)
@@ -901,7 +901,7 @@ function SkipMap({ data, onDone }) {
       c.lineCap = 'round'; c.lineJoin = 'round';
       roads.forEach(r => { c.strokeStyle = r.w >= 10 ? '#adb5bd' : '#ced4da'; c.lineWidth = Math.max(2, r.w * sc); c.beginPath(); r.pts.forEach((p, k) => { const [a, b] = P(p); if (k) c.lineTo(a, b); else c.moveTo(a, b); }); c.stroke(); });
       if (data.walk) {   // 단지 지도: 아파트 동 (420동은 주황)
-        c.font = "bold 13px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = "bold 13px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
         COMPLEX.buildings.forEach(b => {
           const home = b.name === '420동'; c.fillStyle = home ? '#ffd8a8' : '#dee2e6'; c.strokeStyle = home ? '#e8590c' : '#adb5bd'; c.lineWidth = home ? 3 : 1.5;
           c.beginPath(); b.pts.forEach((p, k) => { const [a, bb] = P(p); if (k) c.lineTo(a, bb); else c.moveTo(a, bb); }); c.closePath(); c.fill(); c.stroke();
@@ -915,7 +915,7 @@ function SkipMap({ data, onDone }) {
       c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const [ex, ez] = P(route[route.length - 1]); c.fillText(data.mark || (dest === 'grand' ? '👵' : dest === 'home' ? '🏠' : dest === 'toy' ? '🧸' : '📍'), ex, ez - 14);
       const [px, pz] = P([cx, cz]); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px, pz, 22, 0, Math.PI * 2); c.fill(); c.fillText(data.walk ? '👧' : '🚗', px, pz + 2);
-      c.fillStyle = '#e8590c'; c.font = "bold 30px 'Jua', sans-serif"; c.fillText(data.title ? data.title : data.walk ? '슝~ 420동 앞으로!' : dest === 'grand' ? '슝~ 할머니 댁으로!' : dest === 'home' ? '슝~ 우리 집으로!' : dest === 'toy' ? '슝~ 장난감도서관으로!' : '슝~ 빨리 가요!', W / 2, 42);
+      c.fillStyle = '#e8590c'; c.font = "bold 30px 'Paperlogy', sans-serif"; c.fillText(data.title ? data.title : data.walk ? '슝~ 420동 앞으로!' : dest === 'grand' ? '슝~ 할머니 댁으로!' : dest === 'home' ? '슝~ 우리 집으로!' : dest === 'toy' ? '슝~ 장난감도서관으로!' : '슝~ 빨리 가요!', W / 2, 42);
       if (k0 < 1) raf = requestAnimationFrame(draw); else if (!done) { done = true; setTimeout(onDone, 350); }
     };
     raf = requestAnimationFrame(draw);
@@ -2478,7 +2478,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       <style>{'@keyframes advFound { 0% { transform: scale(0.3); opacity: 0; } 12% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 78% { transform: scale(1) translate(0, 0); opacity: 1; } 100% { transform: scale(0.15) translate(-260%, 260%); opacity: 0; } }'}</style>
       <style>{'@keyframes advPop { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 20% { transform: translateY(-14px) scale(1.2); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-        <button onClick={() => { apiRef.current.reset?.(); onRestart(); }} style={btn('#f6efe7', '#5c5248')}>🔄 처음부터</button>
+        <button onClick={() => { apiRef.current.reset?.(); onRestart(); }} style={btn('#eff3f8', '#1e2b4a')}>🔄 처음부터</button>
         <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#2b6cb0' }}>🏡 유나의 모험 · {ui.mode === 'home' ? '우리 집' : ui.mode === 'ride' ? `엘리베이터 ${ui.floor}층` : ui.mode === 'board' || ui.mode === 'drive' || ui.mode === 'pickup' ? '아빠 차' : ui.done ? '우리 단지' : '1층'}</div>
         {ui.done && ui.mode === 'lobby'
           ? <button onClick={() => apiRef.current.toggleWide()} style={btn(ui.wide ? '#4dabf7' : '#e7f5ff', ui.wide ? '#ffffff' : '#1c7ed6')}>{ui.wide ? '🚶 유나 보기' : '🔭 단지 전체'}</button>
@@ -2510,7 +2510,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         {shoePick && ui.mode === 'home' && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(30,41,59,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
             <div style={{ position: 'relative', background: '#fffaf3', borderRadius: '28px', padding: '18px 18px 20px', boxShadow: '0 20px 40px -18px rgba(0,0,0,0.5)', maxWidth: '640px', width: '100%' }}>
-              <button onClick={() => apiRef.current.closePick()} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#f1e7da', color: '#5c5248', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
+              <button onClick={() => apiRef.current.closePick()} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#eff3f8', color: '#1e2b4a', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
               <div style={{ textAlign: 'center', fontFamily: JUA, fontSize: '1.5rem', color: '#2b6cb0', marginBottom: '14px' }}>👟 어떤 신발을 신을까요?</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                 {SHOE_KINDS.map(sk => {
@@ -2597,7 +2597,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         {petPick && ui.mode === 'lobby' && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(30,41,59,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
             <div style={{ position: 'relative', background: '#fffaf3', borderRadius: '28px', padding: '18px 18px 20px', boxShadow: '0 20px 40px -18px rgba(0,0,0,0.5)', maxWidth: '560px', width: '100%' }}>
-              <button onClick={() => apiRef.current.closePet()} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#f1e7da', color: '#5c5248', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
+              <button onClick={() => apiRef.current.closePet()} aria-label="닫기" style={{ position: 'absolute', right: '12px', top: '10px', width: '44px', height: '44px', borderRadius: '22px', border: 'none', background: '#eff3f8', color: '#1e2b4a', fontSize: '1.3rem', cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
               <div style={{ textAlign: 'center', fontFamily: JUA, fontSize: '1.5rem', color: '#2b6cb0', marginBottom: '14px' }}>🐾 누구랑 같이 산책할까요?</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                 {[['dog', '#f97316'], ['cat', '#ec4899'], ['none', '#94a3b8']].map(([k, c]) => (

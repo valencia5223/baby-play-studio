@@ -16,7 +16,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 const API = 'https://auaygojvfrvxmaerzmzi.supabase.co/functions/v1';
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const TAU = Math.PI * 2;
 const CONSENT_KEY = 'bps_phone_consent_v1';
 const MAX_BABY_TURNS = 6;          // 아기가 이만큼 말하면 친구가 작별 인사

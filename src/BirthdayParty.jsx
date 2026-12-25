@@ -14,7 +14,7 @@ import { voiceKey } from './voiceLines.js';
 import STORY_VOICE_INDEX from './storyVoiceIndex.json';
 
 const TAU = Math.PI * 2;
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const STORY_KEYS = new Set(STORY_VOICE_INDEX);
 const lineUrl = (text) => { const k = voiceKey(text); return STORY_KEYS.has(k) ? `/story-voice/${k}.mp3` : null; };
 const SONG_SEC = BDAY_MELODY.reduce((a, [, d]) => a + d, 0) * BDAY_BEAT;
@@ -660,7 +660,7 @@ export default function BirthdayParty() {
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
-        <button onClick={() => { runRef.current++; stopPlayer(); stopMic(); closeRecorder(); setHeroId(null); setPhase('pick'); }} style={btn('#f6efe7', '#5c5248')}>⬅️ 다른 친구</button>
+        <button onClick={() => { runRef.current++; stopPlayer(); stopMic(); closeRecorder(); setHeroId(null); setPhase('pick'); }} style={btn('#eff3f8', '#1e2b4a')}>⬅️ 다른 친구</button>
         <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: hero.ink }}>{hero.name}의 생일 파티 🎉</div>
         {family[heroId] && (
           <button onClick={() => setUseFamily(v => !v)} title="노래 고르기" style={btn(useFamily ? '#fbcfe8' : '#ede9fe', useFamily ? '#9d174d' : '#5b21b6')}>{useFamily ? '👩 가족 노래' : '🎵 생일 노래'}</button>

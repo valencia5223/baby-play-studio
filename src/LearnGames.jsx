@@ -14,7 +14,7 @@ import { COUNT_THINGS, COUNT_MAX, LEARN_COLORS } from './learnData.js';
 import { HANGUL } from './hangulData.js';
 import { ABC_WORDS, ABC_COLORS, ABC_SONG, EN_COLORS, EN_NUMBERS } from './abcData.js';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const pickN = (arr, n, not = []) => { const a = arr.filter(x => !not.includes(x)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
 const shuffle = (arr) => pickN(arr, arr.length);
 
@@ -30,10 +30,10 @@ function useTimers() {
 function TopBar({ text, onReplay, levels, level, setLevel, color }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', flexShrink: 0 }}>
-      <button onClick={onReplay} aria-label="다시 듣기" style={{ width: 56, height: 56, borderRadius: 28, border: 'none', background: color, color: '#fff', fontSize: '1.7rem', cursor: 'pointer', touchAction: 'manipulation', boxShadow: `0 8px 16px -8px ${color}` }}>🔊</button>
-      <div style={{ fontFamily: JUA, fontSize: 'clamp(1.4rem, 3.4vw, 2.3rem)', color: '#3f3a52', textAlign: 'center' }}>{text}</div>
-      {levels && <div style={{ display: 'flex', gap: 4, background: '#f6efe7', borderRadius: 20, padding: 3, marginLeft: 8 }}>
-        {levels.map(([v, l]) => <button key={v} onClick={() => setLevel(v)} style={{ border: 'none', borderRadius: 17, height: 34, padding: '0 12px', background: level === v ? '#fff' : 'transparent', boxShadow: level === v ? '0 2px 6px rgba(120,86,60,0.15)' : 'none', color: '#7c6f66', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer' }}>{l}</button>)}
+      <button onClick={onReplay} aria-label="다시 듣기" style={{ width: 56, height: 56, borderRadius: 28, border: 'none', background: color, color: '#fff', fontSize: '1.7rem', cursor: 'pointer', touchAction: 'manipulation' }}>🔊</button>
+      <div style={{ fontFamily: JUA, fontSize: 'clamp(1.4rem, 3.4vw, 2.3rem)', color: '#1e2b4a', textAlign: 'center' }}>{text}</div>
+      {levels && <div style={{ display: 'flex', gap: 4, background: '#e6edf5', borderRadius: 20, padding: 3, marginLeft: 8 }}>
+        {levels.map(([v, l]) => <button key={v} onClick={() => setLevel(v)} style={{ border: 'none', borderRadius: 17, height: 34, padding: '0 12px', background: level === v ? '#fff' : 'transparent', boxShadow: level === v ? '0 2px 6px rgba(30,43,74,0.15)' : 'none', color: '#5a6782', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer' }}>{l}</button>)}
       </div>}
     </div>
   );
@@ -85,9 +85,9 @@ function FindGame({ audio, speak, VOICE, pools }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0, position: 'relative' }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
-        {FIND_CATS.map(([v, l]) => <button key={v} onClick={() => setCat(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: cat === v ? '#bfdbfe' : '#eef5ff', color: '#1e4e8c', touchAction: 'manipulation' }}>{l}</button>)}
+        {FIND_CATS.map(([v, l]) => <button key={v} onClick={() => setCat(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: cat === v ? 'var(--sky)' : 'var(--quiet)', color: cat === v ? '#fff' : 'var(--ink)', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
-      <TopBar text={`${round.target.name} 어디 있지?`} onReplay={() => speak(VOICE.lnFind(round.target))} color="#3b82f6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <TopBar text={`${round.target.name} 어디 있지?`} onReplay={() => speak(VOICE.lnFind(round.target))} color="var(--sky)" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${round.choices.length}, minmax(0, 1fr))`, gap: '18px', alignItems: 'center' }}>
         {round.choices.map(it => {
           const st = picked[it.id];
@@ -145,7 +145,7 @@ function CountGame({ audio, speak, VOICE }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0, position: 'relative' }}>
       <TopBar text={done ? `${round.thing.name} 모두 ${round.n}${round.thing.unit}!` : `${round.thing.name} 몇 ${round.thing.unit}일까?`} onReplay={() => speak(VOICE.lnCountStart(round.thing))} color="#f59e0b" levels={[[3, '1~3'], [5, '1~5'], [COUNT_MAX, `1~${COUNT_MAX}`]]} level={max} setLevel={setMax} />
-      <div style={{ flex: 1, minHeight: 0, position: 'relative', background: 'linear-gradient(180deg, #fffaf0, #fff3d6)', borderRadius: 32 }}>
+      <div style={{ flex: 1, minHeight: 0, position: 'relative', background: '#e6edf5', borderRadius: 32 }}>
         {round.pos.map((p, i) => {
           const order = counted.indexOf(i) + 1;
           return (
@@ -213,16 +213,16 @@ function CompareGame({ audio, speak, VOICE }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0, position: 'relative' }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
-        {[['size', '🐘 크다 · 작다'], ['more', '🍎 많다 · 적다']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: mode === v ? '#c8ebc0' : '#eef8eb', color: '#2f6b25', touchAction: 'manipulation' }}>{l}</button>)}
+        {[['size', '🐘 크다 · 작다'], ['more', '🍎 많다 · 적다']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: mode === v ? 'var(--leaf)' : 'var(--quiet)', color: mode === v ? '#fff' : 'var(--ink)', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
-      <TopBar text={text} onReplay={() => speak(q(round))} color="#16a34a" levels={[[1, '쉬워요'], [2, '어려워요']]} level={level} setLevel={setLevel} />
+      <TopBar text={text} onReplay={() => speak(q(round))} color="var(--leaf)" levels={[[1, '쉬워요'], [2, '어려워요']]} level={level} setLevel={setLevel} />
       <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '22px' }}>
         {round.vals.map((v, side) => {
           const st = picked[side];
           return (
             <button key={side} onClick={() => tap(side)} style={{
               position: 'relative', height: '100%', minHeight: 0, border: `6px solid ${st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#fff'}`, borderRadius: 32, cursor: 'pointer', touchAction: 'manipulation', overflow: 'hidden',
-              background: 'linear-gradient(180deg, #fffaf0, #fdf1d8)', boxShadow: st === 'ok' ? '0 0 0 8px rgba(34,197,94,0.25), 0 18px 30px -18px rgba(0,0,0,0.4)' : '0 18px 30px -18px rgba(0,0,0,0.35)',
+              background: '#e6edf5', boxShadow: st === 'ok' ? '0 0 0 8px rgba(34,197,94,0.25), 0 18px 30px -18px rgba(0,0,0,0.4)' : '0 18px 30px -18px rgba(0,0,0,0.35)',
               transform: st === 'ok' ? 'scale(1.03)' : win ? 'scale(0.96)' : 'none', opacity: win && st !== 'ok' ? 0.5 : 1, transition: 'transform .3s, opacity .3s', animation: st === 'no' ? 'lnShake .4s' : 'lnPopIn .35s ease-out',
               display: 'flex', alignItems: mode === 'size' ? 'flex-end' : 'center', justifyContent: 'center', padding: mode === 'size' ? '0 0 6%' : '4%'
             }}>
@@ -231,7 +231,7 @@ function CompareGame({ audio, speak, VOICE }) {
                 : <span style={{ display: 'grid', gridTemplateColumns: `repeat(${v <= 4 ? Math.min(v, 2) : 3}, auto)`, gap: '1.2vh 2vw', justifyContent: 'center' }}>
                   {Array.from({ length: v }, (_, i) => <span key={i} style={{ fontSize: 'min(10vh, 6.4vw)', lineHeight: 1, display: 'block', animation: 'lnWiggle 2.4s ease-in-out infinite', animationDelay: `${i * 0.25}s` }}>{round.thing.icon}</span>)}
                 </span>}
-              {mode === 'more' && win && <span style={{ position: 'absolute', right: 14, top: 14, width: 56, height: 56, borderRadius: 28, background: st === 'ok' ? '#22c55e' : '#a8a29e', color: '#fff', fontFamily: JUA, fontSize: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff', animation: 'lnPopIn .35s ease-out' }}>{v}</span>}
+              {mode === 'more' && win && <span style={{ position: 'absolute', right: 14, top: 14, width: 56, height: 56, borderRadius: 28, background: st === 'ok' ? '#22c55e' : '#8a97ad', color: '#fff', fontFamily: JUA, fontSize: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff', animation: 'lnPopIn .35s ease-out' }}>{v}</span>}
             </button>
           );
         })}
@@ -279,7 +279,7 @@ function MemoryGame({ audio, speak, VOICE, pools }) {
   const cols = 4, rows = Math.ceil(deck.length / cols);
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', minHeight: 0, position: 'relative' }}>
-      <TopBar text={all ? '🎉 모두 찾았어요!' : '똑같은 그림을 찾아요'} onReplay={() => speak(VOICE.lnMemStart())} color="#ec4899" levels={[[4, '4쌍'], [6, '6쌍'], [8, '8쌍']]} level={pairs} setLevel={setPairs} />
+      <TopBar text={all ? '🎉 모두 찾았어요!' : '똑같은 그림을 찾아요'} onReplay={() => speak(VOICE.lnMemStart())} color="var(--rose)" levels={[[4, '4쌍'], [6, '6쌍'], [8, '8쌍']]} level={pairs} setLevel={setPairs} />
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap: 'min(2vh, 14px)' }}>
         {deck.map(c => {
           const up = open.includes(c.uid) || done.includes(c.uid), ok = done.includes(c.uid);
@@ -287,7 +287,7 @@ function MemoryGame({ audio, speak, VOICE, pools }) {
             <button key={c.uid} onClick={() => tap(c)} aria-label="카드" style={{ position: 'relative', minHeight: 0, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', touchAction: 'manipulation', perspective: 900 }}>
               <span style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transition: 'transform .45s', transform: up ? 'rotateY(180deg)' : 'none' }}>
                 {/* 뒷면 */}
-                <span style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 24, background: 'repeating-linear-gradient(45deg, #f472b6 0 14px, #f9a8d4 14px 28px)', border: '6px solid #fff', boxShadow: '0 12px 22px -14px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'min(9vh, 8vw)' }}>❓</span>
+                <span style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 24, background: 'radial-gradient(circle, #ffffff 0 34%, var(--rose) 34.5%)', border: '6px solid #fff', boxShadow: '0 12px 22px -14px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: JUA, color: 'var(--rose)', fontSize: 'min(7vh, 6vw)' }}>?</span>
                 {/* 앞면 */}
                 <span style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 24, overflow: 'hidden', background: c.item.bg || '#f8fafc', border: `6px solid ${ok ? '#22c55e' : '#fff'}`, boxShadow: ok ? '0 0 0 5px rgba(34,197,94,0.3)' : '0 12px 22px -14px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {c.item.img ? <img src={c.item.img} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: c.item.fitPos || 'center', display: 'block', pointerEvents: 'none' }} /> : <span style={{ fontSize: 'min(12vh, 9vw)' }}>{c.item.icon}</span>}
@@ -322,7 +322,7 @@ function ShadowChoice({ it, state, onDrop, locked }) {
   };
   return (
     <div role="button" aria-label={it.name} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { st.current = null; setD(null); }}
-      style={{ flex: '1 1 0', maxWidth: 220, aspectRatio: '1', minHeight: 0, borderRadius: 28, background: '#fff', border: `6px solid ${state === 'no' ? '#f87171' : '#e9d5ff'}`, boxShadow: '0 14px 24px -14px rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'grab', touchAction: 'none',
+      style={{ flex: '1 1 0', maxWidth: 220, aspectRatio: '1', minHeight: 0, borderRadius: 28, background: '#fff', border: `6px solid ${state === 'no' ? '#f87171' : '#dfe6ef'}`, boxShadow: '0 14px 24px -14px rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'grab', touchAction: 'none',
         fontSize: 'min(13vh, 12vw)', lineHeight: 1, position: 'relative', zIndex: d ? 5 : 1,
         translate: d ? `${d.x}px ${d.y}px` : undefined, scale: d ? '1.12' : undefined, transition: d ? 'none' : 'translate .25s, scale .25s, opacity .3s', opacity: locked && state !== 'ok' ? 0.35 : 1,
         animation: state === 'no' ? 'lnShake .4s' : undefined }}>
@@ -363,9 +363,9 @@ function ShadowGame({ audio, speak, VOICE, pools }) {
   if (!round) return null;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', minHeight: 0, position: 'relative' }}>
-      <TopBar text={win ? `${round.target.name}! 맞아요!` : '이 그림자는 누구일까?'} onReplay={() => speak(VOICE.lnShadow())} color="#7c3aed" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <TopBar text={win ? `${round.target.name}! 맞아요!` : '이 그림자는 누구일까?'} onReplay={() => speak(VOICE.lnShadow())} color="var(--plum)" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
       <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div id="ln-shadow-zone" style={{ height: '100%', maxHeight: 340, aspectRatio: '1', borderRadius: '50%', background: win ? 'radial-gradient(circle, #fef9c3, #fde68a)' : 'radial-gradient(circle, #ede9fe, #ddd6fe)', border: '6px dashed #a78bfa', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'min(26vh, 30vw)', lineHeight: 1, transition: 'background .5s' }}>
+        <div id="ln-shadow-zone" style={{ height: '100%', maxHeight: 340, aspectRatio: '1', borderRadius: '50%', background: win ? 'radial-gradient(circle, #fef9c3, #fde68a)' : '#e6edf5', border: '6px dashed #a9b6c9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'min(26vh, 30vw)', lineHeight: 1, transition: 'background .5s' }}>
           <span style={{ filter: win ? 'brightness(1)' : 'brightness(0)', opacity: win ? 1 : 0.78, transition: 'filter .7s, opacity .7s', animation: win ? 'lnBounce .6s' : undefined, pointerEvents: 'none' }}>{round.target.icon}</span>
         </div>
       </div>
@@ -392,17 +392,17 @@ function HangulCards({ speak, VOICE }) {
         <button key={i} onClick={() => speak(VOICE.lnHg(h))} style={{ flex: 1, height: '100%', border: `8px solid ${hgColor(i)}`, borderRadius: 40, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-evenly', animation: 'lnPopIn .3s ease-out', touchAction: 'manipulation' }}>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <span style={{ fontFamily: JUA, fontSize: 'min(34vh, 20vw)', lineHeight: 1.05, color: hgColor(i) }}>{h.s}</span>
-            <span style={{ fontFamily: JUA, fontSize: 'min(4vh, 2.4vw)', color: '#a8a29e' }}>{h.c} {h.cn}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(4vh, 2.4vw)', color: '#8a97ad' }}>{h.c} {h.cn}</span>
           </span>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 'min(20vh, 13vw)', lineHeight: 1 }}>{h.icon}</span>
-            <span style={{ fontFamily: JUA, fontSize: 'min(7vh, 4vw)', color: '#44403c' }}><b style={{ color: hgColor(i), fontWeight: 400 }}>{h.word[0]}</b>{h.word.slice(1)}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(7vh, 4vw)', color: '#1e2b4a' }}><b style={{ color: hgColor(i), fontWeight: 400 }}>{h.word[0]}</b>{h.word.slice(1)}</span>
           </span>
         </button>
         {arrow(1)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 6, flexShrink: 0 }}>
-        {HANGUL.map((x, k) => <button key={x.s} onClick={() => go(k)} style={{ height: 'min(6.4vh, 50px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4vh, 2vw)', background: k === i ? hgColor(k) : '#f5f5f4', color: k === i ? '#fff' : '#78716c', touchAction: 'manipulation' }}>{x.s}</button>)}
+        {HANGUL.map((x, k) => <button key={x.s} onClick={() => go(k)} style={{ height: 'min(6.4vh, 50px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4vh, 2vw)', background: k === i ? hgColor(k) : '#e6edf5', color: k === i ? '#fff' : '#78716c', touchAction: 'manipulation' }}>{x.s}</button>)}
       </div>
     </div>
   );
@@ -434,7 +434,7 @@ function HangulFind({ audio, speak, VOICE }) {
   if (!round) return null;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
-      <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.s}</span> 어디 있지?</>} onReplay={() => speak(VOICE.lnHgFind(round.target))} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.s}</span> 어디 있지?</>} onReplay={() => speak(VOICE.lnHgFind(round.target))} color="var(--cobalt)" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${round.choices.length}, minmax(0, 1fr))`, gap: 18, alignItems: 'center' }}>
         {round.choices.map(h => {
           const st = picked[h.s], i = HANGUL.indexOf(h);
@@ -455,7 +455,7 @@ function HangulGame({ audio, speak, VOICE }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
-        {[['cards', '🔤 가나다 카드'], ['find', '🔎 글자 찾기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 20px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fbcfe8' : '#fdf2f8', color: '#9d174d', touchAction: 'manipulation' }}>{l}</button>)}
+        {[['cards', '🔤 가나다 카드'], ['find', '🔎 글자 찾기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 20px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? 'var(--cobalt)' : 'var(--quiet)', color: mode === v ? '#fff' : 'var(--ink)', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
       {mode === 'cards' ? <HangulCards speak={speak} VOICE={VOICE} /> : <HangulFind audio={audio} speak={speak} VOICE={VOICE} />}
     </div>
@@ -496,7 +496,7 @@ function GiveGame({ audio, speak, VOICE }) {
       <TopBar text={<>{thing.name} <span style={{ color: '#ea580c' }}>{n}{thing.unit}</span> 주세요!</>} onReplay={() => speak(VOICE.lnGive(thing, n))} color="#f59e0b" levels={[[3, '1~3'], [5, '1~5'], [COUNT_MAX, `1~${COUNT_MAX}`]]} level={max} setLevel={setMax} />
       <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 18 }}>
         {/* 쟁반: 눌러서 그릇으로 */}
-        <div style={{ flex: 1.1, minWidth: 0, background: 'linear-gradient(180deg, #fffaf0, #fff3d6)', borderRadius: 32, padding: 14, display: 'grid', gridTemplateColumns: `repeat(${round.tray > 8 ? 4 : 3}, 1fr)`, gridAutoRows: '1fr', gap: 8 }}>
+        <div style={{ flex: 1.1, minWidth: 0, background: '#e6edf5', borderRadius: 32, padding: 14, display: 'grid', gridTemplateColumns: `repeat(${round.tray > 8 ? 4 : 3}, 1fr)`, gridAutoRows: '1fr', gap: 8 }}>
           {Array.from({ length: round.tray }, (_, i) => taken.includes(i)
             ? <span key={i} style={{ borderRadius: 20, border: '3px dashed #fcd34d' }} />
             : <button key={i} onClick={() => tap(i)} style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', touchAction: 'manipulation', minHeight: 0 }}>
@@ -522,7 +522,7 @@ function CountHub({ audio, speak, VOICE }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
-        {[['count', '🔢 세어 보기'], ['give', '🐰 먹이 주기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: mode === v ? '#fed7aa' : '#fff4e6', color: '#9a5b0d', touchAction: 'manipulation' }}>{l}</button>)}
+        {[['count', '🔢 세어 보기'], ['give', '🐰 먹이 주기']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 44, padding: '0 18px', fontFamily: JUA, fontSize: '1.05rem', cursor: 'pointer', background: mode === v ? 'var(--marigold)' : 'var(--quiet)', color: mode === v ? 'var(--ink)' : 'var(--ink)', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
       {mode === 'count' ? <CountGame audio={audio} speak={speak} VOICE={VOICE} /> : <GiveGame audio={audio} speak={speak} VOICE={VOICE} />}
     </div>
@@ -578,13 +578,13 @@ function PopGame({ audio, speak, VOICE }) {
   if (!round) return null;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
-      <div style={{ display: 'flex', gap: 4, background: '#f6efe7', borderRadius: 22, padding: 3, alignSelf: 'center', flexShrink: 0 }}>
-        {[['abc', '🔤 ABC'], ['num', '🔢 1 2 3']].map(([v, l]) => <button key={v} onClick={() => setKind(v)} style={{ border: 'none', borderRadius: 19, height: 38, padding: '0 18px', background: kind === v ? '#fff' : 'transparent', boxShadow: kind === v ? '0 2px 6px rgba(120,86,60,0.15)' : 'none', color: '#7c6f66', fontFamily: JUA, fontSize: '1rem', cursor: 'pointer', touchAction: 'manipulation' }}>{l}</button>)}
+      <div style={{ display: 'flex', gap: 4, background: '#e6edf5', borderRadius: 22, padding: 3, alignSelf: 'center', flexShrink: 0 }}>
+        {[['abc', '🔤 ABC'], ['num', '🔢 1 2 3']].map(([v, l]) => <button key={v} onClick={() => setKind(v)} style={{ border: 'none', borderRadius: 19, height: 38, padding: '0 18px', background: kind === v ? '#fff' : 'transparent', boxShadow: kind === v ? '0 2px 6px rgba(30,43,74,0.15)' : 'none', color: '#5a6782', fontFamily: JUA, fontSize: '1rem', cursor: 'pointer', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
-      <TopBar text={<><span style={{ color: '#6d28d9' }}>{kind === 'abc' ? round.target : EN_NUMBERS[Number(round.target)]}</span> 풍선을 터뜨려요!</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <TopBar text={<><span style={{ color: '#6d28d9' }}>{kind === 'abc' ? round.target : EN_NUMBERS[Number(round.target)]}</span> 풍선을 터뜨려요!</>} onReplay={() => ask(round.target)} color="var(--cobalt)" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
       <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'space-evenly', alignItems: 'center', background: 'linear-gradient(180deg, #e0f2fe, #f0f9ff 70%, #dcfce7)', borderRadius: 32, padding: '20px 10px', position: 'relative' }}>
         {round.choices.map((lab, i) => <PopBalloon key={lab} label={lab} color={ABC_COLORS[(i * 3 + 1) % ABC_COLORS.length]} idx={i} state={picked[lab]} onTap={() => tap(lab)} />)}
-        <span style={{ position: 'absolute', right: 14, top: 10, fontFamily: JUA, fontSize: '1.3rem', color: '#7c6f66', background: 'rgba(255,255,255,0.8)', borderRadius: 18, padding: '2px 14px' }}>🎈 {pops}</span>
+        <span style={{ position: 'absolute', right: 14, top: 10, fontFamily: JUA, fontSize: '1.3rem', color: '#5a6782', background: 'rgba(255,255,255,0.8)', borderRadius: 18, padding: '2px 14px' }}>🎈 {pops}</span>
       </div>
       <Stars show={win} />
     </div>
@@ -697,7 +697,7 @@ function AbcSong({ audio, onSongStart }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
       <audio ref={ref} src={ABC_SONG.src} preload="auto" onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
-      <div style={{ flex: 1, minHeight: 0, borderRadius: 32, background: 'linear-gradient(180deg, #fef9c3, #fff7ed)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4vw', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ flex: 1, minHeight: 0, borderRadius: 32, background: '#e6edf5', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4vw', position: 'relative', overflow: 'hidden' }}>
         {cur ? <>
           <div key={'L' + pos.idx} style={{ fontFamily: JUA, fontSize: 'min(30vh, 22vw)', lineHeight: 1, color: colorOf(pos.idx), textShadow: '0 8px 0 rgba(0,0,0,0.08)', animation: 'lnPopIn .35s ease-out' }}>{cur.L}<span style={{ fontSize: '0.5em', marginLeft: '0.08em' }}>{cur.L.toLowerCase()}</span></div>
           <div key={'P' + pos.idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', animation: 'lnPopIn .35s ease-out' }}><AbcPic w={cur} size="min(16vh, 12vw)" /><span style={{ fontFamily: JUA, fontSize: 'min(5vh, 3vw)', color: '#57534e' }}>{cur.word}</span></div>
@@ -711,7 +711,7 @@ function AbcSong({ audio, onSongStart }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(13, 1fr)', gap: 6, flexShrink: 0 }}>
         {ABC_WORDS.map((w, i) => {
           const on = pos.part === 'end' || pos.part === 'outro' || (pos.part === 'abc' && i <= pos.idx), now = pos.part === 'abc' && i === pos.idx;
-          return <button key={w.L} onClick={() => { if (!playing) enClip(audio, w.L); }} style={{ height: 'min(7vh, 54px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4.4vh, 2.2vw)', background: on ? colorOf(i) : '#f5f5f4', color: on ? '#fff' : '#a8a29e', transform: now ? 'scale(1.25)' : 'none', transition: 'transform .15s, background .2s', boxShadow: now ? '0 6px 14px -6px rgba(0,0,0,0.5)' : 'none', animation: pos.part === 'end' ? `lnWiggle .8s ${i * 0.03}s ease-in-out infinite` : undefined }}>{w.L}</button>;
+          return <button key={w.L} onClick={() => { if (!playing) enClip(audio, w.L); }} style={{ height: 'min(7vh, 54px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4.4vh, 2.2vw)', background: on ? colorOf(i) : '#e6edf5', color: on ? '#fff' : '#8a97ad', transform: now ? 'scale(1.25)' : 'none', transition: 'transform .15s, background .2s', boxShadow: now ? '0 6px 14px -6px rgba(0,0,0,0.5)' : 'none', animation: pos.part === 'end' ? `lnWiggle .8s ${i * 0.03}s ease-in-out infinite` : undefined }}>{w.L}</button>;
         })}
       </div>
     </div>
@@ -731,14 +731,14 @@ function AbcCards({ audio }) {
           <span style={{ fontFamily: JUA, fontSize: 'min(30vh, 18vw)', lineHeight: 1, color: colorOf(i) }}>{w.L}<span style={{ fontSize: '0.55em' }}>{w.L.toLowerCase()}</span></span>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <AbcPic w={w} size="min(20vh, 13vw)" />
-            <span style={{ fontFamily: JUA, fontSize: 'min(6vh, 3.4vw)', color: '#44403c' }}><b style={{ color: colorOf(i), fontWeight: 400 }}>{w.word[0]}</b>{w.word.slice(1)}</span>
-            <span style={{ fontFamily: JUA, fontSize: 'min(3.4vh, 2vw)', color: '#a8a29e' }}>{w.ko}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(6vh, 3.4vw)', color: '#1e2b4a' }}><b style={{ color: colorOf(i), fontWeight: 400 }}>{w.word[0]}</b>{w.word.slice(1)}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(3.4vh, 2vw)', color: '#8a97ad' }}>{w.ko}</span>
           </span>
         </button>
         {arrow(1)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(13, 1fr)', gap: 6, flexShrink: 0 }}>
-        {ABC_WORDS.map((x, k) => <button key={x.L} onClick={() => go(k)} style={{ height: 'min(6.4vh, 50px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4vh, 2vw)', background: k === i ? colorOf(k) : '#f5f5f4', color: k === i ? '#fff' : '#78716c' }}>{x.L}</button>)}
+        {ABC_WORDS.map((x, k) => <button key={x.L} onClick={() => go(k)} style={{ height: 'min(6.4vh, 50px)', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(4vh, 2vw)', background: k === i ? colorOf(k) : '#e6edf5', color: k === i ? '#fff' : '#78716c' }}>{x.L}</button>)}
       </div>
     </div>
   );
@@ -772,7 +772,7 @@ function AbcFind({ audio, speak, VOICE }) {
   if (!round) return null;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, position: 'relative' }}>
-      <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.L}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+      <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.L}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="var(--cobalt)" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${round.choices.length}, minmax(0, 1fr))`, gap: 18, alignItems: 'center' }}>
         {round.choices.map(w => {
           const st = picked[w.L], i = ABC_WORDS.indexOf(w);
@@ -787,8 +787,8 @@ function AbcFind({ audio, speak, VOICE }) {
 const EN_COLOR_LIST = EN_COLORS.map(e => ({ ...LEARN_COLORS.find(c => c.id === e.id), ...e }));
 function SubSwitch({ sub, setSub }) {
   return (
-    <div style={{ display: 'flex', gap: 4, background: '#f6efe7', borderRadius: 22, padding: 3, alignSelf: 'center', flexShrink: 0 }}>
-      {[['look', '👀 듣기'], ['find', '🔎 찾기']].map(([v, l]) => <button key={v} onClick={() => setSub(v)} style={{ border: 'none', borderRadius: 19, height: 38, padding: '0 18px', background: sub === v ? '#fff' : 'transparent', boxShadow: sub === v ? '0 2px 6px rgba(120,86,60,0.15)' : 'none', color: '#7c6f66', fontFamily: JUA, fontSize: '1rem', cursor: 'pointer', touchAction: 'manipulation' }}>{l}</button>)}
+    <div style={{ display: 'flex', gap: 4, background: '#e6edf5', borderRadius: 22, padding: 3, alignSelf: 'center', flexShrink: 0 }}>
+      {[['look', '👀 듣기'], ['find', '🔎 찾기']].map(([v, l]) => <button key={v} onClick={() => setSub(v)} style={{ border: 'none', borderRadius: 19, height: 38, padding: '0 18px', background: sub === v ? '#fff' : 'transparent', boxShadow: sub === v ? '0 2px 6px rgba(30,43,74,0.15)' : 'none', color: '#5a6782', fontFamily: JUA, fontSize: '1rem', cursor: 'pointer', touchAction: 'manipulation' }}>{l}</button>)}
     </div>
   );
 }
@@ -836,7 +836,7 @@ function EnColors({ audio, speak, VOICE }) {
           ))}
         </div>
       ) : round && <>
-        <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.en}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
+        <TopBar text={<><span style={{ color: '#6d28d9' }}>{round.target.en}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="var(--cobalt)" levels={[[2, '2개'], [3, '3개'], [4, '4개']]} level={level} setLevel={setLevel} />
         <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'space-evenly', alignItems: 'center', background: 'linear-gradient(180deg, #e0f2fe, #f0f9ff 70%, #dcfce7)', borderRadius: 32, padding: '20px 10px' }}>
           {round.choices.map((c, i) => <Balloon key={c.id} c={{ ...c, name: c.en }} idx={i} state={picked[c.id]} onTap={() => tap(c)} />)}
         </div>
@@ -893,7 +893,7 @@ function EnNumbers({ audio, speak, VOICE }) {
         <button onClick={() => show(n)} style={{ flex: 1, minHeight: 0, border: '8px solid #fdba74', borderRadius: 40, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-evenly', touchAction: 'manipulation' }}>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <span key={n} style={{ fontFamily: JUA, fontSize: 'min(26vh, 16vw)', lineHeight: 1, color: '#ea580c', animation: 'lnPopIn .3s ease-out' }}>{n}</span>
-            <span style={{ fontFamily: JUA, fontSize: 'min(6vh, 3.6vw)', color: '#44403c' }}>{EN_NUMBERS[n]}</span>
+            <span style={{ fontFamily: JUA, fontSize: 'min(6vh, 3.6vw)', color: '#1e2b4a' }}>{EN_NUMBERS[n]}</span>
           </span>
           {pile(n, n <= 4 ? 'min(12vh, 8vw)' : 'min(8vh, 5.4vw)', lit, lit < n ? lit - 1 : -1)}
         </button>
@@ -901,13 +901,13 @@ function EnNumbers({ audio, speak, VOICE }) {
           {Array.from({ length: 10 }, (_, i) => i + 1).map(k => <button key={k} onClick={() => show(k)} style={{ height: 'min(9vh, 64px)', borderRadius: 18, border: 'none', cursor: 'pointer', fontFamily: JUA, fontSize: 'min(5vh, 2.6vw)', background: k === n ? '#fb923c' : '#fff1e6', color: k === n ? '#fff' : '#c2410c', touchAction: 'manipulation' }}>{k}</button>)}
         </div>
       </> : round && <>
-        <TopBar text={<><span style={{ color: '#6d28d9' }}>{EN_NUMBERS[round.target]}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="#8b5cf6" levels={[[5, '1~5'], [10, '1~10']]} level={max} setLevel={setMax} />
+        <TopBar text={<><span style={{ color: '#6d28d9' }}>{EN_NUMBERS[round.target]}</span> 어디 있지?</>} onReplay={() => ask(round.target)} color="var(--cobalt)" levels={[[5, '1~5'], [10, '1~10']]} level={max} setLevel={setMax} />
         <div key={round.key} style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 18 }}>
           {round.choices.map(k => {
             const st = picked[k];
-            return <button key={k} onClick={() => tap(k)} style={{ position: 'relative', height: '100%', minHeight: 0, borderRadius: 32, cursor: 'pointer', border: `6px solid ${st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#fff'}`, background: 'linear-gradient(180deg, #fffaf0, #fdf1d8)', boxShadow: '0 18px 30px -18px rgba(0,0,0,0.4)', transform: st === 'ok' ? 'scale(1.05)' : win ? 'scale(0.94)' : 'none', opacity: win && st !== 'ok' ? 0.45 : 1, transition: 'transform .3s, opacity .3s', animation: st === 'no' ? 'lnShake .4s' : 'lnPopIn .35s ease-out', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+            return <button key={k} onClick={() => tap(k)} style={{ position: 'relative', height: '100%', minHeight: 0, borderRadius: 32, cursor: 'pointer', border: `6px solid ${st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#fff'}`, background: '#e6edf5', boxShadow: '0 18px 30px -18px rgba(0,0,0,0.4)', transform: st === 'ok' ? 'scale(1.05)' : win ? 'scale(0.94)' : 'none', opacity: win && st !== 'ok' ? 0.45 : 1, transition: 'transform .3s, opacity .3s', animation: st === 'no' ? 'lnShake .4s' : 'lnPopIn .35s ease-out', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
               {pile(k, k <= 4 ? 'min(10vh, 6vw)' : k <= 6 ? 'min(7vh, 4vw)' : 'min(5.4vh, 3vw)')}
-              {(st || win) && <span style={{ position: 'absolute', right: 12, top: 12, minWidth: 52, height: 52, padding: '0 8px', borderRadius: 26, background: st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#a8a29e', color: '#fff', fontFamily: JUA, fontSize: '1.7rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{k}</span>}
+              {(st || win) && <span style={{ position: 'absolute', right: 12, top: 12, minWidth: 52, height: 52, padding: '0 8px', borderRadius: 26, background: st === 'ok' ? '#22c55e' : st === 'no' ? '#f87171' : '#8a97ad', color: '#fff', fontFamily: JUA, fontSize: '1.7rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{k}</span>}
             </button>;
           })}
         </div>
@@ -922,7 +922,7 @@ function AbcGame({ audio, speak, VOICE, onSongStart }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexShrink: 0 }}>
-        {[['song', '🎵 ABC 노래'], ['cards', '🔤 글자 카드'], ['find', '🔎 글자 찾기'], ['colors', '🎨 Colors'], ['numbers', '🔢 Numbers'], ['pop', '🎈 풍선 팡팡']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 16px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? '#fde68a' : '#fef9e7', color: '#854d0e', touchAction: 'manipulation' }}>{l}</button>)}
+        {[['song', '🎵 ABC 노래'], ['cards', '🔤 글자 카드'], ['find', '🔎 글자 찾기'], ['colors', '🎨 Colors'], ['numbers', '🔢 Numbers'], ['pop', '🎈 풍선 팡팡']].map(([v, l]) => <button key={v} onClick={() => setMode(v)} style={{ border: 'none', borderRadius: 22, height: 46, padding: '0 16px', fontFamily: JUA, fontSize: '1.1rem', cursor: 'pointer', background: mode === v ? 'var(--marigold)' : 'var(--quiet)', color: mode === v ? 'var(--ink)' : 'var(--ink)', touchAction: 'manipulation' }}>{l}</button>)}
       </div>
       {mode === 'song' && <AbcSong audio={audio} onSongStart={onSongStart} />}
       {mode === 'cards' && <AbcCards audio={audio} />}

@@ -18,6 +18,7 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `src/assets/mango.jpg` | [Mangos - single and halved.jpg](https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg) | Ivar Leidus | CC BY-SA 4.0 |
 | `src/assets/persimmon.jpg` | [Persimmon (fuyu).jpg](https://commons.wikimedia.org/wiki/File:Persimmon_(fuyu).jpg) | Rhododendrites | CC BY-SA 4.0 |
 | `src/assets/plum.jpg` | [Plums African Rose - whole, halved and slice.jpg](https://commons.wikimedia.org/wiki/File:Plums_African_Rose_-_whole,_halved_and_slice.jpg) | Ivar Leidus | CC BY-SA 4.0 |
+| `public/vehicles/tractor.jpg` | [Case IH Steiger 600 2026 G2.jpg](https://commons.wikimedia.org/wiki/File:Case_IH_Steiger_600_2026_G2.jpg) | George Chernilevsky | CC BY 4.0 |
 | `public/vehicles/garbage_truck.jpg` | [Japanese garbage truck in Yuzhno-Sakhalinsk.tiff](https://commons.wikimedia.org/wiki/File:Japanese_garbage_truck_in_Yuzhno-Sakhalinsk.tiff) | Svetlov Artem | CC BY 4.0 |
 | `public/vehicles/mixer_truck.jpg` | [Kaohsiung Taiwan Cement-mixer-truck-01.jpg](https://commons.wikimedia.org/wiki/File:Kaohsiung_Taiwan_Cement-mixer-truck-01.jpg) | CEphoto, Uwe Aranas | CC BY-SA 3.0 |
 | `public/vehicles/tow_truck.jpg` | [Bois d'Arc Bash 2016 43 (parade).jpg](https://commons.wikimedia.org/wiki/File:Bois_d%27Arc_Bash_2016_43_(parade).jpg) | Michael Barera | CC BY-SA 4.0 |
@@ -43,3 +44,10 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 
 ## 유나의 모험 · 아빠 차 시동 (`public/adventure/car-start.mp3`)
 - "Car engine start" — Mixkit (https://mixkit.co/free-sound-effects/car/ , 효과음 1559), Mixkit Sound Effects Free License
+
+## 화면 테마 (아이콘·글꼴)
+
+| 파일 | 출처 | 라이선스 |
+|---|---|---|
+| `public/icons/*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
+| `public/fonts/Paperlogy-Bold.woff2` | [Paperlogy](https://freesentation.blog/paperlogyfont) | SIL OFL 1.1 |

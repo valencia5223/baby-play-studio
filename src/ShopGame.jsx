@@ -18,7 +18,7 @@ import { GOOD_BY_ID, SHOP_UNITS, arrangeStore, arrangeCounter, makeVisit, loadSh
 import { VOICE } from './voiceLines.js';
 
 const TAU = Math.PI * 2;
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (k) => 1 - Math.pow(1 - clamp01(k), 3);
 const easeIn = (k) => Math.pow(clamp01(k), 2);
@@ -1434,10 +1434,10 @@ export default function ShopGame({ audio, speak }) {
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
-        <button onClick={() => { const g = G.current; if (g && g.custs.length < 2) spawn(); }} style={btn('#f6efe7', '#5c5248')}>🙋 손님 오세요</button>
+        <button onClick={() => { const g = G.current; if (g && g.custs.length < 2) spawn(); }} style={btn('#eff3f8', '#1e2b4a')}>🙋 손님 오세요</button>
         <button onClick={replay} style={btn('#ffffff', '#9a3412')}>🔊 다시 듣기</button>
         <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#15803d', minWidth: '160px' }}>🛒 동물 마을 가게{gu ? ` · ${gu.name} 손님` : ''}</div>
-        <button onClick={resetAll} style={btn('#f6efe7', '#5c5248')} title="가게를 처음부터">🔄</button>
+        <button onClick={resetAll} style={btn('#eff3f8', '#1e2b4a')} title="가게를 처음부터">🔄</button>
         <button onClick={openMarket} style={btn(ui.empty ? '#f97316' : '#2563eb')}>🚚 시장{ui.empty ? ` (품절 ${ui.empty})` : ''}</button>
         <div style={{ fontFamily: JUA, fontSize: '1.3rem', color: '#166534', background: '#dcfce7', borderRadius: '20px', padding: '8px 16px', boxShadow: '0 6px 14px -10px rgba(20,90,40,0.6)' }}>💵 {fmtWon(ui.money)}</div>
       </div>

@@ -15,7 +15,7 @@ import { TOWNS, TOWN_LIST, ALL_TOWN_SPOTS, SPOT_BY_ID, NODES, EDGES, HILLS, RIVE
 import { VOICE } from './voiceLines.js';
 
 const TAU = Math.PI * 2;
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 function rng(seed) { let s = (seed >>> 0) % 2147483647 || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 const ell = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU); };
@@ -1312,7 +1312,7 @@ export default function TownGame({ audio, speak }) {
               {ui.metro && <button onClick={pickPlan('metro', goMetro)} style={big('#0ea5e9')}><span style={{ fontSize: '2.4rem' }}>🚇</span>지하철</button>}
               {walkOk && <button onClick={pickPlan('walk', goWalk)} style={big('#fce7f3', '#be185d')}><span style={{ fontSize: '2.4rem' }}>🚶</span>걸어가기</button>}
             </div>
-            <button onClick={cancel} style={btn('#f6efe7', '#5c5248')}>✕ 안 갈래요</button>
+            <button onClick={cancel} style={btn('#eff3f8', '#1e2b4a')}>✕ 안 갈래요</button>
           </div>
         </div>}
 

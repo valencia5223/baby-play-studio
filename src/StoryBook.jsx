@@ -17,7 +17,7 @@ import { FARM_SPECIES } from './farmData.js';
 const TAU = Math.PI * 2;
 const FARM_BY_ID = Object.fromEntries(FARM_SPECIES.map(s => [s.id, s]));
 const SAVE_KEY = 'bps_story_v1';
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 // 밤 이야기 횟수는 저녁 6시 ~ 다음 날 아침까지를 하룻밤으로 센다
 const nightKey = () => { const d = new Date(); if (d.getHours() < 12) d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
@@ -1000,7 +1000,7 @@ export default function StoryBook({ audio, playLine, stopLine, lullabyUrl }) {
         <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
             flex: 1, borderRadius: '22px', padding: '14px 20px', fontFamily: JUA, fontSize: 'clamp(1.25rem, 2.4vw, 1.75rem)', lineHeight: 1.45,
-            background: night ? 'rgba(255,255,255,0.08)' : '#ffffff', color: night ? '#f5f3ff' : '#3f3a52', minHeight: '3.2em', display: 'flex', alignItems: 'center'
+            background: night ? 'rgba(255,255,255,0.08)' : '#ffffff', color: night ? '#f5f3ff' : '#1e2b4a', minHeight: '3.2em', display: 'flex', alignItems: 'center'
           }}>
             <span style={{ backgroundImage: speaking ? 'linear-gradient(transparent 58%, rgba(253,224,71,0.75) 58%)' : 'none', transition: 'background-image 0.3s' }}>{pg.text}</span>
           </div>

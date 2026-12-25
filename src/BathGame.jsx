@@ -12,7 +12,7 @@ import { VOICE } from './voiceLines.js';
 import { GUEST_FN } from './KitchenGame.jsx';
 import { makeWorld, makeParent } from './AdventureGame.jsx';   // 우리 집 (현관 오른쪽 방 · 거실 · 안방) · 엄마 아빠
 
-const JUA = "'Jua', 'Gaegu', sans-serif";
+const JUA = "'Paperlogy', 'Gaegu', sans-serif";
 const WATER_Y = 0.42;          // 욕조 물 높이
 const TUB_CX = 0;              // 욕조 안쪽 가운데
 const ROOT_Y = 0.06;           // 친구가 앉는 높이 (물 높이에 맞춤)
@@ -1511,7 +1511,7 @@ function BathScene({ audio, speak, animals, friendId, onAgain, onChange }) {
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       <style>{'@keyframes bathPop { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 20% { transform: translateY(-14px) scale(1.2); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } } @keyframes bathTwinkle { 0%,100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } } @keyframes bathGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,212,59,0.9); } 50% { box-shadow: 0 0 0 10px rgba(255,212,59,0); } }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-        <button onClick={onChange} style={big('#f6efe7', '#5c5248')}>🔄 친구 바꾸기</button>
+        <button onClick={onChange} style={big('#eff3f8', '#1e2b4a')}>🔄 친구 바꾸기</button>
         <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
           <span style={{ display: 'inline-block', background: '#e7f5ff', borderRadius: '18px', padding: '6px 18px', fontFamily: JUA, fontSize: '1.3rem', color: '#1e3a5f' }}>{HINTS[ui.stage === 'end' && friendId === 'yuna' ? 'sleep' : ui.stage]}</span>
         </div>

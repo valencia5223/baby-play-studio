@@ -44,7 +44,7 @@ export function buildToyCenter(parent, groundY) {
   box(-WID / 2, WID / 2, -DEPTH - 0.1, 0.4, LEN + 0.05, LEN + 0.3, new THREE.MeshBasicMaterial({ color: '#15171a' }));
   { const stripe = new THREE.MeshLambertMaterial({ map: canvasT(256, 32, (c) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#212529' : '#ffd43b'; c.beginPath(); c.moveTo(i * 16, 32); c.lineTo(i * 16 + 16, 0); c.lineTo(i * 16 + 32, 0); c.lineTo(i * 16 + 16, 32); c.fill(); } }) });
     box(-WID / 2 - 0.2, WID / 2 + 0.2, 0.4, 1.0, LEN - 0.1, LEN + 0.06, stripe); }
-  { const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: canvasT(384, 96, (c, w, h) => { c.fillStyle = '#1c4f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(10, 12, 72, 72); c.fillStyle = '#1c4f9c'; c.font = "bold 64px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 46, 52); c.fillStyle = '#fff'; c.font = "bold 40px 'Jua', sans-serif"; c.fillText('지하주차장', 230, 50); }) }));
+  { const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: canvasT(384, 96, (c, w, h) => { c.fillStyle = '#1c4f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(10, 12, 72, 72); c.fillStyle = '#1c4f9c'; c.font = "bold 64px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 46, 52); c.fillStyle = '#fff'; c.font = "bold 40px 'Paperlogy', sans-serif"; c.fillText('지하주차장', 230, 50); }) }));
     sign.material.userData.label = true; sign.position.set(0, 1.55, LEN - 0.2); sign.rotation.y = Math.PI; R.add(sign); }
   // 4) 건물 간판 (찻길 쪽 벽)
   { let best = null;
@@ -54,8 +54,8 @@ export function buildToyCenter(parent, groundY) {
       if ((TOY.park[0] - best.mx) * nx + (TOY.park[1] - best.mz) * nz < 0) { nx = -nx; nz = -nz; }
       const tex = canvasT(768, 256, (c, w, h) => {
         c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'].forEach((col, i) => { c.fillStyle = col; c.fillRect(i * w / 6, h - 22, w / 6, 22); });
-        c.fillStyle = '#e8590c'; c.font = "bold 92px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('군포시가족센터', w / 2, 88);
-        c.fillStyle = '#1c7ed6'; c.font = "bold 54px 'Jua', sans-serif"; c.fillText('🧸 장난감도서관 · 아이사랑놀이터', w / 2, 180);
+        c.fillStyle = '#e8590c'; c.font = "bold 92px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('군포시가족센터', w / 2, 88);
+        c.fillStyle = '#1c7ed6'; c.font = "bold 54px 'Paperlogy', sans-serif"; c.fillText('🧸 장난감도서관 · 아이사랑놀이터', w / 2, 180);
       });
       const W2 = Math.min(13, best.l * 0.7), m = new THREE.Mesh(new THREE.PlaneGeometry(W2, W2 / 3), new THREE.MeshBasicMaterial({ map: tex }));
       m.material.userData.label = true; m.position.set(best.mx + nx * 0.15, groundY + 7.4, best.mz + nz * 0.15); m.rotation.y = Math.atan2(nx, nz); G.add(m);

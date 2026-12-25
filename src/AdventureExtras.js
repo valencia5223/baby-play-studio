@@ -113,7 +113,7 @@ function plateTex(text) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
   const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 64);
   c.strokeStyle = '#1f2937'; c.lineWidth = 5; c.strokeRect(3, 3, 250, 58);
-  c.fillStyle = '#1f2937'; c.font = "bold 40px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 35);
+  c.fillStyle = '#1f2937'; c.font = "bold 40px 'Paperlogy', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 35);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -577,7 +577,7 @@ export function buildParking(parent, nav, { x0, x1, groundY, stalls, gap, walk, 
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
     const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); if (c.roundRect) c.roundRect(6, 6, 244, 84, 40); else c.rect(6, 6, 244, 84); c.fill();
     c.strokeStyle = '#e64980'; c.lineWidth = 8; c.stroke();
-    c.fillStyle = '#e64980'; c.font = "bold 50px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💗 아빠 차', 128, 52);
+    c.fillStyle = '#e64980'; c.font = "bold 50px 'Paperlogy', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💗 아빠 차', 128, 52);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
     sp.scale.set(1.9, 0.71, 1); sp.position.set(0, 3.3, 0); dadCar.root.add(sp); dadCar.sign = sp;
@@ -757,7 +757,7 @@ function rampSignTex() {
   const c = cv.getContext('2d'); c.fillStyle = '#1c4f9c'; c.fillRect(0, 0, 512, 128);
   c.fillStyle = '#ffffff'; c.beginPath(); c.arc(64, 64, 46, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#1c4f9c'; c.font = "bold 70px Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 64, 68);
-  c.fillStyle = '#ffffff'; c.font = "bold 62px 'Jua', Arial, sans-serif"; c.fillText('지하주차장', 300, 68);
+  c.fillStyle = '#ffffff'; c.font = "bold 62px 'Paperlogy', Arial, sans-serif"; c.fillText('지하주차장', 300, 68);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function rampFloorTex() {
@@ -901,7 +901,7 @@ function shopTex(sp) {
     c.fillStyle = '#e9e2d6'; c.fillRect(0, 0, 256, 192);
     c.fillStyle = '#ffffff'; c.fillRect(4, 4, 248, 56);
     draw711(c, 8, 6, 52);
-    c.fillStyle = '#008061'; c.font = "bold 30px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('세븐일레븐', 160, 30);
+    c.fillStyle = '#008061'; c.font = "bold 30px 'Paperlogy', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('세븐일레븐', 160, 30);
     [['#f58220', 0], ['#ee1c25', 1], ['#008061', 2]].forEach(([col, i]) => { c.fillStyle = col; c.fillRect(4, 60 + i * 5, 248, 5); });
     const gy = 80;
     c.fillStyle = '#9cc3e0'; c.fillRect(10, gy, 236, 192 - gy - 6);
@@ -910,14 +910,14 @@ function shopTex(sp) {
     c.fillStyle = '#7ba7c7'; c.fillRect(150, gy + 4, 60, 192 - gy - 12); c.strokeRect(150, gy + 4, 60, 192 - gy - 12);
     c.fillStyle = '#adb5bd'; c.fillRect(155, gy + 50, 6, 26);
     draw711(c, 40, gy + 22, 44);   // 유리창 로고 스티커
-    c.fillStyle = '#008061'; c.font = "bold 16px 'Jua', Arial, sans-serif"; c.fillText('24시간', 62, gy + 82);
+    c.fillStyle = '#008061'; c.font = "bold 16px 'Paperlogy', Arial, sans-serif"; c.fillText('24시간', 62, gy + 82);
   });
   return canvasT(256, 192, (c) => {
     c.fillStyle = '#e9e2d6'; c.fillRect(0, 0, 256, 192);
     // 간판
     c.fillStyle = sp.bg; c.fillRect(4, 6, 248, 44);
     if (sp.stripes) sp.stripes.forEach((col, i) => { c.fillStyle = col; c.fillRect(4, 40 + i * 4, 248, 4); });
-    c.fillStyle = sp.fg; c.font = "bold 30px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = sp.fg; c.font = "bold 30px 'Paperlogy', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(sp.name, 128, sp.stripes ? 25 : 29);
     // 차양
     if (sp.awn) for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : sp.awn; c.beginPath(); c.moveTo(4 + i * 31, 54); c.lineTo(35 + i * 31, 54); c.lineTo(35 + i * 31, 70); c.arc(19.5 + i * 31, 70, 15.5, 0, Math.PI); c.closePath(); c.fill(); }
@@ -928,14 +928,14 @@ function shopTex(sp) {
     c.strokeStyle = '#495057'; c.lineWidth = 5; c.strokeRect(10, gy, 236, 192 - gy - 6);
     c.fillStyle = '#7ba7c7'; c.fillRect(150, gy + 4, 60, 192 - gy - 12); c.strokeRect(150, gy + 4, 60, 192 - gy - 12);
     c.fillStyle = '#adb5bd'; c.fillRect(155, gy + 50, 6, 26);
-    if (sp.sub) { c.fillStyle = '#0b7a3b'; c.font = "bold 18px 'Jua', Arial, sans-serif"; c.fillText(sp.sub, 78, gy + 22); }
+    if (sp.sub) { c.fillStyle = '#0b7a3b'; c.font = "bold 18px 'Paperlogy', Arial, sans-serif"; c.fillText(sp.sub, 78, gy + 22); }
   });
 }
 function signTex(text, bg, fg, rainbow) {
   return canvasT(512, 128, (c) => {
     rr(c, 4, 4, 504, 120, 30); c.fillStyle = bg; c.fill();
     if (rainbow) ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'].forEach((col, i) => { c.fillStyle = col; c.fillRect(30 + i * 75, 104, 75, 12); });
-    c.fillStyle = fg; c.font = "bold 66px 'Jua', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 256, rainbow ? 56 : 66);
+    c.fillStyle = fg; c.font = "bold 66px 'Paperlogy', Arial, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 256, rainbow ? 56 : 66);
   });
 }
 // 건물 둘레 벽: 바깥쪽 법선(nx, nz)과 길이
@@ -1564,9 +1564,9 @@ export function makePilotCabin(kind = 'pilot') {
       if (op.title) {
         const gr = c.createLinearGradient(0, 0, Wc, Hc); gr.addColorStop(0, '#3b1f5c'); gr.addColorStop(1, '#0b3b5c'); c.fillStyle = gr; c.fillRect(0, 0, Wc, Hc);
         c.fillStyle = '#ffd43b'; c.font = '54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎵', 70, 92);
-        c.fillStyle = '#ffffff'; c.font = "bold 30px 'Jua', sans-serif"; c.textAlign = 'left';
+        c.fillStyle = '#ffffff'; c.font = "bold 30px 'Paperlogy', sans-serif"; c.textAlign = 'left';
         let tt = op.title; while (c.measureText(tt).width > 250 && tt.length > 2) tt = tt.slice(0, -2) + '…';
-        c.fillText(tt, 118, 80); c.font = "20px 'Jua', sans-serif"; c.fillStyle = '#ced4da'; c.fillText('아빠 차 노래', 118, 114);
+        c.fillText(tt, 118, 80); c.font = "20px 'Paperlogy', sans-serif"; c.fillStyle = '#ced4da'; c.fillText('아빠 차 노래', 118, 114);
         for (let i = 0; i < 16; i++) { const h = 10 + Math.abs(Math.sin(t * 5 + i * 0.9) * Math.cos(t * 3.1 + i * 1.7)) * 46; c.fillStyle = `hsl(${(i * 22 + t * 40) % 360},80%,65%)`; c.fillRect(30 + i * 21, 205 - h, 14, h); }
       } else {   // 지도: 길 · 파란 경로 · 내 차 화살표
         c.fillStyle = '#e9ecef'; c.fillRect(0, 0, Wc, Hc);
@@ -1577,7 +1577,7 @@ export function makePilotCabin(kind = 'pilot') {
         c.restore();
         if (op.route) { c.strokeStyle = '#339af0'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(Wc / 2, Hc * 0.66); c.lineTo(Wc / 2, 26); c.stroke(); }
         c.fillStyle = '#1c7ed6'; c.beginPath(); c.moveTo(Wc / 2, Hc * 0.66 - 16); c.lineTo(Wc / 2 + 12, Hc * 0.66 + 12); c.lineTo(Wc / 2, Hc * 0.66 + 5); c.lineTo(Wc / 2 - 12, Hc * 0.66 + 12); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,255,255,0.94)'; c.fillRect(0, 0, Wc, 34); c.fillStyle = '#212529'; c.font = "bold 20px 'Jua', sans-serif"; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(255,255,255,0.94)'; c.fillRect(0, 0, Wc, 34); c.fillStyle = '#212529'; c.font = "bold 20px 'Paperlogy', sans-serif"; c.textAlign = 'left'; c.textBaseline = 'middle';
         c.fillText(op.route ? `🧭 ${op.route}` : '🚗 아빠가 운전해요', 12, 18);
       }
       scTex.needsUpdate = true; }

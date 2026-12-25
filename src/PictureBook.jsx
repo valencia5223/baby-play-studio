@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PICTURE_BOOK_END_LINE } from './pictureBookData.js';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
-const STORY_FONT = "'Gowun Dodum', 'Jua', serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
+const STORY_FONT = "'Gowun Dodum', 'Paperlogy', serif";
 
 const CSS = `
 @keyframes pb-turn-next { from { transform: perspective(1600px) rotateY(-70deg); opacity: 0.2; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }

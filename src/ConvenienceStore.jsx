@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { STORE_ITEMS, STORE_BY_ID, STORE_SECTIONS, STORE_BASKET_MAX, won } from './storeData.js';
 
-const JUA = "'Jua', 'Pretendard', sans-serif";
+const JUA = "'Paperlogy', 'Pretendard', sans-serif";
 const SW = 1000, SH = 560;
 const ORANGE = '#f58220', RED = '#ee1c25', GREEN = '#008061';
 const SLOT = { x: 895, y: 318 };   // 카드 리더기 투입구 (무대 좌표)

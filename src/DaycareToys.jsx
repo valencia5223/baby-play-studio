@@ -7,7 +7,7 @@
 //  - ball 공 차기: 공을 골대 쪽으로 쓱 밀면(또는 콕) 슛. 곰돌이 골키퍼
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };

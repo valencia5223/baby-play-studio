@@ -16,7 +16,7 @@ import { RADISH_SIZES, RADISH_HELPERS, GIANT_CAPS, newField, loadRadishStats, sa
 import { VOICE } from './voiceLines.js';
 
 const TAU = Math.PI * 2;
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
 const lerp = (a, b, k) => a + (b - a) * k;

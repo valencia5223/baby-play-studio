@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TOYS, TOY_BY_ID, TOY_RENT_MAX } from './toyData.js';
 
-const JUA = "'Jua', 'Pretendard', sans-serif";
+const JUA = "'Paperlogy', 'Pretendard', sans-serif";
 const SW = 1000, SH = 560;
 const nowMs = () => performance.now();
 

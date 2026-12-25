@@ -22,7 +22,7 @@ const SONG_FROM = 5.0, SONG_TO = 37.2;
 import { VOICE } from './voiceLines.js';
 
 const TAU = Math.PI * 2;
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (k) => 1 - Math.pow(1 - clamp01(k), 3);
 function rng(seed) { let s = (seed >>> 0) % 2147483647 || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -5515,7 +5515,7 @@ export default function KitchenGame({ audio, speak }) {
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
-        <button onClick={nextGuest} style={btn('#f6efe7', '#5c5248')}>🙋 다른 손님</button>
+        <button onClick={nextGuest} style={btn('#eff3f8', '#1e2b4a')}>🙋 다른 손님</button>
         {(ui.phase === 'cook') && <button onClick={backToMenu} style={btn('#ffffff', '#9a3412')}>📋 다른 요리</button>}
         <div style={{ flex: 1, textAlign: 'center', fontFamily: JUA, fontSize: '1.4rem', color: '#9a3412', minWidth: '160px' }}>🍽️ {gu.name} 손님의 식당</div>
         {action}
@@ -5534,7 +5534,7 @@ export default function KitchenGame({ audio, speak }) {
               {KITCHEN_MENUS.map(m => (
                 <button key={m.id} onClick={() => chooseMenu(m.id)} style={{ border: 'none', borderRadius: '20px', padding: '4px 2px 6px', background: 'rgba(255,253,248,0.95)', cursor: 'pointer', touchAction: 'manipulation', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', minWidth: 0, boxShadow: '0 14px 26px -16px rgba(120,60,20,0.7)' }}>
                   <MenuIcon menu={m.id} />
-                  <span style={{ fontFamily: JUA, fontSize: '1.05rem', color: '#7c2d12', whiteSpace: 'nowrap' }}>{m.name}</span>
+                  <span style={{ fontFamily: JUA, fontSize: ui.land ? '1.05rem' : `min(1.05rem, ${14 / m.name.length}vw)`, color: '#7c2d12', whiteSpace: 'nowrap' }}>{m.name}</span>
                 </button>
               ))}
             </div>

@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Yuna, DadCarSide } from './ToyCenter.jsx';
 
-const JUA = "'Jua', 'Pretendard', sans-serif";
+const JUA = "'Paperlogy', 'Pretendard', sans-serif";
 const SW = 1000, SH = 560;
 const nowMs = () => performance.now();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

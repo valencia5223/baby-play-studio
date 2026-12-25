@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import DaycareToys from './DaycareToys.jsx';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 
 const DAYCARE_FRIENDS = [
   { id: 'hyeongeun', name: '현근', boy: true, top: '#4dabf7', bottom: '#343a40', hair: '#2b1d16' },
@@ -80,7 +80,7 @@ function nameTag(text, color) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const c = cv.getContext('2d');
   c.fillStyle = 'rgba(255,255,255,0.95)'; c.beginPath(); c.roundRect(8, 8, 240, 70, 34); c.fill();
   c.strokeStyle = color; c.lineWidth = 6; c.stroke();
-  c.fillStyle = '#343a40'; c.font = "bold 46px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 45);
+  c.fillStyle = '#343a40'; c.font = "bold 46px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 45);
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false })); sp.scale.set(0.8, 0.3, 1); sp.renderOrder = 5; return sp;
 }
@@ -115,7 +115,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
       [-2.3, 1.2].forEach(x => { mk(scene, new THREE.BoxGeometry(1.6, 1.0, 0.04), L('#a5d8ff', { emissive: '#4dabf7', emissiveIntensity: 0.25 }), x, 1.9, -3.46, { cast: false }); mk(scene, new THREE.BoxGeometry(1.7, 0.08, 0.08), L('#ffffff'), x, 1.38, -3.44); mk(scene, new THREE.BoxGeometry(0.05, 1.0, 0.05), L('#ffffff'), x, 1.9, -3.43); });
       // 반 이름 띠
       const cvs = document.createElement('canvas'); cvs.width = 512; cvs.height = 96; const c = cvs.getContext('2d');
-      c.fillStyle = '#ffd43b'; c.beginPath(); c.roundRect(0, 0, 512, 96, 40); c.fill(); c.fillStyle = '#e8590c'; c.font = "bold 58px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🌞 햇살반', 256, 50);
+      c.fillStyle = '#ffd43b'; c.beginPath(); c.roundRect(0, 0, 512, 96, 40); c.fill(); c.fillStyle = '#e8590c'; c.font = "bold 58px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🌞 햇살반', 256, 50);
       const tx = new THREE.CanvasTexture(cvs); tx.colorSpace = THREE.SRGBColorSpace;
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.42), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); sg.position.set(-0.55, 2.7, -3.46); scene.add(sg);
       // 벽에 아이들 그림
@@ -135,7 +135,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
       mk(leaf, new THREE.BoxGeometry(0.06, 2.0, 1.05), L('#8ce99a'), 0, 1.0, -0.52); mk(leaf, new THREE.BoxGeometry(0.03, 0.7, 0.6), L('#d3f9d8', { emissive: '#69db7c', emissiveIntensity: 0.15 }), 0.03, 1.4, -0.52);
       mk(leaf, new THREE.SphereGeometry(0.05, 8, 6), L('#fab005'), 0.08, 1.0, -0.92);
       backDoor.userData.leaf = leaf;
-      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 80; const c = cvs.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(4, 4, 248, 72, 30); c.fill(); c.fillStyle = '#2b8a3e'; c.font = "bold 40px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🌳 바깥 놀이', 128, 42);
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 80; const c = cvs.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(4, 4, 248, 72, 30); c.fill(); c.fillStyle = '#2b8a3e'; c.font = "bold 40px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🌳 바깥 놀이', 128, 42);
       const tx = new THREE.CanvasTexture(cvs); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); sg.position.set(0.06, 2.42, 0); sg.rotation.y = Math.PI / 2; backDoor.add(sg); }
 
     // ── 바깥 놀이터 · 텃밭 (교실과 떨어진 곳 x≈YX 에 따로 만들고, 뒷문을 지나면 그리로 옮겨 간다) ──
@@ -156,7 +156,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
     // 바깥에서 교실로 들어가는 문
     const yardDoor = new THREE.Group(); yardDoor.position.set(YX - 4.6, 0, YB.z0 - 0.28); yard.add(yardDoor);
     { mk(yardDoor, new THREE.BoxGeometry(1.25, 2.2, 0.06), L('#ffffff'), 0, 1.1, 0); mk(yardDoor, new THREE.BoxGeometry(1.05, 2.0, 0.06), L('#8ce99a'), 0, 1.0, 0.03); mk(yardDoor, new THREE.SphereGeometry(0.05, 8, 6), L('#fab005'), 0.4, 1.0, 0.08);
-      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 80; const c = cvs.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(4, 4, 248, 72, 30); c.fill(); c.fillStyle = '#e8590c'; c.font = "bold 40px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🌞 햇살반', 128, 42);
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 80; const c = cvs.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(4, 4, 248, 72, 30); c.fill(); c.fillStyle = '#e8590c'; c.font = "bold 40px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🌞 햇살반', 128, 42);
       const tx = new THREE.CanvasTexture(cvs); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); sg.position.set(0, 2.42, 0.05); yardDoor.add(sg); }
     // 미끄럼틀: 뒤 사다리로 올라가 앞(카메라 쪽)으로 슝
     const slide = { x: YX + 3.4, z: -2.0, top: 0.95 };
@@ -203,7 +203,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
         plants.push({ x: bx + dx, z: bz, stand: [bx + dx, bz + 0.95], root: p, toms, objs: [p] });
       });
     });
-    { const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 96; const c = cvs.getContext('2d'); c.fillStyle = '#fff9db'; c.beginPath(); c.roundRect(4, 4, 248, 88, 20); c.fill(); c.strokeStyle = '#c99a6b'; c.lineWidth = 8; c.stroke(); c.fillStyle = '#c92a2a'; c.font = "bold 40px 'Jua', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🍅 햇살반 텃밭', 128, 50);
+    { const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 96; const c = cvs.getContext('2d'); c.fillStyle = '#fff9db'; c.beginPath(); c.roundRect(4, 4, 248, 88, 20); c.fill(); c.strokeStyle = '#c99a6b'; c.lineWidth = 8; c.stroke(); c.fillStyle = '#c92a2a'; c.font = "bold 40px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🍅 햇살반 텃밭', 128, 50);
       const tx = new THREE.CanvasTexture(cvs); tx.colorSpace = THREE.SRGBColorSpace; mk(yard, new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), wood, YX - 6.0, 0.45, 2.0);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); sg.position.set(YX - 6.0, 0.95, 2.03); yard.add(sg); }
     // 물뿌리개

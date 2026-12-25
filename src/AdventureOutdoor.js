@@ -175,7 +175,7 @@ function buildingGeo(pts, y0, h, floorH, corridor, north) {
 function labelTex(text, bg, fg) {
   return canvasTex(256, 128, (c, w, h) => {
     if (bg) { c.fillStyle = bg; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 26); c.fill(); }
-    c.fillStyle = fg; c.font = "bold 74px 'Jua', 'Gowun Dodum', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4);
+    c.fillStyle = fg; c.font = "bold 74px 'Paperlogy', 'Gowun Dodum', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4);
   });
 }
 const shapeOf = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); s.closePath(); return s; };

@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LOOKS, drawHead, strokeLimb } from './RadishGame.jsx';
 
-const JUA = "'Jua', 'Gowun Dodum', sans-serif";
+const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 const TAU = Math.PI * 2;
 
 const LYRICS = [
@@ -529,8 +529,8 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
 
   if (view === 'list') {
     return (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 16, background: 'linear-gradient(180deg,#fff1f2,#fef9c3)', borderRadius: 28 }}>
-        <div style={{ fontFamily: JUA, fontSize: '1.8rem', color: '#9f1239' }}>어떤 율동을 할까요?</div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 16, background: '#e6edf5', borderRadius: 28 }}>
+        <div style={{ fontFamily: JUA, fontSize: '1.8rem', color: '#1e2b4a' }}>어떤 율동을 할까요?</div>
         <button onClick={() => { setView('play'); setEnded(false); }} disabled={!song} style={{ border: 'none', borderRadius: 32, padding: '18px 34px 18px 18px', background: '#fff', boxShadow: '0 14px 28px -14px rgba(159,18,57,0.5)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 16, fontFamily: JUA, fontSize: '2rem', color: '#7a1c3a', touchAction: 'manipulation' }}>
           <span style={{ width: 96, height: 96, display: 'block' }}><LineIcon kind="beard" /></span>{dance.title}
         </button>

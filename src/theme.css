@@ -1,0 +1,81 @@
+/* 🧱 원목 블록 테마: 차분한 안개빛 바탕 + 남색 글씨 + 또렷한 단색 블록(아이콘 자리)
+   틀(헤더·메뉴·생생 카드·로그인)의 색과 모양은 여기 토큰만 고치면 바뀐다. 크기·자리는 App.jsx 인라인 스타일이 가진다 */
+@font-face {
+  font-family: 'Paperlogy';
+  src: url('/fonts/Paperlogy-Bold.woff2') format('woff2');
+  font-weight: 100 900;   /* 굵기 하나로 모든 자리에 쓴다 (예전 제목 글꼴 자리가 전부 weight 400 이라서) */
+  font-display: swap;
+}
+
+:root {
+  --ground: #dde7f0;
+  --surface: #ffffff;
+  --canvas: #f8fafc;
+  --quiet: #eff3f8;
+  --line: #dfe6ef;
+  --ink: #1e2b4a;
+  --ink-2: #5a6782;
+
+  --tomato: #dd4b2a;
+  --marigold: #f5a90f;
+  --leaf: #27895a;
+  --lagoon: #0f8584;
+  --sky: #2a74cc;
+  --cobalt: #3f55b8;
+  --plum: #7450c2;
+  --rose: #cf3f74;
+
+  --display: 'Paperlogy', 'Pretendard Variable', sans-serif;
+}
+
+.bps-shell { background: var(--ground); }
+.bps-title { font-size: 1.7rem; white-space: nowrap; font-family: var(--display); color: var(--ink); letter-spacing: -0.02em; }
+/* 동요 미니 플레이어가 나올 땐 제목을 두 줄로 줄여 자리를 내준다 */
+@media (min-width: 821px) {
+  .bps-brand.is-tight { flex: 0 1 auto; min-width: 7.5rem; }
+  .bps-brand.is-tight .bps-title { font-size: 1.3rem; white-space: normal; word-break: keep-all; }
+  .bps-brand.is-tight .bps-subtitle { display: none !important; }
+  .bps-brand.is-tight ~ .bps-header-actions { flex-shrink: 0; }
+}
+.bps-subtitle { color: var(--ink-2); }
+
+/* 헤더 버튼 */
+.hd-btn { border: none; background: var(--surface); color: var(--ink); transition: background .18s ease, color .18s ease; }
+.hd-btn.is-on { background: var(--ink); color: #fff; }
+.hd-btn.is-switch { background: var(--marigold); color: var(--ink); }
+.hd-ico { width: 24px; height: 24px; margin: 0 -3px 0 -2px; display: block; flex-shrink: 0; }   /* 음수 여백: 예전 이모지와 같은 폭이라 버튼 자리가 그대로 */
+.hd-btn.is-on .hd-ico { background: #fff; border-radius: 50%; padding: 3px; }
+.hd-tools { background: rgba(255, 255, 255, 0.55); }
+.hd-tools button { color: var(--ink-2) !important; }
+.hd-player { background: var(--surface); }
+.hd-player button { border: none !important; }
+
+/* 메뉴 블록: --hue 블록 색, --on 그 위의 글자색 */
+.bps-nav { background: var(--surface); border-bottom: 1px solid var(--line); }
+.bps-nav-tab { background: transparent; color: var(--ink); border: none; transition: background .18s ease, color .18s ease; }
+.bps-nav-tab.is-on { background: var(--hue); color: var(--on); }
+.bps-nav-icon { background: var(--hue); color: #fff; font-family: var(--display); transition: background .18s ease; }
+.bps-nav-icon img { width: 74%; height: 74%; display: block; }
+.bps-nav-tab.is-on .bps-nav-icon { background: #fff; color: var(--hue); }
+.bps-nav-sub { color: var(--ink-2); }
+.bps-nav-tab.is-on .bps-nav-sub { color: inherit; }
+
+/* 블록 모양 */
+.shape-circle { border-radius: 50%; }
+.shape-square { border-radius: 24%; }
+.shape-arch { border-radius: 50% 50% 14% 14%; }
+.shape-quarter { border-radius: 100% 14% 14% 14%; }
+.shape-leaf { border-radius: 50% 12% 50% 12%; }
+.shape-drop { border-radius: 50% 50% 12% 50%; }
+
+/* 생생 카드 */
+.pick-card { background: var(--hue); color: #fff; }
+.pick-card .pick-ico { background: #fff; }
+.pick-card .pick-ico img { width: 68%; height: 68%; }
+.photo-card { background: var(--surface); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .18s ease, transform .15s ease; }
+.photo-card:active { transform: scale(0.98); }
+@media (hover: hover) { .photo-card:hover { box-shadow: 0 0 0 3px var(--ink); } }
+.photo-say { color: var(--ink) !important; }
+
+button:focus-visible, input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .hd-btn, .bps-nav-tab, .bps-nav-icon, .photo-card { transition: none; } }
