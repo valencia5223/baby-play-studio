@@ -7,18 +7,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import DaycareToys from './DaycareToys.jsx';
+import { DAYCARE_FRIENDS } from './friendsData.js';
+import { makeKid, nameTag } from './friendModels.js';
 
 const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
-
-const DAYCARE_FRIENDS = [
-  { id: 'hyeongeun', name: '현근', boy: true, top: '#4dabf7', bottom: '#343a40', hair: '#2b1d16' },
-  { id: 'hyeonbin', name: '현빈', boy: true, top: '#69db7c', bottom: '#1c7ed6', hair: '#3b2a20' },
-  { id: 'junwoo', name: '준우', boy: true, top: '#ff922b', bottom: '#495057', hair: '#1f1a17' },
-  { id: 'sarang', name: '사랑', top: '#f783ac', style: 'pigtails', hair: '#3b2a20', ribbon: '#ffd43b' },
-  { id: 'jiyu', name: '지유', top: '#b197fc', style: 'bob', hair: '#2b1d16', ribbon: '#ff8787' },
-  { id: 'soyul', name: '소율', top: '#63e6be', style: 'long', hair: '#4a3426', ribbon: '#ffffff' },
-  { id: 'yewon', name: '예원', top: '#ffa8a8', style: 'ponytail', hair: '#2b1d16', ribbon: '#74c0fc' },
-];
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const mk = (parent, geo, mat, x, y, z, o = {}) => {
@@ -26,64 +18,6 @@ const mk = (parent, geo, mat, x, y, z, o = {}) => {
   if (o.s) m.scale.set(...o.s); if (o.r) m.rotation.set(...o.r);
   m.castShadow = o.cast !== false; m.receiveShadow = !!o.recv; parent.add(m); return m;
 };
-
-// 아이 (유나와 같은 체형): 여자아이는 원피스 + 머리 모양, 남자아이는 티셔츠 + 바지 + 짧은 머리
-function makeKid(f) {
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const skin = L('#ffe0c7'), hair = L(f.hair || '#3b2a20'), top = L(f.top), sock = L('#ffffff');
-  const legs = [-1, 1].map(k => {
-    const p = new THREE.Group(); p.position.set(k * 0.07, 0.32, 0); body.add(p);
-    mk(p, new THREE.CylinderGeometry(0.045, 0.04, 0.28, 10), f.boy ? L(f.bottom) : skin, 0, -0.14, 0);
-    mk(p, new THREE.SphereGeometry(0.06, 12, 8), f.boy ? L('#495057') : sock, 0, -0.29, 0.025, { s: [1, 0.6, 1.45] });
-    return p;
-  });
-  if (f.boy) {
-    mk(body, new THREE.CylinderGeometry(0.11, 0.13, 0.12, 14), L(f.bottom), 0, 0.33, 0);   // 반바지 허리
-    mk(body, new THREE.CylinderGeometry(0.12, 0.14, 0.3, 14), top, 0, 0.5, 0);
-    mk(body, new THREE.SphereGeometry(0.12, 12, 8), top, 0, 0.64, 0, { s: [1.1, 0.55, 1] });
-  } else {
-    mk(body, new THREE.CylinderGeometry(0.1, 0.2, 0.36, 16), top, 0, 0.47, 0);
-    mk(body, new THREE.SphereGeometry(0.1, 12, 8), top, 0, 0.64, 0, { s: [1.15, 0.6, 1] });
-  }
-  const arms = [-1, 1].map(k => {
-    const p = new THREE.Group(); p.position.set(k * 0.135, 0.62, 0); body.add(p);
-    mk(p, new THREE.CylinderGeometry(0.036, 0.032, 0.14, 8), top, 0, -0.05, 0);
-    mk(p, new THREE.CylinderGeometry(0.032, 0.03, 0.16, 8), skin, 0, -0.18, 0);
-    mk(p, new THREE.SphereGeometry(0.04, 10, 8), skin, 0, -0.27, 0);
-    p.rotation.z = k * 0.12; return p;
-  });
-  const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
-  mk(head, new THREE.SphereGeometry(0.2, 22, 16), skin, 0, 0, 0);
-  if (f.boy) {
-    mk(head, new THREE.SphereGeometry(0.21, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), hair, 0, 0.03, -0.02);
-    mk(head, new THREE.SphereGeometry(0.18, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.22), hair, 0, 0.06, 0.035, { r: [0.5, 0, 0] });
-  } else {
-    mk(head, new THREE.SphereGeometry(0.212, 22, 16), hair, 0, 0.035, -0.035);
-    mk(head, new THREE.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.32), hair, 0, 0.03, 0.02, { r: [0.35, 0, 0] });
-    const rib = L(f.ribbon || '#ff8787');
-    if (f.style === 'pigtails') [-1, 1].forEach(k => { mk(head, new THREE.SphereGeometry(0.085, 12, 10), hair, k * 0.235, 0, -0.03, { s: [0.85, 1.25, 0.85] }); mk(head, new THREE.SphereGeometry(0.035, 8, 6), rib, k * 0.185, 0.085, -0.01); });
-    else if (f.style === 'bob') { mk(head, new THREE.CylinderGeometry(0.2, 0.23, 0.2, 18, 1, true), hair, 0, -0.06, -0.02, { s: [1, 1, 0.95] }); mk(head, new THREE.BoxGeometry(0.12, 0.03, 0.03), rib, 0.08, 0.17, 0.1, { r: [0, 0.4, 0.3] }); }
-    else if (f.style === 'long') { mk(head, new THREE.CylinderGeometry(0.19, 0.2, 0.42, 16), hair, 0, -0.17, -0.07, { s: [1, 1, 0.7] }); mk(head, new THREE.TorusGeometry(0.2, 0.018, 6, 20, Math.PI), rib, 0, 0.06, 0.02, { r: [-0.3, 0, 0] }); }
-    else { mk(head, new THREE.SphereGeometry(0.08, 12, 10), hair, 0, 0.12, -0.2); mk(head, new THREE.CylinderGeometry(0.05, 0.03, 0.26, 10), hair, 0, -0.02, -0.26, { r: [0.35, 0, 0] }); mk(head, new THREE.SphereGeometry(0.035, 8, 6), rib, 0, 0.1, -0.25); }
-  }
-  [-1, 1].forEach(k => {
-    mk(head, new THREE.SphereGeometry(0.026, 10, 8), L('#2b1d16'), k * 0.072, 0.0, 0.186, { s: [1, 1.15, 0.5] });
-    mk(head, new THREE.SphereGeometry(0.008, 6, 6), L('#ffffff'), k * 0.072 + 0.008, 0.012, 0.199);
-    mk(head, new THREE.SphereGeometry(0.035, 10, 8), L('#fb7185', { transparent: true, opacity: 0.5 }), k * 0.115, -0.06, 0.158, { s: [1, 0.7, 0.4] });
-  });
-  mk(head, new THREE.SphereGeometry(0.022, 10, 8), L('#e11d48'), 0, -0.085, 0.188, { s: [1.3, 0.7, 0.5] });
-  return { root, body, legs, arms, head };
-}
-
-// 이름표 (머리 위 말풍선)
-function nameTag(text, color) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const c = cv.getContext('2d');
-  c.fillStyle = 'rgba(255,255,255,0.95)'; c.beginPath(); c.roundRect(8, 8, 240, 70, 34); c.fill();
-  c.strokeStyle = color; c.lineWidth = 6; c.stroke();
-  c.fillStyle = '#343a40'; c.font = "bold 46px 'Paperlogy', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 45);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false })); sp.scale.set(0.8, 0.3, 1); sp.renderOrder = 5; return sp;
-}
 
 const ROOM = { x0: -5, x1: 5, z0: -3.5, z1: 3.2 };
 const YX = -30, YB = { x0: YX - 6.6, x1: YX + 6.6, z0: -3.8, z1: 3.6 };   // 바깥 놀이터 · 텃밭 (교실에서 멀리 떨어진 곳에 따로 만듦)

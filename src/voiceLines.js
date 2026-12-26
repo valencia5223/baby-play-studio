@@ -4,7 +4,7 @@ import { TRAIN_STATIONS, PASSENGERS, CARGO_COLORS } from './trainData.js';
 import { KITCHEN_GUESTS, KITCHEN_MENUS, INGREDIENTS } from './kitchenData.js';
 import { HOSPITAL_PATIENTS, HOSPITAL_SYMPTOMS, HOSPITAL_TEMPS } from './hospitalData.js';
 import { ADV_FLOORS, ADV_DONGS, ADV_HOME_DONG } from './adventureData.js';
-import { SHOP_COUNT_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
+import { PROMOS, SHOP_COUNT_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
 import { TOWN_LIST, busSpoken, TRANSFERS, SPOT_BY_ID, lineName } from './townData.js';
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
@@ -12,6 +12,7 @@ import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
 import { TOYS, TOY_BY_ID } from './toyData.js';
 import { HANGUL } from './hangulData.js';
 import { HOMES, ROOM_ITEMS } from './roomData.js';
+import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, PETS } from './friendsData.js';
 import { REGIONS, HOME_REGION } from './branchData.js';
 import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
@@ -232,6 +233,10 @@ export const VOICE = {
   // 🛒 유나마트 (ShopGame.jsx)
   shopCount: (n) => `${['', '열', '스물'][Math.floor(n / 10)] || ''}${['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10]}!`,
   shopBig: (g) => `딩동! ${g.name} 손님이 카트를 끌고 왔어요! 많이 살 건가 봐요!`,
+  shopPromoAsk: () => '무슨 행사를 열어 볼까요?',
+  shopPromo: (p) => p.id === 'balloon' ? `${p.name} 시작! 손님들이 많이 올 거예요!` : `${p.name} 시작! 엄마 아빠가 맛보기를 나눠 주러 왔어요!`,
+  shopPromoEnd: () => '행사가 끝났어요! 손님이 정말 많이 왔어요!',
+  shopPromoRest: () => '다음 행사를 준비하고 있어요! 조금만 기다려 주세요!',
   shopWide: () => '마트를 더 넓혀 볼까요?',
   shopWideOk: () => '우와! 유나마트가 넓어졌어요! 새로운 물건도 들어왔어요!',
   roomAsk: () => '이거 살까요?',
@@ -275,11 +280,29 @@ export const VOICE = {
   roomNeedMoney: () => '돈이 조금 모자라요! 가게에서 더 벌어 올까요?',
   roomBuy: (i) => `${attachJosa(i.name, '을/를')} 샀어요! 손으로 끌어서 놓아 봐요!`,
   roomSkin: () => '와! 방이 새로워졌어요!',
+  roomRefund: () => '취소했어요! 돈을 돌려받았어요!',
   roomStash: () => '보관함에 넣었어요!',
   roomNight: () => '밤이 됐어요! 스탠드를 콕 눌러서 불을 켜 봐요!',
+  roomPotty: () => '쉬이! 변기에 쉬를 해요! 참 잘했어요!',
+  roomHands: () => '물을 내리고 손도 뽀득뽀득 씻어요!',
   roomSit: () => '아, 편하다!',
   roomSleep: () => '코 자요. 잘 자요!',
   roomNice: () => '우와, 정말 예쁘다!',
+  roomInvite: () => '누구를 집에 초대할까요?',
+  roomGuest: (f) => `딩동! ${f.animal || attachJosa(f.name, '이/가').endsWith('가') ? attachJosa(f.name, '이/가') : f.name + '이가'} 놀러 왔어요!`,
+  roomGuestHi: () => '안녕! 같이 놀자!',
+  roomGuestBye: () => '재미있었어! 다음에 또 놀러 올게!',
+  roomGuestFull: () => '더 많은 친구를 부르려면 더 큰 집이 필요해요!',
+  roomParty: () => '다 같이 춤춰요!',
+  roomSnack: () => '냠냠, 맛있다! 고마워!',
+  roomPets: () => '반려동물 친구들이에요! 누구랑 같이 살까요?',
+  roomPetNew: (p) => `${attachJosa(p.name, '이/가')} 새 가족이 됐어요! 잘 돌봐 줘요!`,
+  roomPetFull: () => '이 집에는 더 데려올 수 없어요! 더 큰 집으로 이사 가 볼까요?',
+  roomPetFeed: () => '냠냠, 맛있게 먹어요!',
+  roomPetWash: () => '뽀득뽀득, 깨끗하게 씻어요!',
+  roomPetClean: () => '와, 반짝반짝 깨끗해졌어요!',
+  roomPetBall: () => '공놀이 하자! 잡아 와!',
+  roomPetHungry: (p) => `${attachJosa(p.name, '이/가')} 배고프대요!`,
 
   // 🍳 요리 놀이 (동물 친구 식당, KitchenGame.jsx)
   kitchenArrive: (g) => `딸랑딸랑! ${g.name} 손님이 왔어요! 무엇을 만들어 줄까요?`,
@@ -775,12 +798,15 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.shopNothing(), VOICE.shopMarket(), VOICE.shopNoMoney(), VOICE.shopShelfFull());
   for (let n = 1000; n <= TOTAL_MAX; n += 1000) lines.push(VOICE.shopTotal(n));
   BILLS.forEach(v => lines.push(VOICE.shopBill(v)));
-  lines.push(VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomSleep(), VOICE.roomNice());
+  lines.push(VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomRefund(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomPotty(), VOICE.roomHands(), VOICE.roomSleep(), VOICE.roomNice());
+  lines.push(VOICE.roomInvite(), VOICE.roomGuestHi(), VOICE.roomGuestBye(), VOICE.roomGuestFull(), VOICE.roomParty(), VOICE.roomSnack(), VOICE.roomPets(), VOICE.roomPetFull(), VOICE.roomPetFeed(), VOICE.roomPetWash(), VOICE.roomPetClean(), VOICE.roomPetBall());
+  [...DAYCARE_FRIENDS, ...ANIMAL_FRIENDS].forEach(f => lines.push(VOICE.roomGuest(f)));
+  PETS.forEach(p => lines.push(VOICE.roomPetNew(p), VOICE.roomPetHungry(p)));
   HOMES.forEach((h, i) => { lines.push(VOICE.roomBuyHome(h)); if (i < HOMES.length - 1) lines.push(VOICE.roomOrder(h)); });
   ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
-  lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), VOICE.shopWideOk());
+  lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), VOICE.shopWideOk(), VOICE.shopPromoAsk(), VOICE.shopPromoEnd(), VOICE.shopPromoRest(), ...PROMOS.map(p => VOICE.shopPromo(p)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.shopBig(g)));
   lines.push(VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
   REGIONS.filter(r => r.id !== HOME_REGION).forEach(r => lines.push(VOICE.branchTap(r), VOICE.branchOpen(r)));

@@ -71,3 +71,17 @@
 .room-ask > div > div { display: flex; gap: 10px; width: 100%; margin-top: 4px; }
 .room-ask button { flex: 1; min-height: 62px; border-radius: 22px; background: var(--quiet); color: var(--ink); font-size: 1.25rem; }
 .room-ask button.is-buy { background: var(--leaf); color: #fff; font-size: 1.45rem; } .room-ask button.is-poor { color: var(--ink-2); }
+/* 친구 초대 · 반려동물 */
+.room-btn.is-pal img { width: 34px; height: 34px; object-fit: cover; border-radius: 50%; }
+.room-tools button b { font-weight: 400; margin-right: 6px; font-size: 1.3rem; }
+.room-pals { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 16px; padding: 4px; }
+.room-pals h4 { font-family: var(--display); font-weight: 400; font-size: 1.25rem; color: var(--ink); margin-bottom: 8px; }
+.room-pals section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.room-pals button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 10px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line); overflow: hidden; color: var(--ink); }
+.room-pals button.is-on { box-shadow: 0 0 0 5px var(--leaf); }
+.room-pals img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; } .room-pals strong { font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
+.room-back.is-go { background: var(--leaf); min-height: 60px; font-size: 1.3rem; }
+.room-goods button:disabled { cursor: default; } .room-goods button:disabled img { opacity: 1; }
+@media (max-width: 560px) { .room-pals section > div { grid-template-columns: repeat(3, 1fr); gap: 9px; } }
+.room-tools button.is-refund { background: #ffe3e3; color: #a61e2b; }
+.room-tools button.is-refund img { width: 28px; height: 28px; margin-right: 6px; vertical-align: middle; }

@@ -3850,6 +3850,7 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
   const sync = () => { const g = G.current, st = g.st; setUi({ phase: g.phase, menu: g.menu, step: g.step, n: st.layers.length + st.toppings.length + st.skewer.length + st.scoops.length + st.syrup + (st.noodleT != null ? 1 : 0) + st.glaze.filter(Boolean).length + st.strokes.length + (st.sauce ? 1 : 0) + st.ice + st.whip + (st.milk != null ? 1 : 0) + (st.chili || 0), land: g.L ? g.L.land : true, guest: g.order[g.gi], lyricK: g.lyricK ?? null }); };
   const later = (fn, ms) => { const g = G.current; const id = setTimeout(() => { g.timers = g.timers.filter(x => x !== id); fn(); }, ms); g.timers.push(id); };
   const say = (text) => { if (speak && text) speak(text); };
+  const [leaving, setLeaving] = useState(false);   // 마트로 돌아가는 중
   const guest = () => GUEST_BY_ID[G.current.order[G.current.gi]];
 
   // ── 흐름 ──
@@ -4550,16 +4551,24 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
     g.phase = 'serve'; g.phaseT = g.t;
     audio.playXylophone(1568, 0.5);
     sparkle(g.L.cx, g.L.cy, 18);
-    if (order) { say(VOICE.shopCooked(MENU_BY_ID[order.menu])); later(onDone, 2300); } else say(VOICE.kitchenServe());
+    if (order) { say(VOICE.shopCooked(MENU_BY_ID[order.menu])); const ask = () => { if (G.current.phase === 'serve' && !G.current.drag) say(VOICE.kitchenServe()); }; later(ask, 2600); later(ask, 10000); } else say(VOICE.kitchenServe());
     sync();
   };
   const serve = (fx, fy) => {
-    const g = G.current; if (g.phase !== 'serve' || order) return;
+    const g = G.current; if (g.phase !== 'serve') return;
     g.phase = 'carry'; g.carry = { x0: fx, y0: fy, t0: g.t }; g.phaseT = g.t;
     audio.playPopSound();
     sync();
   };
+  // 마트 주문: 손님이 받아 들고 기뻐한 뒤, 화면이 부드럽게 밝아지며 마트 계산대로 이어진다
+  const handOver = () => {
+    const g = G.current; g.phase = 'given'; g.phaseT = g.t; g.happyUntil = g.t + 99;
+    for (let i = 0; i < 9; i++) g.parts.push({ kind: 'heart', x: g.L.gx + (Math.random() - 0.5) * g.L.S, y: g.L.gy - g.L.S * 0.8, vx: (Math.random() - 0.5) * 40, vy: -60 - Math.random() * 60, born: g.t + i * 0.1, life: 2 });
+    audio.playYum(); say(VOICE.shopThanks()); sync();
+    later(() => setLeaving(true), 1300); later(onDone, 1700);
+  };
   const startEat = () => {
+    if (order) { handOver(); return; }
     const g = G.current; g.phase = 'eat'; g.phaseT = g.t; g.bites = []; g.blowAt = null; g.song = null; g.biteAt = [];
     // 케이크(촛불 켜짐): 생일 축하 노래 1절 → 끝나면 촛불을 후 불고 → 냠냠
     if (g.menu === 'cake' && g.st.candles.some(c => c.lit)) { g.song = { t0: g.t + 0.3, done: false }; later(() => { if (G.current.phase === 'eat') playSong(); }, 300); }
@@ -4732,6 +4741,7 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
     const cv = canvasRef.current; if (!cv) return undefined;
     let raf = 0, last = performance.now(); const t0 = last;
     let eatCv = null;
+    if (import.meta.env.DEV) { cv.__k = true; window.__k = { get g() { return G.current; }, finish: () => finishCooking() }; }
     const loop = (now) => {
       const g = G.current;
       if (!g) { raf = requestAnimationFrame(loop); return; }
@@ -4782,12 +4792,12 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
           ctx.save(); shadowOn(ctx, 10, 3, 'rgba(0,0,0,0.15)');
           ctx.fillStyle = '#ffffff'; ell(ctx, bx, by, br * 1.25, br); ctx.fill();
           ctx.beginPath(); ctx.moveTo(bx - br * 0.6, by + br * 0.6); ctx.lineTo(bx - br * 1.05, by + br * 1.25); ctx.lineTo(bx - br * 0.15, by + br * 0.85); ctx.fill(); shadowOff(ctx);
-          if (g.phase === 'end') { drawHeart(ctx, bx, by + br * 0.2, br * 0.9 * (1 + Math.sin(t * 6) * 0.08), '#f43f5e'); }
+          if (g.phase === 'end' || g.phase === 'given') { drawHeart(ctx, bx, by + br * 0.2, br * 0.9 * (1 + Math.sin(t * 6) * 0.08), '#f43f5e'); }
           else { drawIcon(ctx, gu.fav, bx - br * 0.18, by, br * 0.62); drawHeart(ctx, bx + br * 0.75, by - br * 0.35, br * 0.32 * (1 + Math.sin(t * 5) * 0.12), '#f472b6'); }
           ctx.restore();
         }
         // 손님 앞 음식 (나르기·먹기·끝)
-        if (g.phase === 'carry' || g.phase === 'eat' || g.phase === 'end') {
+        if (g.phase === 'carry' || g.phase === 'eat' || g.phase === 'end' || g.phase === 'given') {
           const sc = L.S * (SERVE_SC[g.menu] || 0.3) / L.R;   // 손님 얼굴(입)을 가리지 않는 크기
           let Rs = L.R * sc, fx = L.serveX, fy = L.counterY - Rs * (SERVE_DY[g.menu] || 0);
           if (g.phase === 'carry') {
@@ -5512,11 +5522,12 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
     'sodapop:syrup': '🍓 색깔 시럽을 콕! 컵에 부어요', 'sodapop:pour': '🥤 치익~ 뽀글뽀글!', 'sodapop:top': '👆 컵을 톡! 뽀글뽀글~ 얼음이랑 과일도 올려요',
     'friedegg:crack': '🥚 달걀을 콕콕 눌러서 톡톡 깨요', 'friedegg:drop': '🍳 톡! 퐁!', 'friedegg:fry': '🔥 지글지글 익는 중...', 'friedegg:plate': '✨ 접시에 담아요', 'friedegg:top': '🍅 케첩을 콕! 골라서 그림을 그리고, 재료도 올려요'
   };
-  const hint = ui.phase === 'cook' ? HINT[`${ui.menu}:${ui.step}`] : ui.phase === 'serve' ? order ? '🎉 완성! 손님에게 갖다 줄게요' : (ui.land ? '👈 접시를 손님에게 갖다 주세요!' : '👆 접시를 손님에게 갖다 주세요!') : ui.phase === 'eat' || ui.phase === 'carry' ? (ui.lyricK != null ? '🎂 다 같이 생일 노래를 불러요!' : '😋 냠냠 먹는 중...') : null;
+  const hint = ui.phase === 'cook' ? HINT[`${ui.menu}:${ui.step}`] : ui.phase === 'given' || (order && ui.phase === 'carry') ? '😊 고마워요!' : ui.phase === 'serve' ? (ui.land ? '👈 접시를 손님에게 갖다 주세요!' : '👆 접시를 손님에게 갖다 주세요!') : ui.phase === 'eat' || ui.phase === 'carry' ? (ui.lyricK != null ? '🎂 다 같이 생일 노래를 불러요!' : '😋 냠냠 먹는 중...') : null;
   const workArea = ui.land ? { left: '34%', right: '1.5%', top: '6%', bottom: '6%' } : { left: '3%', right: '3%', top: '39%', bottom: '3%' };
 
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+    <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+      {order && <div className={`mart-veil${leaving ? ' is-in' : ''}`} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
         {order ? <button onClick={onCancel} style={btn('#eff3f8', '#1e2b4a')}>🛒 마트로 돌아가기</button> : <button onClick={nextGuest} style={btn('#eff3f8', '#1e2b4a')}>🙋 다른 손님</button>}
         {!order && (ui.phase === 'cook') && <button onClick={backToMenu} style={btn('#ffffff', '#9a3412')}>📋 다른 요리</button>}

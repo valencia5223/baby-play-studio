@@ -145,7 +145,7 @@ export async function buildHome(home) {
   // 원룸 부엌 (뒤쪽 벽 오른쪽)
   if (home.kitchen) {
     const K = home.kitchen, g = new THREE.Group(), body = std('#bfe3d8', 0.45), top = woodMat('#f6dcb6'), steel = std('#b9bec4', 0.25, { metalness: 0.9 }), dark = std('#1d1f23', 0.2);
-    g.position.set(w / 2 - K / 2 - 0.02, 0, -d / 2); root.add(g);
+    g.position.set(w / 2 - (home.wc || 0) - K / 2 - 0.02 - (home.wc ? 0.06 : 0), 0, -d / 2); root.add(g);
     const n = Math.round(K / 0.42);
     put(g, new THREE.BoxGeometry(K, 0.76, 0.54), body, 0, 0.46, 0.28); put(g, new THREE.BoxGeometry(K, 0.08, 0.48), dark, 0, 0.04, 0.25); put(g, rbox(K + 0.02, 0.035, 0.59, 0.008), top, 0, 0.86, 0.295);
     put(g, new THREE.BoxGeometry(K, 0.62, 0.32), body, 0, 1.82, 0.165); put(g, new THREE.BoxGeometry(K, 0.62, 0.012), std('#dfe3df', 0.25), 0, 1.2, 0.007);
@@ -154,7 +154,7 @@ export async function buildHome(home) {
     put(g, cyl(0.013, 0.013, 0.24, 12), steel, -K / 2 + 0.36, 0.99, 0.09); put(g, new THREE.TorusGeometry(0.06, 0.012, 10, 20, Math.PI), steel, -K / 2 + 0.36, 1.11, 0.15, [0, Math.PI / 2, 0]);
     put(g, rbox(0.5, 0.012, 0.4, 0.005), dark, K / 2 - 0.36, 0.882, 0.3); [[-0.11, 0], [0.11, 0]].forEach(([x]) => put(g, new THREE.TorusGeometry(0.075, 0.003, 6, 32), std('#6d737a', 0.4), K / 2 - 0.36 + x, 0.889, 0.3, [Math.PI / 2, 0, 0]));
     put(g, cyl(0.085, 0.08, 0.09, 24), std('#f58ea6', 0.3), K / 2 - 0.25, 0.935, 0.3);
-    solids.push({ x: w / 2 - K / 2, z: -d / 2 + 0.3, hw: K / 2 + 0.02, hd: 0.3 }); blocks.b.push([w / 2 - K - 0.04, w / 2, 0, 2.2]);
+    const kr = w / 2 - (home.wc ? home.wc + 0.06 : 0); solids.push({ x: kr - K / 2, z: -d / 2 + 0.3, hw: K / 2 + 0.02, hd: 0.3 }); blocks.b.push([kr - K - 0.04, kr, 0, 2.2]);
   }
   // 바닥이 다른 방
   await Promise.all((home.zones || []).map(async ([x0, x1, dep, id]) => {
@@ -179,6 +179,25 @@ export async function buildHome(home) {
     const sx = B + 0.5; put(g, rbox(0.56, 0.5, 0.4, 0.03), std('#a5dcc9', 0.4), sx, 0.27, 0.22); put(g, rbox(0.6, 0.05, 0.45, 0.02), tub, sx, 0.545, 0.235); put(g, cyl(0.16, 0.12, 0.07, 30), tub, sx, 0.6, 0.25); put(g, cyl(0.135, 0.135, 0.004, 28), std('#9fdcf0', 0.12), sx, 0.633, 0.25); put(g, cyl(0.012, 0.012, 0.17, 10), steel, sx, 0.65, 0.07); put(g, new THREE.SphereGeometry(0.022, 14, 10), pk, sx - 0.13, 0.42, 0.425); put(g, new THREE.SphereGeometry(0.022, 14, 10), pk, sx + 0.13, 0.42, 0.425);
     put(g, cyl(0.27, 0.27, 0.03, 40), pk, sx, 1.15, 0.02, [Math.PI / 2, 0, 0]); put(g, cyl(0.225, 0.225, 0.034, 40), std('#eaf4fb', 0.06, { metalness: 0.6 }), sx, 1.15, 0.022, [Math.PI / 2, 0, 0]);
     solids.push({ x: x0 + cx, z: -d / 2 + 0.42, hw: B / 2 + 0.03, hd: 0.4 }, { x: x0 + sx, z: -d / 2 + 0.23, hw: 0.31, hd: 0.24 }); blocks.b.push([x0, x0 + sx + 0.3, 0, 1.45]);
+  }
+  // 변기 (유나가 앉아 쉬를 하고 손을 씻는다: RoomGame 의 'wc'). 작은 집은 화장실에 세면대도 같이
+  {
+    const g = new THREE.Group(), tub = std('#fffdf9', 0.2), pk = std('#f9b4c3', 0.35), mint = std('#a5dcc9', 0.4), steel = std('#dfe5ec', 0.22, { metalness: 0.8 }), water = std('#9fdcf0', 0.12);
+    const wx = home.wc ? w / 2 - home.wc + 0.38 : -w / 2, wz = home.wc ? -d / 2 : -d / 2 + 1.5, rot = home.wc ? 0 : Math.PI / 2; g.position.set(wx, 0, wz); g.rotation.y = rot; root.add(g);
+    put(g, rbox(0.42, 0.36, 0.17, 0.045), tub, 0, 0.52, 0.11); put(g, rbox(0.45, 0.05, 0.2, 0.02), pk, 0, 0.72, 0.11); put(g, cyl(0.03, 0.03, 0.02, 18), steel, 0, 0.753, 0.11);
+    put(g, cyl(0.13, 0.15, 0.2, 28), tub, 0, 0.1, 0.36).scale.z = 1.25; put(g, cyl(0.2, 0.13, 0.16, 32), tub, 0, 0.26, 0.4).scale.z = 1.2; put(g, rbox(0.3, 0.3, 0.2, 0.04), tub, 0, 0.19, 0.17);
+    const seat = put(g, new THREE.TorusGeometry(0.15, 0.042, 12, 36), pk, 0, 0.35, 0.41, [Math.PI / 2, 0, 0]); seat.scale.set(1, 1.2, 0.6); put(g, cyl(0.125, 0.125, 0.004, 28), water, 0, 0.335, 0.41).scale.z = 1.2;
+    const lid = put(g, cyl(0.19, 0.19, 0.03, 32), pk, 0, 0.56, 0.225, [Math.PI / 2 - 0.12, 0, 0]); lid.scale.z = 1.12;
+    put(g, cyl(0.055, 0.055, 0.1, 20), std('#ffffff', 0.95), 0.33, 0.55, 0.07, [0, 0, Math.PI / 2]); put(g, rbox(0.14, 0.02, 0.05, 0.008), steel, 0.33, 0.62, 0.03);
+    const at = (z) => ({ x: wx + Math.sin(rot) * z, z: wz + Math.cos(rot) * z });
+    parts.toilet = { g, ...at(0.34), r: rot, w: 0.46, d: 0.68 }; solids.push({ ...at(0.32), hw: rot ? 0.32 : 0.24, hd: rot ? 0.24 : 0.32 });
+    if (home.wc) {
+      const s = new THREE.Group(), sx = w / 2 - 0.32; s.position.set(sx, 0, -d / 2); root.add(s);
+      put(s, rbox(0.46, 0.5, 0.36, 0.03), mint, 0, 0.27, 0.2); put(s, rbox(0.5, 0.05, 0.42, 0.02), tub, 0, 0.545, 0.22); put(s, cyl(0.15, 0.11, 0.07, 30), tub, 0, 0.6, 0.23); put(s, cyl(0.127, 0.127, 0.004, 28), water, 0, 0.634, 0.23); put(s, cyl(0.012, 0.012, 0.17, 10), steel, 0, 0.65, 0.06); put(s, cyl(0.01, 0.01, 0.1, 10), steel, 0, 0.73, 0.1, [Math.PI / 2, 0, 0]);
+      [-0.1, 0.1].forEach(x => put(s, new THREE.SphereGeometry(0.02, 14, 10), pk, x, 0.4, 0.385)); put(s, cyl(0.22, 0.22, 0.03, 40), pk, 0, 1.15, 0.02, [Math.PI / 2, 0, 0]); put(s, cyl(0.18, 0.18, 0.034, 40), std('#eaf4fb', 0.06, { metalness: 0.6 }), 0, 1.15, 0.022, [Math.PI / 2, 0, 0]);
+      put(s, cyl(0.035, 0.04, 0.1, 18), std('#ffd878', 0.4), 0.18, 0.62, 0.12); put(s, new THREE.SphereGeometry(0.022, 12, 8), tub, 0.18, 0.68, 0.12);
+      solids.push({ x: sx, z: -d / 2 + 0.22, hw: 0.26, hd: 0.23 }); parts.sink = { x: sx, z: -d / 2 + 0.22 }; blocks.b.push([w / 2 - home.wc, w / 2, 0, 1.42]);
+    } else { parts.sink = { x: -w / 2 + 1.85, z: -d / 2 + 0.23 }; blocks.l.push([wz - 0.26, wz + 0.4, 0, 0.8]); }
   }
   // 실내 수영장
   if (home.pool) {
@@ -244,5 +263,5 @@ export async function buildHome(home) {
     views.forEach(m => { const mm = m.material; if (nightT && m === views[0]) mm.map = on ? nightT : dayT; mm.color.set(on ? (nightT && m === views[0] ? '#ffffff' : '#26304a') : '#ffffff'); mm.needsUpdate = true; });
   };
   const dispose = () => root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } });
-  return { root, solids, blocks, setSkin, setNight, fire: parts.fire, water: parts.water, firePos: parts.firePos, dispose };
+  return { root, solids, blocks, setSkin, setNight, fire: parts.fire, water: parts.water, toilet: parts.toilet, sink: parts.sink, firePos: parts.firePos, dispose };
 }

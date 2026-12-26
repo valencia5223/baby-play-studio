@@ -46,3 +46,18 @@
 .mx-new { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .mx-new b { font-family: var(--display); font-weight: 400; color: #fff; padding: 6px 12px; border-radius: 12px; min-width: 92px; text-align: center; }
 .mx-btns { display: flex; gap: 10px; margin-top: 4px; } .mx-btns button { flex: 1; min-height: 62px; border: none; border-radius: 22px; background: var(--quiet); color: var(--ink); font-family: var(--display); font-size: 1.2rem; cursor: pointer; touch-action: manipulation; } .mx-btns button.is-buy { flex: 1.6; background: var(--leaf); color: #fff; }
 .mx-arrow { position: absolute; top: 0; bottom: 0; margin: auto 0; width: 60px; height: 76px; z-index: 2; border: none; border-radius: 22px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 8px 22px -8px rgba(30, 43, 74, 0.5); cursor: pointer; touch-action: manipulation; display: grid; place-items: center; } .mx-arrow svg { width: 34px; height: 34px; } .mx-arrow.is-l { left: 10px; } .mx-arrow.is-r { right: 10px; }
+/* 요리 ↔ 마트 화면이 부드럽게 이어지는 막 */
+.mart-veil { position: absolute; inset: -6px; z-index: 6; pointer-events: none; background: var(--canvas); animation: mart-veil-out 0.45s ease-out both; }
+.mart-veil.is-in { animation: mart-veil-in 0.36s ease-in both; }
+@keyframes mart-veil-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mart-veil-in { from { opacity: 0; } to { opacity: 1; } }
+/* 🎈 판촉 행사 */
+.mx > .is-promo { width: min(680px, 100%); }
+.mx-promos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.mx-promos button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px 14px; border: none; border-radius: 22px; background: #e7f3ff; color: var(--ink); font-family: var(--display); cursor: pointer; touch-action: manipulation; }
+.mx-promos .is-taste { background: #fff0db; } .mx-promos .is-fest { background: #ffe3ec; }
+.mx-promos em { font-style: normal; font-size: 3.4rem; line-height: 1.1; } .mx-promos strong { font-family: var(--display); font-weight: 400; font-size: 1.3rem; } .mx-promos span { font-size: 1.25rem; min-height: 1.6em; } .mx-promos small { font-family: var(--display); font-size: 1.15rem; color: #1b6b45; } .mx-promos small.is-poor { color: var(--ink-2); }
+.mx-event { position: relative; overflow: hidden; } .mx-event u { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #ffdf6b; } .mx-event span { position: relative; font-family: inherit; }   /* 행사 중에는 버튼이 남은 시간 막대가 된다 */
+@media (max-width: 560px) { .mx-promos { grid-template-columns: 1fr; gap: 6px; } .mx-promos button { display: grid; grid-template-columns: 40px 1fr auto; gap: 0 8px; padding: 6px 12px; text-align: left; justify-items: start; } .mx-promos em { font-size: 1.9rem; grid-row: span 2; } .mx-promos small { grid-column: 3; grid-row: 1 / span 2; } .mx-promos small { font-size: 1rem; } .mx-promos strong, .mx-promos span { grid-column: 2; white-space: nowrap; } .mx-promos strong { font-size: 1.1rem; } .mx-promos span { font-size: 0.95rem; min-height: 0; } .is-promo > p { display: none; } }
+.mx-promos small { white-space: nowrap; }
+@media (max-width: 560px) { .mx-promos button { gap: 0 6px; padding: 6px 10px; } .mx-promos small { font-size: 0.92rem; } }

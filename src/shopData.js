@@ -113,6 +113,16 @@ export const SHOP_UNITS = [
 ];
 // 본점 넓히기: 한 단계마다 건물이 옆으로 길어지고 진열대 2칸·셀프계산대가 늘어난다
 export const MART_LV = [null, { name: '동네 마트', price: 0 }, { name: '큰 마트', price: 5000000 }, { name: '대형 마트', price: 15000000 }];
+// 판촉 행사: 돈을 내면 sec 초 동안 손님이 몰려온다. 값은 본점 크기만큼 곱한다 (promoPrice)
+// rate = 손님이 오는 간격(작을수록 자주) · more = 한꺼번에 더 들어오는 손님 수 · big = 카트로 많이 사는 손님 비율
+export const PROMOS = [
+  { id: 'balloon', name: '풍선 잔치', price: 100000, sec: 60, rate: 0.5, more: 2, big: 0.2, icon: '🎈', stars: 1 },
+  { id: 'taste', name: '시식 행사', price: 200000, sec: 60, rate: 0.42, more: 3, big: 0.45, icon: '🍢', stars: 2 },
+  { id: 'fest', name: '할인 대축제', price: 400000, sec: 75, rate: 0.28, more: 5, big: 0.4, icon: '🎉', stars: 3 }
+];
+export const PROMO_BY_ID = Object.fromEntries(PROMOS.map(p => [p.id, p]));
+export const PROMO_REST = 90;   // 행사가 끝나고 다음 행사까지 쉬는 시간(초)
+export const promoPrice = (p, lv) => p.price * lv;
 export const LV_MAX = MART_LV.length - 1;
 export const unitsAt = (lv) => SHOP_UNITS.filter(u => (u.lv || 1) <= lv);
 // 가운데 매대 2개 (앞뒤 2줄 × 4칸)
@@ -140,8 +150,8 @@ const qtyOf = (big, self) => (big ? pickOf(self ? [2, 2, 3, 3, 4] : [2, 2, 3, 3,
 export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return { lines: [{ item, n: 1 }], item, n: 1 }; }
 // 손님 한 명의 장보기: 매대에서 스스로 고르는 물건(self, 1개 이상) + 가끔 계산대에서 부탁(ask)
 //  → { steps: [{ kind: 'self', item, n }], ask: 주문|null, payBy, big }
-export function makeVisit(guestId, self = false, lv = 1) {
-  const big = Math.random() < BIG_RATE;
+export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE) {
+  const big = Math.random() < bigRate;
   const ask = !self && Math.random() < ASK_RATE ? makeCounterOrder() : null;
   const min = big ? (self ? 8 : 4) : self ? SELF_MIN : BASKET_MIN, max = self ? SELF_MAX : BASKET_MAX - (ask ? ask.n : 0);
   const fav = SHOP_FAV[guestId];

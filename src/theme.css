@@ -79,3 +79,12 @@
 
 button:focus-visible, input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .hd-btn, .bps-nav-tab, .bps-nav-icon, .photo-card { transition: none; } }
+/* 세로로 든 아이패드(1024px 안팎): 위쪽 메뉴가 화면 밖으로 넘치지 않게 두 줄로 */
+@media (min-width: 821px) and (max-width: 1180px) {
+  .bps-header { flex-wrap: wrap; row-gap: 8px; }
+  .bps-brand { width: 100%; } .bps-brand > div { display: flex; align-items: baseline; gap: 12px; }
+  .bps-header-actions { width: 100%; justify-content: space-between; gap: 6px !important; }
+  .bps-header-actions > button { padding: 0 13px !important; }
+  .bps-nav-sub { display: none !important; }
+  .bps-nav-tab { gap: 6px !important; padding-left: 4px !important; padding-right: 4px !important; } .bps-nav-icon { width: 38px !important; height: 38px !important; }
+}
