@@ -7,13 +7,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VOICE } from './voiceLines.js';
-import { fmtWon } from './shopData.js';
+import { fmtWon, fmtBig } from './shopData.js';
 import { makeYuna } from './AdventureGame.jsx';
 import { dressYuna } from './peopleModel.js';
 import { makeStill } from './stillLayer.js';
 import { HOMES, HOME_BY_ID, ROOM_CATS, ROOM_ITEMS, ITEM_BY_ID, SKINS, SKIN_BY_ID, GIFT_ITEM, RESERVE, shopMoney, canPay, pay, refund, takeFood, loadRoom, saveRoom, freshLayout } from './roomData.js';
 import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, FRIEND_BY_ID, PETS, PET_BY_ID, HUNGRY_MS, DIRTY_MS } from './friendsData.js';
 import { makeGuest, makeRoomPet } from './friendModels.js';
+import { OUTFITS, HATS } from './closetData.js';
+import { makeClothes } from './yunaClothes.js';
 import { buildHome, spawnItem, makeBlob, skinPic } from './roomModels.js';
 import './room.css';
 
@@ -102,7 +104,7 @@ export default function RoomGame({ audio, speak, onClose }) {
 
     // ── 유나 ──
     const Y = { w: new THREE.Group(), y: makeYuna(), x: 0, z: 0.6, rot: 0.6, mode: 'idle', path: [], phase: 0, next: 4, task: null, act: null, until: 0 };
-    Y.w.add(Y.y.root); Y.y.root.rotation.order = 'YXZ'; Y.y.root.traverse(o => { o.castShadow = false; }); Y.blob = makeBlob(0.3, 0.26, 0.42); Y.w.visible = Y.blob.visible = false; scene.add(Y.w, Y.blob); dressYuna(Y.y).then(() => { g.dirty = true; }).catch(() => {});
+    Y.w.add(Y.y.root); Y.y.root.rotation.order = 'YXZ'; Y.y.root.traverse(o => { o.castShadow = false; }); Y.blob = makeBlob(0.3, 0.26, 0.42); Y.w.visible = Y.blob.visible = false; scene.add(Y.w, Y.blob); dressYuna(Y.y).then(() => { if (!alive) return; Y.clothes = makeClothes(Y.y); return Y.clothes.set(S.current.closet.wear); }).then(() => { g.dirty = true; }).catch(() => {});
     const box = (P) => ({ x: P.x, z: P.z, hw: P.w / 2, hd: P.d / 2, r: P.r });
     const blockers = () => [...(g.H ? g.H.solids : []), ...g.items.filter(P => (P.it.kind === 'floor' && !(P.it.act === 'robot' && P.lit)) || (P.it.kind === 'top' && !P.on)).map(box)];
     let grid = null;   // 가구가 그대로면 빈칸 지도를 다시 쓴다
@@ -143,7 +145,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       }
       g.dirty = true;
     };
-    const float = (ch, n = 1, A = Y) => { for (let i = 0; i < n; i++) later(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emo(ch), transparent: true, depthTest: false, toneMapped: false })); const p = A.w.position; s.position.set(p.x + (Math.random() - 0.5) * (A.pet ? 0.25 : 0.5), p.y + (A.pet ? 0.55 : 1.15), p.z); s.scale.setScalar(0.24); s.renderOrder = 9; s.userData.t = 0; scene.add(s); g.fx.push(s); }, i * 260); };
+    const float = (ch, n = 1, A = Y) => { for (let i = 0; i < n; i++) later(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emo(ch), transparent: true, depthTest: false, toneMapped: false })); const p = A.w.position; s.position.set(p.x + (Math.random() - 0.5) * (A.pet ? 0.25 : 0.5), p.y + (A.pet ? 0.4 : 1.15), p.z); s.scale.setScalar(0.24); s.renderOrder = 9; s.userData.t = 0; scene.add(s); g.fx.push(s); }, i * 260); };
     const floatAt = (P, ch) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emo(ch), transparent: true, depthTest: false, toneMapped: false })), p = P.grp.position, f = P.it.kind === 'wall' ? 0.3 : 0; s.position.set(p.x + Math.sin(P.grp.rotation.y) * f + (Math.random() - 0.5) * 0.2, p.y + (P.it.kind === 'wall' ? -0.35 : P.h + 0.1), p.z + Math.cos(P.grp.rotation.y) * f); s.scale.setScalar(0.2); s.renderOrder = 9; s.userData.t = 0; scene.add(s); g.fx.push(s); };
     let tune = [];
     const stopTune = () => { tune.forEach(id => { clearTimeout(id); timers.delete(id); }); tune = []; };
@@ -163,6 +165,10 @@ export default function RoomGame({ audio, speak, onClose }) {
       crew().forEach(A => { if (A !== Y && A.act === P) getUp(A); });   // 유나가 쓰겠다고 하면 친구가 비켜 준다
       goUse(P, Y); g.dirty = true;
     };
+    const lift = () => { const a = camera.aspect; camera.setViewOffset(a, 1, 0, 0.19, a, 1); };   // 아래쪽 칸에 가리지 않게 화면을 위로 민다
+    // 옷장 앞에서 옷 갈아입기: 화면이 유나 가까이로 가고, 아래쪽에 옷 고르는 칸이 열린다
+    const openCloset = (P) => { if (g.closet) return; Y.rush = false; g.closet = { near: g.near, pitch: g.pitch, yaw: g.yaw }; g.near = true; g.pitch = 20 * DEG; g.yaw = P.r + 0.4; Y.rot = g.yaw; Y.next = 1e9; lift(); g.dirty = true; clo.current(); };
+    const closeCloset = () => { const c = g.closet; if (!c) return; g.closet = null; g.near = c.near; g.pitch = c.pitch; g.yaw = c.yaw; Y.next = 3; camera.clearViewOffset(); g.dirty = true; };
     const goUse = (P, A) => {
       const a = P.it.act, me = A === Y; if (A.mode === 'act') getUp(A); A.goal = P;
       const local = (x, z) => ({ x: P.x + Math.cos(P.r) * x + Math.sin(P.r) * z, z: P.z - Math.sin(P.r) * x + Math.cos(P.r) * z });
@@ -170,6 +176,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       walkTo(f.x, f.z, () => {
         A.goal = null; if (!P.fix && !g.items.includes(P)) return;
         if (crew().some(o => o !== A && o.act === P)) { happy(1.6, A); return; }   // 누가 먼저 쓰고 있으면 옆에서 구경
+        if (a === 'dress') { if (me) openCloset(P); return; }
         if (a === 'happy') { A.rot = Math.atan2(P.x - A.x, P.z - A.z); happy(2.4, A); if (me) say(VOICE.roomNice()); return; }
         if (a === 'fridge') { A.rot = Math.atan2(P.x - A.x, P.z - A.z); P.openT = 2.6; if (me) audio.playPopSound(); later(() => { if (me) audio.playYum(); A.happy = 1.6; float(['🍓', '🥛', '🍰', '🍎'][Math.random() * 4 | 0], 2, A); }, 900); return; }
         if (a === 'cook') { A.rot = Math.atan2(P.x - A.x, P.z - A.z); [0, 400, 800].forEach(ms => later(() => { if (me) audio.playFreq(500 + ms * 0.3, 'triangle', 0.08, 0.25); floatAt(P, '🍳'); }, ms)); later(() => { if (me) audio.playYum(); happy(1.8, A); }, 1500); return; }
@@ -186,7 +193,8 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
 
     // ── 놀러 온 친구 · 반려동물 ──
-    const actor = (rig, o) => { const A = { w: new THREE.Group(), y: rig, x: 0, z: 0, rot: 0, mode: 'idle', path: [], phase: Math.random() * 6, next: 2, act: null, until: 0, ...o }; A.w.add(rig.root); rig.root.rotation.order = 'YXZ'; A.blob = makeBlob(o.pet ? 0.24 : 0.3, o.pet ? 0.28 : 0.26, 0.42); scene.add(A.w, A.blob); return A; };
+    const actor = (rig, o) => { const A = { w: new THREE.Group(), y: rig, x: 0, z: 0, rot: 0, mode: 'idle', path: [], phase: Math.random() * 6, next: 2, act: null, until: 0, ...o }; A.w.add(rig.root); rig.root.rotation.order = 'YXZ'; A.blob = makeBlob(o.pet ? PET_BLOB[o.pet.id] : 0.3, o.pet ? PET_BLOB[o.pet.id] * 1.2 : 0.26, 0.42); scene.add(A.w, A.blob); return A; };
+    const PET_BLOB = { dog: 0.13, cat: 0.12, rabbit: 0.09, hamster: 0.075, chick: 0.07 };
     const gone = (A) => { scene.remove(A.w, A.blob); A.blob.geometry.dispose(); A.w.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); };
     const atDoor = (A) => { const h = g.home; A.x = -h.w / 2 + 0.25; A.z = clamp(h.door[1], -h.d / 2 + 0.3, h.d / 2 - 0.3); A.rot = Math.PI / 2; };
     const faceTo = (A, B) => { A.rot = Math.atan2(B.x - A.x, B.z - A.z); };
@@ -226,16 +234,17 @@ export default function RoomGame({ audio, speak, onClose }) {
       else if (q < 0.72) A.sit = true; else walkTo((Math.random() - 0.5) * h.w * 0.85, (Math.random() - 0.3) * h.d * 0.7, null, A);
     };
     const petPose = (A, dt, t) => {
-      const y = A.y, L = y.legs, two = L.length === 2; let h = 0, tilt = 0, nod = Math.sin(t * 2 + A.phase) * 0.04, trot = 0;
+      const y = A.y, L = y.legs, two = L.length === 2, sc = y.root.scale.y; let h = 0, low = 0, tilt = 0, nod = Math.sin(t * 2 + A.phase) * 0.04, trot = 0;
       if (A.happy > 0) A.happy -= dt;
       if (A.mode === 'walk') { trot = 1; if (stepPath(A, dt, A.run ? 1.9 : 0.8)) A.nap = 0; }
       else if (A.hold > 0) { A.hold -= dt; if (A.eat) nod = 0.45 + Math.sin(t * 13) * 0.16; else { A.rot += Math.sin(t * 15) * dt * 1.4; h = Math.abs(Math.sin(t * 9)) * 0.015; } if (A.hold <= 0) { const f = A.done; A.done = null; A.eat = false; if (f) f(); } }
-      else if (A.nap > 0) { A.nap -= dt; h = -0.05 * y.root.scale.y; nod = 0.3; A.z3 = (A.z3 || 0) - dt; if (A.z3 <= 0) { A.z3 = 2.2; float('💤', 1, A); } }
-      else { if (A.happy > 0) h = Math.abs(Math.sin(t * 9)) * 0.07; else { if (A.sit && !two) tilt = -0.32; A.next -= dt; if (A.next <= 0 && !g.ball) petNext(A); } }
+      else if (A.nap > 0) { A.nap -= dt; low = 1; nod = 0.12; A.z3 = (A.z3 || 0) - dt; if (A.z3 <= 0) { A.z3 = 2.2; float('💤', 1, A); } }
+      else { if (A.happy > 0) h = Math.abs(Math.sin(t * 9)) * 0.07; else { if (A.sit && !two) tilt = -0.55; A.next -= dt; if (A.next <= 0 && !g.ball) petNext(A); } }
       A.phase += dt * (A.run ? 18 : 11); const s = Math.sin(A.phase) * 0.6 * trot;
-      L.forEach((p, i) => { p.rotation.x = two ? (i ? -s : s) * 1.2 : (i === 0 || i === 3 ? s : -s) - tilt * (i > 1 ? 2.6 : 0.4) + (A.nap > 0 && A.mode !== 'walk' ? (i < 2 ? -1.2 : 1.2) : 0); });
-      y.body.rotation.x = tilt; y.body.position.z = tilt ? -0.03 : 0; y.head.rotation.set(nod - tilt, 0, Math.sin(t * 1.3 + A.phase * 0.05) * 0.08); y.tail.rotation.y = Math.sin(t * (A.happy > 0 || A.run ? 18 : 6)) * (A.pet.id === 'chick' ? 0.1 : 0.5);
-      if (trot) h = Math.abs(Math.sin(A.phase)) * (two ? 0.03 : 0.015);
+      const ez = Math.min(1, dt * 7); y.tl = (y.tl || 0) + (tilt - (y.tl || 0)) * ez; y.lo = (y.lo || 0) + (low - (y.lo || 0)) * ez; tilt = y.tl;
+      L.forEach((p, i) => { p.rotation.x = two ? (i ? -s : s) * 1.2 : (i === 0 || i === 3 ? s : -s) - y.tl - (i > 1 ? y.tl * -2.4 : 0) - y.lo * 1.35; });
+      const [fy, fz] = y.front; y.body.rotation.x = y.tl; y.body.position.y = fy - fy * Math.cos(y.tl) + fz * Math.sin(y.tl) - y.lie * y.lo; y.body.position.z = 0.6 * (fz * (1 - Math.cos(y.tl)) - fy * Math.sin(y.tl));   // 앞발은 바닥에 둔 채 엉덩이만 내려앉는다 y.head.rotation.set(nod - tilt, 0, Math.sin(t * 1.3 + A.phase * 0.05) * 0.08); y.tail.rotation.y = Math.sin(t * (A.happy > 0 || A.run ? 18 : 6)) * (A.pet.id === 'chick' ? 0.1 : 0.5);
+      if (trot) h = Math.abs(Math.sin(A.phase)) * (A.pet.id === 'rabbit' ? 0.05 : two ? 0.016 : 0.008) * sc;
       A.w.position.set(A.x, h, A.z); A.w.rotation.y = A.rot; A.blob.position.set(A.x, 0.006, A.z);
       if (A.mode !== 'walk' && !(A.hold > 0) && !(A.nap > 0)) { A.ask = (A.ask == null ? 2 : A.ask) - dt; if (A.ask <= 0) { A.ask = 4.5; if (hungry(A)) float(A.pet.icon, 1, A); else if (dirty(A)) float('🫧', 1, A); } }
     };
@@ -350,7 +359,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const findSpot = (P) => {   // 새로 산 가구의 첫 자리: 소품은 탁자 위, 큰 가구는 뒤쪽 벽, 나머지는 가운데
       const h = g.home, k = P.it.kind;
-      if (k === 'wall') { P.side = ['b', 'l', 'f', 'r'].find(s => g.H.sides[s].see) || 'b'; P.x = P.z = 0; P.y = 1.55; return settle(P); }
+      if (k === 'wall') { P.side = ['b', 'l', 'f', 'r'].find(s => g.H.sides[s].see) || 'b'; P.x = P.z = 0; P.y = 1.55; const ok = settle(P); if (ok && !g.H.sides[P.side].see) { g.yaw += Math.PI; g.dirty = true; } return ok; }   // 보이는 벽에 자리가 없으면 집을 돌려서 보여 준다
       if (k === 'top') {
         const wide = P.w > 0.7;
         for (const T of g.items.filter(o => o.it.surf && o.it.cat !== 'bed' && surfOf(o) < 1.1 && o.w > P.w * (wide ? 0.85 : 1.1))) for (const u of [0, -0.3, 0.3, -0.6, 0.6]) { P.on = T.uid; P.r = T.r; P.y = surfOf(T); P.x = T.x + Math.cos(T.r) * u * T.w / 2; P.z = T.z - Math.sin(T.r) * u * T.w / 2; if (fits(P)) return true; }
@@ -399,12 +408,12 @@ export default function RoomGame({ audio, speak, onClose }) {
     const look = new THREE.Vector3(), tmp = new THREE.Vector3();
     const aim = (dist) => { const h = g.home; look.set(g.px, (h ? h.h * 0.2 : 1) * (g.near ? 0.7 : 1), g.pz); camera.position.set(look.x + Math.sin(g.yaw) * Math.cos(g.pitch) * dist, look.y + Math.sin(g.pitch) * dist, look.z + Math.cos(g.yaw) * Math.cos(g.pitch) * dist); camera.lookAt(look); camera.updateMatrixWorld(); };
     const fitCam = () => {   // 방 전체가 딱 들어오는 거리
-      if (!g.home) return; const { w, d, h } = g.home, pts = [[-1, -1, 0], [1, -1, 0], [-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]].map(([x, z, y]) => new THREE.Vector3(x * w / 2, y * h, z * d / 2));
+      if (!g.home) return; const cl = !!g.closet; if (cl) camera.clearViewOffset(); const { w, d, h } = g.home, pts = [[-1, -1, 0], [1, -1, 0], [-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]].map(([x, z, y]) => new THREE.Vector3(x * w / 2, y * h, z * d / 2));
       const { yaw, pitch, px, pz } = g; g.px = g.pz = 0; g.yaw = 40 * DEG; g.pitch = 42 * DEG; let lo = 3, hi = 40;
       for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; aim(m); const ok = pts.every(p => { tmp.copy(p).project(camera); return Math.abs(tmp.x) < 0.95 && Math.abs(tmp.y) < 0.9; }); if (ok) hi = m; else lo = m; }
-      g.yaw = yaw; g.pitch = pitch; g.dist = hi * (g.home.see || 1); g.px = px; g.pz = pz; g.dirty = true;
+      g.yaw = yaw; g.pitch = pitch; g.dist = hi * (g.home.see || 1); g.px = px; g.pz = pz; if (cl) lift(); g.dirty = true;
     };
-    const nearZoom = () => clamp(7.4 / g.dist * g.zoom, 0.2, 1);   // 유나 둘레 3m 쯤이 보이는 거리
+    const nearZoom = () => clamp((g.closet ? 4.3 : 7.4) / g.dist * g.zoom, 0.2, 1);   // 유나 둘레 3m 쯤이 보이는 거리
     let dprI = 0;
     const resize = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); };
     const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
@@ -464,7 +473,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const onUp = (e) => {
       if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (!act) return;
       if (act.pinch) { if (!ptrs.size) act = null; return; }
-      const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.moved || e.type === 'pointercancel') return;
+      const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.moved || g.closet || e.type === 'pointercancel') return;
       if (a.P) return;   // 옮기는 중인 가구를 콕 누른 것
       if (a.who) { select(null); tapWho(a.who); return; } pickWho(null);
       if (a.tapP) { audio.playFreq(660, 'sine', 0.07, 0.25); select(a.tapP); useItem(a.tapP); }
@@ -480,7 +489,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       let h = 0; y.root.rotation.x = 0; y.root.position.set(0, 0, 0); y.head.rotation.set(0, 0, Math.sin(t * 1.5) * 0.03);
       if (A.happy > 0) A.happy -= dt; if (A.dance > 0) { A.dance -= dt; if (A.dance <= 0) happy(1.5, A); }
       if (A.mode === 'walk') {
-        if (!stepPath(A, dt, 0.95) && A.mode === 'idle') A.next = Math.max(A.next, 1.2 + Math.random() * 2.5);
+        if (!stepPath(A, dt, A.rush && A.goal ? 2.4 : 0.95) && A.mode === 'idle') A.next = Math.max(A.next, 1.2 + Math.random() * 2.5);
         A.phase += dt * 9; const s = Math.sin(A.phase); set(s * 0.65, -s * 0.65, -s * 0.55, s * 0.55); h = Math.abs(s) * 0.025;
       } else if (A.mode === 'act') {
         A.until -= dt;
@@ -498,6 +507,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       } else {
         if (A.throwT > 0) { A.throwT -= dt; set(0, 0, 0, -2.6 + (0.5 - A.throwT) * 4); }
         else if (A.dance > 0) { const s = Math.sin(t * 8); set(s * 0.3, -s * 0.3, 0, 0, -1.6 - s * 0.7, 1.6 - s * 0.7); h = Math.abs(s) * 0.06; A.rot += Math.sin(t * 4) * dt * 1.6; }
+        else if (A.twirl > 0) { A.twirl -= dt; A.rot = A.rot0 + TAU * (1 - Math.max(0, A.twirl) / 1.3); set(0.12, -0.12, 0, 0, -1.0, 1.0); h = 0.012; if (A.twirl <= 0) { A.rot = A.rot0; happy(1.5, A); } }   // 새 옷 입고 한 바퀴
         else if (A.happy > 0) { set(0, 0, 0, 0, -2.5 - Math.sin(t * 12) * 0.25, 2.5 + Math.sin(t * 12) * 0.25); h = Math.abs(Math.sin(t * 7)) * 0.1; }
         else { set(0, 0, 0, 0); y.body.scale.y = 1 + Math.sin(t * 2) * 0.008; A.next -= dt; if (A.next <= 0 && !(act && act.moved)) { if (A !== Y) { guestNext(A); } else { A.next = 6; const q = g.home; walkTo((Math.random() - 0.5) * q.w * 0.85, (Math.random() - 0.3) * q.d * 0.7); } } }
       }
@@ -522,7 +532,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const waterMesh = () => { const H = g.H; if (H.water && !H.waterMesh) H.root.traverse(o => { if (o.isMesh && o.material.map === H.water) H.waterMesh = o; }); return H.waterMesh; };
     const loop = (now) => {
       raf = requestAnimationFrame(loop); const gap = now - last;
-      if (panelRef.current || !g.H || !g.home) { last = now; return; }   // 창이 열려 있으면 쉰다
+      if ((panelRef.current && panelRef.current !== 'closet') || !g.H || !g.home) { last = now; return; }   // 창이 열려 있으면 쉰다
       const dirty = g.dirty || !!act || g.items.some(P => P.drop), hot = dirty || g.fx.length > 0;
       if (!hot && gap < (kept ? step : 30)) return;
       last = now; const dt = Math.min(0.07, gap / 1000); t += dt; acc += dt;
@@ -559,6 +569,8 @@ export default function RoomGame({ audio, speak, onClose }) {
       // 고른 친구만 남긴다 (새로 고른 친구는 차례로 들어오고, 뺀 친구는 집에 간다)
       invite: (ids) => { const out = visiting.filter(v => !ids.includes(v)), add = ids.filter(v => !visiting.includes(v)); out.forEach(guestOut); visiting = [...ids]; add.forEach((v, i) => guestIn(v, i)); g.dirty = true; g.lastTouch = performance.now(); },
       who: (what) => { const A = g.who; if (!A) return; if (what === 'bye') { pickWho(null); say(VOICE.roomGuestBye()); float('👋', 2, A); guestOut(A.info.id); } else if (what === 'snack') snack(A); else if (what === 'party') party(); else if (what === 'ball') petBall(A); else petCare(A, what); },
+      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset,
+      dress: () => { if (!Y.clothes) return; Y.clothes.set(S.current.closet.wear).then(() => { if (!alive) return; float('✨', 3); Y.happy = 0; Y.rot0 = g.yaw; Y.twirl = 1.3; g.dirty = true; g.lastTouch = performance.now(); }).catch(() => tell('옷을 가져오지 못했어요. 인터넷 연결을 확인해 주세요')); },
       noWho: () => pickWho(null), petIn: (id) => { if (g.home) petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
       add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; popIn(P); place(P); select(P, true); reshadow(); store(); happy(1.6); return true; },
@@ -584,12 +596,12 @@ export default function RoomGame({ audio, speak, onClose }) {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 사고팔기 ──
-  const poor = (price) => { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomNeedMoney()); tell(`${fmtWon(price + RESERVE - shopMoney())} 더 모으면 살 수 있어요 (시장 볼 돈 ${fmtWon(RESERVE)}은 남겨 둬요)`); };
+  const poor = (price) => { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomNeedMoney()); tell(`${fmtBig(Math.ceil((price + RESERVE - shopMoney()) / 1e4) * 1e4)} 더 모으면 살 수 있어요 (시장 볼 돈 ${fmtWon(RESERVE)}은 남겨 둬요)`); };
   const moveIn = (id) => { S.current.cur = id; saveRoom(S.current); setPanel(null); sync(); E.current.openHome(id); };
   // 콕 누르면 바로 사지 않고 큰 그림과 '사기' 버튼을 보여 준다
   const ask = (kind, it) => { audio.playPopSound(); say(VOICE.roomAsk()); setWant({ kind, it }); };
   const noBuy = () => { audio.playFreq(440, 'sine', 0.08, 0.25); setWant(null); };
-  const doBuy = () => { const { kind, it } = want; setWant(null); if (kind === 'pet') adopt(it); else if (kind === 'home') buyHome(it); else if (kind === 'skin') useSkin(it); else putItem(it.id, 'buy'); };
+  const doBuy = () => { const { kind, it } = want; setWant(null); if (kind === 'outfit' || kind === 'hat') wearIt(kind, it); else if (kind === 'pet') adopt(it); else if (kind === 'home') buyHome(it); else if (kind === 'skin') useSkin(it); else putItem(it.id, 'buy'); };
   const buyHome = (h) => {
     if (!canPay(h.price)) { poor(h.price); return; } if (!pay(h.price)) return;
     const first = !S.current.homes.length; S.current.homes.push(h.id); S.current.layouts[h.id] = freshLayout(h.id);
@@ -629,6 +641,12 @@ export default function RoomGame({ audio, speak, onClose }) {
     else { const s = S.current.stash; s.splice(s.indexOf(id), 1); saveRoom(S.current); }
     sync();
   };
+  // 옷장: 산 옷은 누르면 바로 입고, 안 산 옷은 사기 창을 먼저 보여 준다. kind = outfit(옷) | hat(머리 장식)
+  const wearIt = (kind, it) => {
+    const c = S.current.closet, part = kind === 'hat' ? 'hat' : 'body'; if (c.wear[part] === it.id) return;
+    if (it.price && !c.own.includes(it.id)) { if (!canPay(it.price)) { poor(it.price); return; } if (!pay(it.price)) return; c.own.push(it.id); audio.playYum(); } else audio.playPopSound();
+    c.wear[part] = it.id; saveRoom(S.current); say(VOICE.roomWear()); E.current.dress(); sync();
+  };
   const useSkin = (s) => {
     const own = S.current.skins.includes(s.id) || HOME_BY_ID[S.current.cur][s.part] === s.id;
     if (!own) { if (!canPay(s.price)) { poor(s.price); return; } pay(s.price); S.current.skins.push(s.id); saveRoom(S.current); }
@@ -637,22 +655,26 @@ export default function RoomGame({ audio, speak, onClose }) {
   const open = (p) => { audio.playPopSound(); if (p === 'estate') say(VOICE.roomHello()); setWant(null); setPanel(p); if (E.current) { E.current.done(); E.current.noWho(); } };
   const close = () => { audio.playFreq(440, 'sine', 0.08, 0.25); setPanel(null); if (E.current) E.current.wake(); };
 
+  const clo = useRef(null); clo.current = () => { open('closet'); say(VOICE.roomCloset()); };
+  useEffect(() => { if (panel !== 'closet' && E.current) E.current.closeCloset(); }, [panel]);
+
   const s = S.current, home = ui.cur ? HOME_BY_ID[ui.cur] : null, lay = ui.cur ? s.layouts[ui.cur] : null;
   const count = (id) => s.stash.filter(x => x === id).length;
   return (
     <div className="room">
       <div className="room-bar">
         <button className="room-btn" onClick={onClose}><img src="/icons/shop.png" alt="" />유나마트</button>
-        <h2 className="room-title">{home ? `유나의 ${home.name}` : '유나의 방'}</h2>
+        <h2 className="room-title">{home ? home.name : '유나의 방'}</h2>
         {home && <>
           <button className="room-btn" onClick={() => E.current && E.current.night()}><img src={ui.night ? '/icons/shadow.png' : '/icons/story.png'} alt="" />{ui.night ? '낮으로' : '밤으로'}</button>
           <button className="room-btn is-pal" onClick={openInvite}><img src="/room/thumb/f_sarang.jpg" alt="" />친구 초대</button>
           <button className="room-btn is-pal" onClick={() => { open('pets'); say(VOICE.roomPets()); }}><img src="/room/thumb/p_dog.jpg" alt="" />반려동물</button>
+          {lay.items.some(i => ITEM_BY_ID[i.id].act === 'dress') && <button className="room-btn is-pal" onClick={() => { if (panel === 'closet') return; close(); E.current.done(); E.current.closet(); }}><img src="/room/thumb/o_princess.jpg" alt="" />옷장</button>}
           <button className="room-btn" onClick={() => open('stash')}><img src="/room/thumb/ui_box.png" alt="" />보관함{ui.stash ? ` ${ui.stash}` : ''}</button>
           <button className="room-btn is-main" onClick={() => open('store')}><img src="/room/thumb/ui_chair.png" alt="" />가구점</button>
         </>}
         <button className="room-btn" onClick={() => open('estate')}><img src="/icons/adventure.png" alt="" />부동산</button>
-        <div className="room-money"><img src="/room/thumb/ui_money.png" alt="가진 돈" />{fmtWon(ui.money)}</div>
+        <div className="room-money"><img src="/room/thumb/ui_money.png" alt="가진 돈" />{fmtBig(ui.money)}</div>
       </div>
 
       <div className="room-view" ref={wrapRef}>
@@ -682,17 +704,17 @@ export default function RoomGame({ audio, speak, onClose }) {
         {toast && <div className="room-toast" role="status">{toast}</div>}
 
         {panel === 'estate' && <div className="room-panel">
-          <div className="room-panel-head"><h3>부동산</h3><p>유나마트에서 번 돈으로 작은 집부터 차례로 살 수 있어요.</p>{home && <button className="room-x" onClick={close}>닫기</button>}</div>
+          <div className="room-panel-head"><h3>부동산</h3><p>유나마트에서 번 돈으로 작은 집부터 차례로 살 수 있어요. 실제 집값과 비슷해요.</p>{home && <button className="room-x" onClick={close}>닫기</button>}</div>
           <div className="room-homes">
             {HOMES.map((h, i) => {
               const own = s.homes.includes(h.id), here = h.id === ui.cur, lock = !own && i > 0 && !s.homes.includes(HOMES[i - 1].id), can = canPay(h.price, ui.money);
               return <div key={h.id} className={`room-home${lock ? ' is-lock' : ''}${here ? ' is-here' : ''}`}>
                 <img src={`/room/thumb/home_${h.id}.jpg`} alt="" />
-                <div><strong>{h.name}</strong><em>{h.size}</em><span>{h.desc}</span></div>
+                <div><strong>{h.name}</strong><em><b>{h.deal}</b>{h.size}</em><span>{h.desc}</span></div>
                 {here ? <button disabled>지금 사는 집</button>
                   : own ? <button className="is-go" onClick={() => { say(VOICE.roomMove()); moveIn(h.id); }}>이사 가기</button>
                     : lock ? <button onClick={() => { audio.playFreq(260, 'triangle', 0.14, 0.3); say(VOICE.roomOrder(HOMES[i - 1])); }}>{HOMES[i - 1].name} 다음에</button>
-                      : <button className={can ? 'is-buy' : 'is-poor'} onClick={() => ask('home', h)}>{fmtWon(h.price)}</button>}
+                      : <button className={can ? 'is-buy' : 'is-poor'} onClick={() => ask('home', h)}>{fmtBig(h.price)}</button>}
               </div>;
             })}
           </div>
@@ -718,14 +740,19 @@ export default function RoomGame({ audio, speak, onClose }) {
         {want && <div className="room-ask" onClick={noBuy}>
           <div role="dialog" aria-label={`${want.it.name} 사기`} onClick={(e) => e.stopPropagation()}>
             {want.kind === 'skin' ? <i style={want.it.tex || want.it.art ? { ...skinCss(want.it) } : { background: want.it.color }} />
-              : <img src={`/room/thumb/${want.kind === 'home' ? 'home_' : want.kind === 'pet' ? 'p_' : ''}${want.it.id}.jpg`} alt="" />}
+              : <img src={`/room/thumb/${want.kind === 'home' ? 'home_' : want.kind === 'pet' ? 'p_' : want.kind === 'outfit' ? 'o_' : want.kind === 'hat' ? 'h_' : ''}${want.it.id}.jpg`} alt="" />}
             <h3>{want.it.name}</h3>
-            <p><img src="/room/thumb/ui_money.png" alt="" />{fmtWon(want.it.price)}</p>
+            <p><img src="/room/thumb/ui_money.png" alt="" />{want.it.deal ? `${want.it.deal} ` : ''}{fmtBig(want.it.price)}</p>
             <div>
               <button onClick={noBuy}>안 살래요</button>
               <button className={canPay(want.it.price, ui.money) ? 'is-buy' : 'is-poor'} onClick={doBuy}>{canPay(want.it.price, ui.money) ? '사기' : '돈이 모자라요'}</button>
             </div>
           </div>
+        </div>}
+
+        {panel === 'closet' && home && <div className="room-closet">
+          {[['옷', 'outfit', 'body', 'o_', OUTFITS], ['머리', 'hat', 'hat', 'h_', HATS]].map(([t, kind, part, pre, l]) => <section key={kind}><h4>{t}</h4><div>{l.map(o => { const on = s.closet.wear[part] === o.id, own = !o.price || s.closet.own.includes(o.id); return <button key={o.id} className={on ? 'is-on' : ''} aria-pressed={on} onClick={() => !on && (own ? wearIt(kind, o) : ask(kind, o))}><img src={`/room/thumb/${pre}${o.id}.jpg`} alt="" /><strong>{o.name}</strong><em className={on || own || canPay(o.price, ui.money) ? '' : 'is-poor'}>{on ? '입는 중' : own ? '입기' : fmtWon(o.price)}</em></button>; })}</div></section>)}
+          <button className="room-x" onClick={close}>다 입었어요</button>
         </div>}
 
         {panel === 'invite' && home && <div className="room-panel">

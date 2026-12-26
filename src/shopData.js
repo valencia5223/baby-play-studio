@@ -1,6 +1,8 @@
 // 🛒 유나마트: 파는 물건·손님 주문·저장 (ShopGame.jsx 가 쓰고, 그림은 martArt.js, 안내 문장은 voiceLines.js 의 VOICE.shop*)
 // 손님은 요리 놀이의 동물 손님(KITCHEN_GUESTS)이 그대로 온다.
 
+import { KITCHEN_MENUS } from './kitchenData.js';
+
 export const SHOP_GOODS = [
   { id: 'apple', name: '사과', emoji: '🍎' },
   { id: 'banana', name: '바나나', emoji: '🍌' },
@@ -33,17 +35,17 @@ export const SHOP_GOODS = [
   { id: 'dogfood', name: '강아지 밥' }, { id: 'catfood', name: '고양이 밥' }, { id: 'dogsnack', name: '강아지 간식' }, { id: 'catcan', name: '고양이 캔' },
   { id: 'fishfood', name: '물고기 밥' }, { id: 'petball', name: '방울공' }, { id: 'petshampoo', name: '강아지 샴푸' }, { id: 'birdfood', name: '새 모이' },
   { id: 'picturebook', name: '그림책' }, { id: 'colorpaper', name: '색종이' }, { id: 'glue', name: '풀' }, { id: 'pencil', name: '연필' },
-  { id: 'paints', name: '물감' }, { id: 'notebook', name: '공책' }, { id: 'stickers', name: '스티커' }, { id: 'puzzlebox', name: '퍼즐' }
+  { id: 'paints', name: '물감' }, { id: 'notebook', name: '공책' }, { id: 'stickers', name: '스티커' }, { id: 'puzzlebox', name: '퍼즐' },
+  // 비싼 물건 (그림은 martPremium.js)
+  { id: 'fan', name: '선풍기' }, { id: 'toaster', name: '토스터' }, { id: 'ricecooker', name: '밥솥' }, { id: 'blender', name: '믹서기' },
+  { id: 'dryer', name: '드라이기' }, { id: 'microwave', name: '전자레인지' }, { id: 'vacuum', name: '청소기' }, { id: 'robotvac', name: '로봇 청소기' },
+  { id: 'tricycle', name: '세발자전거' }, { id: 'kickboard', name: '킥보드' }, { id: 'dollhouse', name: '인형의 집' }, { id: 'toykitchen', name: '장난감 주방' },
+  { id: 'beefset', name: '한우 선물 세트' }, { id: 'fruitbasket', name: '과일 바구니' }, { id: 'wholecake', name: '생일 케이크' }, { id: 'bouquet', name: '꽃다발' }
 ];
-// 카운터 간식: 재고 없이, 손님이 시키면 유나가 요리 놀이(KitchenGame 의 order 모드)로 바로 만들어 준다. id = 요리 놀이 메뉴 id
-export const COUNTER_GOODS = [
-  { id: 'kimbap', name: '김밥', emoji: '🍙' },
-  { id: 'hotdog', name: '핫도그', emoji: '🌭' },
-  { id: 'mandu', name: '만두', emoji: '🥟' },
-  { id: 'burger', name: '햄버거', emoji: '🍔' },
-  { id: 'donut', name: '도넛', emoji: '🍩' },
-  { id: 'icecream', name: '아이스크림', emoji: '🍦' }
-];
+// 카운터 음식: 재고 없이, 손님이 시키면 유나가 요리 놀이(KitchenGame 의 order 모드)로 바로 만들어 준다
+// 요리 놀이의 모든 메뉴에서 무작위로 나온다. 매대 물건과 id 가 겹쳐서(피자·쿠키…) 앞에 'k_' 를 붙인다 → menuOf(id) 가 요리 놀이 메뉴 id
+export const COUNTER_GOODS = KITCHEN_MENUS.map(m => ({ id: 'k_' + m.id, name: m.name }));
+export const menuOf = (id) => id.slice(2);
 export const COOK_IDS = COUNTER_GOODS.map(g => g.id);
 export const ASK_MAX_N = 1;   // 카운터에서 한 가지를 달라고 할 때 최대 개수
 export const GOOD_BY_ID = Object.fromEntries([...SHOP_GOODS, ...COUNTER_GOODS].map(g => [g.id, g]));
@@ -67,19 +69,30 @@ const PRICE_TABLE = {
   loaf: [2000, 5000], castella: [3000, 7000], rollcake: [5000, 11000], creambread: [1000, 3000], redbread: [1000, 3000], muffin: [2000, 4000], pie: [3000, 7000], macaron: [4000, 8000],
   dogfood: [6000, 12000], catfood: [6000, 12000], dogsnack: [2000, 5000], catcan: [1000, 3000], fishfood: [2000, 4000], petball: [2000, 4000], petshampoo: [4000, 9000], birdfood: [2000, 5000],
   picturebook: [5000, 10000], colorpaper: [1000, 3000], glue: [1000, 2000], pencil: [1000, 3000], paints: [4000, 8000], notebook: [1000, 3000], stickers: [1000, 3000], puzzlebox: [6000, 12000],
-  // 간식은 직접 만들어서 사는 값이 없다
-  kimbap: [0, 8000], hotdog: [0, 7000], mandu: [0, 9000], burger: [0, 14000], donut: [0, 6000], icecream: [0, 6000]
+  // 비싼 물건 (손님이 셀프계산대에서 하나씩 산다)
+  fan: [40000, 80000], toaster: [30000, 60000], ricecooker: [80000, 150000], blender: [40000, 80000], dryer: [30000, 60000], microwave: [70000, 130000], vacuum: [150000, 280000], robotvac: [250000, 450000],
+  tricycle: [60000, 120000], kickboard: [50000, 100000], dollhouse: [70000, 130000], toykitchen: [80000, 150000], beefset: [100000, 190000], fruitbasket: [40000, 80000], wholecake: [20000, 40000], bouquet: [20000, 40000]
 };
+// 요리 놀이 음식 값 (직접 만들어서 사는 값이 없다). 여기 없는 새 메뉴는 8천 원
+const COOK_PRICE = {
+  sandwich: 9000, pizza: 18000, skewer: 7000, friedegg: 5000, cake: 20000, kimbap: 8000, icecream: 6000, juice: 6000, cookie: 6000, riceball: 6000, ramen: 8000, donut: 6000,
+  omurice: 12000, hotdog: 7000, cupcake: 7000, cotton: 5000, mandu: 9000, tteokbokki: 9000, burger: 14000, spaghetti: 14000, curry: 13000, coffee: 6000, popcorn: 6000, bingsu: 13000,
+  bungeo: 5000, goguma: 6000, tteokgalbi: 15000, oikimchi: 8000, donkatsu: 15000, jelly: 5000, pudding: 6000, bibimbap: 13000, kimchijeon: 12000, gyeranmari: 9000, sodapop: 5000
+};
+COUNTER_GOODS.forEach(g => { PRICE_TABLE[g.id] = [0, COOK_PRICE[menuOf(g.id)] || 8000]; });
 export const PRICE = Object.fromEntries(Object.entries(PRICE_TABLE).map(([id, [buy, sell]]) => [id, { buy, sell }]));
 export const TOTAL_MAX = 200000;   // 손님 한 명이 낼 수 있는 가장 큰 돈 (음성 '모두 ○원이에요' 만들 범위)
 export const STOCK_MAX = 20;      // 매대 칸 하나에 놓을 수 있는 개수
-export const STOCK_START = 6;     // 처음 재고
+export const STOCK_START = 6;     // 처음 재고 (비싼 물건은 0)
+export const PREMIUM_MAX = 5;     // 비싼 물건은 다섯 개까지만 들여놓는다
 export const MONEY_START = 10000; // 처음 가진 돈
 export const MONEY_GOAL = 100000; // 십만 원 모일 때마다 축하
 export const BILLS = [50000, 10000, 5000, 1000];
 // 손님이 내는 지폐 (큰 돈부터)
 export function billsFor(total) { const out = []; let r = total; BILLS.forEach(v => { while (r >= v) { out.push(v); r -= v; } }); return out; }
 export const fmtWon = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
+// 큰돈은 억·만으로 (1억 5,000만원). 만 원 아래는 버린다
+export const fmtBig = (n) => { const m = Math.floor(n / 1e4), e = Math.floor(m / 1e4), r = m % 1e4; return n < 1e8 ? (n >= 1e7 && n % 1e4 === 0 ? `${m.toLocaleString('ko-KR')}만원` : fmtWon(n)) : `${e.toLocaleString('ko-KR')}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}원`; };
 // 읽는 말: 7000 → '칠천 원', 12000 → '만 이천 원'
 const DIG = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 function sino4(x) {
@@ -105,12 +118,18 @@ export const SHOP_UNITS = [
   { id: 'grocery', name: '라면·통조림', color: '#cf4436', kind: 'shelf', items: ['ramen', 'cupnoodle', 'tuna', 'jam', 'rice', 'cereal', 'ketchup', 'honey'] },
   { id: 'home', name: '생활용품', color: '#6a5bc9', kind: 'shelf', items: ['tissue', 'wipes', 'toothbrush', 'toothpaste', 'shampoo', 'soap', 'detergent', 'bandage'] },
   { id: 'toy', name: '장난감', color: '#d24a86', kind: 'shelf', items: ['bear', 'soccer', 'toycar', 'blocks', 'crayons', 'sketchbook', 'bubbles', 'balloon'] },
-  // lv = 본점을 이 단계까지 넓히면 생기는 진열대
+  { id: 'gadget', name: '가전', color: '#3d5a80', kind: 'shelf', premium: true, items: ['fan', 'toaster', 'blender', 'dryer', 'ricecooker', 'microwave', 'vacuum', 'robotvac'] },
+  { id: 'gift', name: '선물·큰 장난감', color: '#b5457a', kind: 'shelf', premium: true, items: ['bouquet', 'wholecake', 'fruitbasket', 'kickboard', 'tricycle', 'dollhouse', 'toykitchen', 'beefset'] },
+  // lv = 본점을 이 단계까지 넓히면 생기는 진열대 (이 목록은 lv 순서대로 둘 것)
   { id: 'frozen', name: '냉동식품', color: '#3a8fc4', kind: 'fridge', lv: 2, items: ['icebar', 'pizza', 'nugget', 'fdumpling', 'cutlet', 'icepack', 'tteokbokki', 'icetub'] },
   { id: 'bread', name: '빵', color: '#b9772e', kind: 'shelf', lv: 2, items: ['loaf', 'castella', 'rollcake', 'creambread', 'redbread', 'muffin', 'pie', 'macaron'] },
   { id: 'pet', name: '반려동물', color: '#3f9a72', kind: 'shelf', lv: 3, items: ['dogfood', 'catfood', 'dogsnack', 'catcan', 'fishfood', 'petball', 'petshampoo', 'birdfood'] },
   { id: 'book', name: '책·문구', color: '#4a63b8', kind: 'shelf', lv: 3, items: ['picturebook', 'colorpaper', 'glue', 'pencil', 'paints', 'notebook', 'stickers', 'puzzlebox'] }
 ];
+export const UNITS_PER_SCREEN = 6;   // 화면 하나에 보이는 진열대 수. 더 많으면 매장이 옆으로 길어진다
+export const PREMIUM_IDS = SHOP_UNITS.filter(u => u.premium).flatMap(u => u.items);
+export const isPremium = (id) => PREMIUM_IDS.includes(id);
+export const stockMax = (id) => (isPremium(id) ? PREMIUM_MAX : STOCK_MAX);
 // 본점 넓히기: 한 단계마다 건물이 옆으로 길어지고 진열대 2칸·셀프계산대가 늘어난다
 export const MART_LV = [null, { name: '동네 마트', price: 0 }, { name: '큰 마트', price: 5000000 }, { name: '대형 마트', price: 15000000 }];
 // 판촉 행사: 돈을 내면 sec 초 동안 손님이 몰려온다. 값은 본점 크기만큼 곱한다 (promoPrice)
@@ -131,11 +150,16 @@ export const SHOP_ISLANDS = [
   { id: 'veg', name: '채소·고기·생선', color: '#2c8a4b', items: ['carrot', 'tomato', 'corn', 'lettuce', 'potato', 'onion', 'meat', 'fish'] }
 ];
 // 시장 진열 묶음 (간식은 직접 만들어서 없다)
-export const MARKET_GROUPS = [...SHOP_ISLANDS, ...SHOP_UNITS].map(u => ({ id: u.id, label: u.name, color: u.color, lv: u.lv || 1, items: u.items }));
+export const MARKET_GROUPS = [...SHOP_ISLANDS, ...SHOP_UNITS].map(u => ({ id: u.id, label: u.name, color: u.color, lv: u.lv || 1, premium: !!u.premium, items: u.items }));
 export const groupsAt = (lv) => MARKET_GROUPS.filter(g => g.lv <= lv);
-export function arrangeCounter() { return shuffle(COUNTER_GOODS.map(g => g.id)); }
+// 카운터 진열장에 보이는 음식 6가지 (want = 손님이 시킨 것은 꼭 들어간다)
+export function arrangeCounter(want = null) { const l = shuffle(COOK_IDS.filter(id => id !== want)).slice(0, want ? 5 : 6); return want ? shuffle([want, ...l]) : l; }
 
-export const ASK_RATE = 0.2;   // 계산대에서 카운터 물건을 달라고 하는 손님 비율
+// 유나 계산대에는 음식을 함께 시키는 손님만 온다. 나머지는 모두 셀프계산대로 간다
+export const COUNTER_EVERY = [50, 80];   // 음식 시키는 손님이 오는 간격(초)
+// 비싼 물건 고르기: 값에 반비례 (꽃다발·케이크는 자주, 로봇 청소기는 아주 가끔)
+const pickPremium = (l) => { const w = l.map(id => 1 / PRICE[id].sell); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) <= 0) return l[i]; return l[0]; };
+export const PREMIUM_RATE = 0.06;        // 셀프계산대 손님이 비싼 물건을 하나 사는 비율 (매대에 있을 때만). 비쌀수록 드물다
 export const BASKET_MIN = 3, BASKET_MAX = 6;   // 유나 계산대 손님 바구니에 담기는 물건 수 (간식 포함)
 export const SELF_MIN = 5, SELF_MAX = 10;      // 셀프계산대 손님은 더 많이 산다
 
@@ -148,24 +172,25 @@ const qtyOf = (big, self) => (big ? pickOf(self ? [2, 2, 3, 3, 4] : [2, 2, 3, 3,
 
 // 카운터 주문: 간식 한 가지 한 개 → { lines: [{ item, n }], item, n }
 export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return { lines: [{ item, n: 1 }], item, n: 1 }; }
-// 손님 한 명의 장보기: 매대에서 스스로 고르는 물건(self, 1개 이상) + 가끔 계산대에서 부탁(ask)
+// 손님 한 명의 장보기: 매대에서 스스로 고르는 물건 + 유나 계산대 손님은 음식 주문(ask). inv 를 주면 셀프 손님이 매대에 있는 비싼 물건도 가끔 산다
 //  → { steps: [{ kind: 'self', item, n }], ask: 주문|null, payBy, big }
-export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE) {
+export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE, inv = {}) {
   const big = Math.random() < bigRate;
-  const ask = !self && Math.random() < ASK_RATE ? makeCounterOrder() : null;
+  const ask = self ? null : makeCounterOrder();
   const min = big ? (self ? 8 : 4) : self ? SELF_MIN : BASKET_MIN, max = self ? SELF_MAX : BASKET_MAX - (ask ? ask.n : 0);
   const fav = SHOP_FAV[guestId];
-  let pool = shuffle(groupsAt(lv).flatMap(g => g.items));
+  let pool = shuffle(groupsAt(lv).filter(g => !g.premium).flatMap(g => g.items));
   if (fav && Math.random() < 0.5) pool = [fav, ...pool.filter(id => id !== fav)];
   const selfN = min + Math.floor(Math.random() * (max - min + 1));
   const steps = pool.slice(0, selfN).map(item => ({ kind: 'self', item, n: qtyOf(big, self) }));
+  if (self) { const l = PREMIUM_IDS.filter(id => inv[id] > 0); if (l.length && Math.random() < PREMIUM_RATE) steps.splice(Math.floor(Math.random() * steps.length), 1, { kind: 'self', item: pickPremium(l), n: 1 }); }
   // 유나 계산대는 모두 더해 TOTAL_MAX 까지만 (읽어 줄 음성이 있는 값)
   if (!self) { const sum = () => steps.reduce((a, s) => a + PRICE[s.item].sell * s.n, ask ? PRICE[ask.item].sell * ask.n : 0); while (sum() > TOTAL_MAX) { const s = steps.filter(x => x.n > 1).sort((a, b) => PRICE[b.item].sell * b.n - PRICE[a.item].sell * a.n)[0]; if (!s) break; s.n -= 1; } }
   return { steps, ask, big, payBy: Math.random() < 0.5 ? 'card' : 'cash' };
 }
 
 const KEY = 'bps_shop_v1';
-const freshInv = () => Object.fromEntries(Object.keys(PRICE).filter(id => !COOK_IDS.includes(id)).map(id => [id, STOCK_START]));
+const freshInv = () => Object.fromEntries(Object.keys(PRICE).filter(id => !COOK_IDS.includes(id)).map(id => [id, isPremium(id) ? 0 : STOCK_START]));
 // 저장: { version: 2, lv(본점 크기 1~3), money(원), inv: { 물건: 개수 }, earned(판 돈), spent(산 돈) }. v1(동전 수)은 동전 1개 = 천 원으로
 export function loadShop() {
   let s = null;
@@ -174,7 +199,7 @@ export function loadShop() {
   if (!s || typeof s !== 'object') return base;
   if (s.version === 2) {
     const inv = freshInv();
-    Object.keys(inv).forEach(id => { const n = s.inv && s.inv[id]; if (typeof n === 'number') inv[id] = Math.max(0, Math.min(STOCK_MAX, n)); });
+    Object.keys(inv).forEach(id => { const n = s.inv && s.inv[id]; if (typeof n === 'number') inv[id] = Math.max(0, Math.min(stockMax(id), n)); });
     return { ...base, lv: Math.max(1, Math.min(LV_MAX, Math.round(+s.lv) || 1)), money: Math.max(0, +s.money || 0), inv, earned: +s.earned || 0, spent: +s.spent || 0 };
   }
   if (typeof s.coins === 'number') base.money = MONEY_START + s.coins * 1000;

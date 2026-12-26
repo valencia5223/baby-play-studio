@@ -106,7 +106,7 @@ export async function buildHome(home) {
   const { w, d, h } = home, root = new THREE.Group(), T = 0.14, solids = [], keeps = [], blocks = { b: [], l: [], f: [], r: [] }, sides = {}, doors = [];
   const shade = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const ghost = (m) => { m.userData.ghost = true; m.renderOrder = 2; return m; }, veil = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, depthWrite: false }), edge = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.28, depthWrite: false }), rimM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false });
-  const white = std('#f8f6f1', 0.5), cap = std('#d9d4cb', 0.9), frame = std('#fbf9f5', 0.45);
+  const white = std('#f8f6f1', 0.5), cap = std('#d9d4cb', 0.9), frame = home.lattice ? std('#7a4a2b', 0.6) : std('#fbf9f5', 0.45);
   const parts = { wall: [], floor: null };
 
   // 바닥 판
@@ -134,19 +134,22 @@ export async function buildHome(home) {
     parts.wall.push({ m, len, dim: side === 'f' || side === 'r' });
     // 창틀·유리
     holes.forEach(q => {
-      const [a, b] = U(q), cw = b - a, ch = q.y1 - q.y0, n = Math.max(1, Math.round(cw / (home.id === 'pent' ? 1.35 : 1.0))), f = 0.045;
+      const [a, b] = U(q), cw = b - a, ch = q.y1 - q.y0, n = Math.max(1, Math.round(cw / (home.glass ? 1.35 : 1.0))), f = 0.045;
       const bar = (x, y, bw, bh, z = -0.05, bd = 0.09) => put(g, new THREE.BoxGeometry(bw, bh, bd), frame, x, y, z);
       bar((a + b) / 2, q.y0 + f / 2, cw, f); bar((a + b) / 2, q.y1 - f / 2, cw, f); bar(a + f / 2, (q.y0 + q.y1) / 2, f, ch - f * 2); bar(b - f / 2, (q.y0 + q.y1) / 2, f, ch - f * 2);
       for (let i = 1; i < n; i++) bar(a + cw * i / n, (q.y0 + q.y1) / 2, f, ch - f * 2);
       if (q.y0 > 0.4) put(g, rbox(cw + 0.12, 0.035, 0.17, 0.01), white, (a + b) / 2, q.y0 - 0.012, 0.03);
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), std('#dfeef5', 0.05, { transparent: true, opacity: 0.1, depthWrite: false })); glass.position.set((a + b) / 2, (q.y0 + q.y1) / 2, -0.06); g.add(glass);
-      if (home.id !== 'pent') {   // 커튼
-        const cloth = fabric({ studio: '#ffe08f', villa: '#f9bfca', apt: '#fff3da', house: '#b9e2d3' }[home.id], { side: THREE.DoubleSide }), top = Math.min(h - 0.06, q.y1 + 0.13), bot = q.y0 > 0.4 ? q.y0 - 0.12 : 0.03;
+      if (home.lattice) {   // 한옥 창살
+        const wd = std('#8a5a36', 0.6), nx = Math.round(cw / 0.17), ny = Math.round(ch / 0.21); for (let i = 1; i < nx; i++) put(g, new THREE.BoxGeometry(0.014, ch, 0.02), wd, a + cw * i / nx, (q.y0 + q.y1) / 2, -0.03); for (let i = 1; i < ny; i++) put(g, new THREE.BoxGeometry(cw, 0.014, 0.02), wd, (a + b) / 2, q.y0 + ch * i / ny, -0.028);
+      } else if (!home.glass) {   // 커튼
+        const cloth = fabric({ studio: '#ffe08f', villa: '#f9bfca', apt: '#fff3da', house: '#b9e2d3' }[home.id] || home.curtain, { side: THREE.DoubleSide }), top = Math.min(h - 0.06, q.y1 + 0.13), bot = q.y0 > 0.4 ? q.y0 - 0.12 : 0.03;
         put(g, cyl(0.012, 0.012, cw + 0.5, 10), std('#8a7256', 0.4, { metalness: 0.5 }), (a + b) / 2, top, 0.085, [0, 0, Math.PI / 2]);
         [-1, 1].forEach(k => { const cwid = Math.min(0.36, cw * 0.2), q2 = new THREE.PlaneGeometry(cwid, top - bot, 36, 6), p = q2.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getX(i) / cwid; p.setZ(i, Math.sin(v * Math.PI * 9) * 0.026 * (1.15 - p.getY(i) / (top - bot) * 0.5)); } q2.computeVertexNormals(); put(g, q2, cloth, k < 0 ? a - 0.06 + cwid * 0.2 : b + 0.06 - cwid * 0.2, (top + bot) / 2, 0.085); });
         blocks[side].push([q.x0 - 0.22, q.x1 + 0.22, bot, top + 0.04]);
       }
     });
+    if (home.lattice) { const wd = std('#7a4a2b', 0.65), n = Math.round(len / 2.6); put(g, rbox(len, 0.17, 0.1, 0.02), wd, 0, h - 0.09, 0.05); for (let i = 0; i <= n; i++) { const x = -len / 2 + 0.07 + (len - 0.14) * i / n; if (!holes.some(q => { const [a, b] = U(q); return x > a - 0.09 && x < b + 0.09; }) && !(side === 'l' && x < -(d / 2 - 1.15) && x > -(d / 2 - 0.1))) put(g, rbox(0.13, h, 0.07, 0.02), wd, x, h / 2, 0.035); } }   // 한옥 들보와 기둥
     // 걸레받이 (바닥까지 내려오는 창과 문 앞은 비움)
     const gaps = holes.filter(q => q.y0 < 0.15).map(U); if (side === 'l' && home.door) gaps.push([-(d / 2 - 0.1), -(d / 2 - 0.1 - 0.95)]);
     let x = -len / 2; [...gaps.sort((p, q) => p[0] - q[0]), [len / 2, len / 2]].forEach(([p, q]) => { if (p - x > 0.05) put(g, new THREE.BoxGeometry(p - x, 0.09, 0.016), white, (x + p) / 2, 0.045, 0.008); x = Math.max(x, q); });
@@ -156,7 +159,7 @@ export async function buildHome(home) {
 
   // 현관문 (왼쪽 벽 앞쪽 끝)
   {
-    const u = -(d / 2 - 0.1 - 0.475), dm = std({ studio: '#9ed6c6', villa: '#9cc9ec', apt: '#f8b3c1', house: '#8fcbb9', pent: '#c5b5ee' }[home.id], 0.5), gold = std('#c9a45c', 0.3, { metalness: 0.9 });
+    const u = -(d / 2 - 0.1 - 0.475), dm = std({ studio: '#9ed6c6', villa: '#9cc9ec', apt: '#f8b3c1', house: '#8fcbb9', pent: '#c5b5ee' }[home.id] || home.front, 0.5), gold = std('#c9a45c', 0.3, { metalness: 0.9 });
     put(left, rbox(0.95, 2.1, 0.05, 0.01), white, u, 1.05, 0.0); put(left, rbox(0.84, 2.03, 0.05, 0.01), dm, u, 1.015, 0.014);
     [1.5, 0.62].forEach((y, i) => { put(left, rbox(0.6, i ? 0.72 : 0.78, 0.012, 0.005), dm, u, y, 0.042); });
     put(left, new THREE.SphereGeometry(0.03, 16, 12), gold, u + 0.33, 1.0, 0.085); put(left, cyl(0.012, 0.012, 0.05, 10), gold, u + 0.33, 1.0, 0.055, [Math.PI / 2, 0, 0]);
@@ -182,7 +185,7 @@ export async function buildHome(home) {
     Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   }));
   // 방: 천장까지 올라간 반투명 벽 + 가까이 가면 열리는 문
-  parts.div = []; const DW = 0.8, DH = 2.0, th = 0.09, doorCol = { studio: ['#f9b4c3'], villa: ['#9ed6c6', '#f9b4c3'], apt: ['#9cc9ec', '#ffd98a', '#f9b4c3'], house: ['#f9b4c3', '#9cc9ec', '#ffd98a'], pent: ['#f9b4c3', '#9cc9ec', '#ffd98a'] }[home.id];
+  parts.div = []; const DW = 0.8, DH = 2.0, th = 0.09, doorCol = { studio: ['#f9b4c3'], villa: ['#9ed6c6', '#f9b4c3'], apt: ['#9cc9ec', '#ffd98a', '#f9b4c3'], house: ['#f9b4c3', '#9cc9ec', '#ffd98a'], pent: ['#f9b4c3', '#9cc9ec', '#ffd98a'] }[home.id] || home.doors;
   const inner = (x, z, len, turn, y0 = 0) => {   // 가운데(x, z), 길이, 돌아간 벽인지, 아래 높이(문 위 벽)
     const H = h - y0, m = ghost(new THREE.Mesh(new THREE.BoxGeometry(len, H, th), [rimM, rimM, rimM, rimM, veil, veil])), g = new THREE.Group(), c = new THREE.Mesh(m.geometry, shade); g.position.set(x, 0, z); if (turn) g.rotation.y = Math.PI / 2; m.position.y = c.position.y = y0 + H / 2; c.castShadow = true; c.renderOrder = -3; g.add(m, c); parts.div.push({ m, L: len, H });
     if (!y0) { put(g, new THREE.BoxGeometry(len, 0.07, th + 0.03), white, 0, 0.035, 0); solids.push(turn ? { x, z, hw: th / 2 + 0.03, hd: len / 2 } : { x, z, hw: len / 2, hd: th / 2 + 0.03 }); }
@@ -257,7 +260,7 @@ export async function buildHome(home) {
   const [dayT, nightT] = await Promise.all([loadTex(`view_${home.view}.jpg`, { srgb: true }), home.night ? loadTex(`view_${home.night}.jpg`, { srgb: true }) : null]);
   const addView = (side, len) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.9, len * 0.475 * 1.9), new THREE.MeshBasicMaterial({ map: dayT, toneMapped: false }));
-    const y = home.id === 'pent' ? 0.2 : home.id === 'apt' ? 0.9 : 1.1;
+    const y = home.view === 'canary_wharf' ? 0.2 : home.id === 'apt' ? 0.9 : home.id === 'beach' ? 1.3 : 1.1;
     if (side === 'b') m.position.set(0, y, -d / 2 - 1.6); else { m.position.set(-w / 2 - 1.6, y, 0); m.rotation.y = Math.PI / 2; m.material.map = dayT && dayT.clone(); if (m.material.map) { m.material.map.offset.x = 0.45; m.material.map.needsUpdate = true; } }
     views.push(m); return m;
   };

@@ -50,6 +50,7 @@ function wear(y, obj, { size = 1, fit = false, lambert = false, cast = false }) 
     if (A.floor != null && sit > 0) {   // 쪼그려 앉을 때 발이 바닥 아래로 들어가지 않게
       const low = Math.min(...legs.map(l => l.ft.getWorldPosition(P).y)) - legs[0].foot.y - A.floor; if (low < 0) { box.position.y -= low; box.updateMatrixWorld(true); }
     }
+    y.sitK = sit; if (y.onSync) y.onSync(sit, l0 - l1);   // 치마 (yunaClothes)
     put(head.b, q3.copy(y.head.quaternion).multiply(head.q));
     if (!face.open) return;
     const joy = A.happy > 0 || A.dance > 0 || A.kind === 'slide' && act; if (t > wink + 0.14 || wink > t + 9) wink = t + 2 + Math.random() * 3;

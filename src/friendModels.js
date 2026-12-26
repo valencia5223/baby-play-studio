@@ -2,7 +2,7 @@
 //  - 원점 = 발바닥 가운데, 앞이 +z. 팔·다리·머리 묶음은 그대로 두고 그 안의 조각만 재질별로 합쳐 그리기 횟수를 줄인다(pack)
 import * as THREE from 'three';
 import { mergeStatic } from './advMerge.js';
-import { makePet } from './AdventureExtras.js';
+import { makeFurPet } from './petModel.js';
 import { fur as furMat, boxUV } from './roomBase.js';
 import { dressKid } from './peopleModel.js';
 
@@ -110,30 +110,4 @@ export function makeGuest(f) {
 }
 
 // 반려동물: { root, body, legs, head, tail }
-export function makeRoomPet(id) {
-  if (id === 'dog' || id === 'cat') { const p = makePet(id); pack(p.body, [...p.legs, p.head, p.tail]); p.root.scale.setScalar(1.35); return p; }
-  const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(); root.add(body); body.add(head, tail);
-  const dark = L('#2b1d16'), white = L('#ffffff'), blush = L('#ff9fb0'), legs = [];
-  const leg = (x, y, z, m, r = 0.026) => { const p = new THREE.Group(); p.position.set(x, y, z); body.add(p); ball(p, r, m, 0, -y + r * 0.55, 0.01, [1, 0.6, 1.5]); if (y > 0.07) mk(p, new THREE.CylinderGeometry(r * 0.6, r * 0.6, y - 0.02, 8), m, 0, -y / 2, 0); legs.push(p); };
-  const eyes = (x, y, z, r) => [-1, 1].forEach(k => { ball(head, r, dark, k * x, y, z, [1, 1.15, 0.6]); ball(head, r * 0.34, white, k * x + r * 0.3, y + r * 0.45, z + r * 0.5); ball(head, r * 1.25, blush, k * x * 1.55, y - r * 2, z - r * 0.8, [1, 0.6, 0.4]); });
-  if (id === 'rabbit') {
-    const fur = L('#f7ece3'), f2 = L('#ffffff'), pink = L('#f9b8c6');
-    ball(body, 0.115, fur, 0, 0.13, -0.03, [0.95, 0.95, 1.2]); ball(body, 0.08, f2, 0, 0.12, 0.05, [0.95, 1, 0.9]);
-    head.position.set(0, 0.25, 0.09); ball(head, 0.1, fur, 0, 0, 0, [1.05, 0.96, 1]); ball(head, 0.045, f2, 0, -0.03, 0.075, [1.25, 0.8, 0.7]); ball(head, 0.013, pink, 0, -0.012, 0.107, [1.3, 0.9, 0.6]); eyes(0.052, 0.012, 0.084, 0.017);
-    [-1, 1].forEach(k => { ball(head, 0.034, fur, k * 0.042, 0.15, -0.02, [0.85, 2.8, 0.55], [-0.15, 0, k * -0.16]); ball(head, 0.021, pink, k * 0.043, 0.15, -0.002, [0.8, 3, 0.4], [-0.15, 0, k * -0.16]); });
-    tail.position.set(0, 0.14, -0.17); ball(tail, 0.045, f2, 0, 0, 0); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => leg(a * 0.06, 0.06, b > 0 ? 0.07 : -0.09, b > 0 ? f2 : fur, b > 0 ? 0.027 : 0.036));
-  } else if (id === 'hamster') {
-    const fur = L('#f0a858'), f2 = L('#fff6e8'), pink = L('#f9b8c6');
-    ball(body, 0.105, fur, 0, 0.105, -0.02, [1.02, 0.92, 1.12]); ball(body, 0.085, f2, 0, 0.088, 0.03, [0.98, 0.88, 1]);
-    head.position.set(0, 0.17, 0.075); ball(head, 0.088, fur, 0, 0, 0, [1.1, 0.95, 0.95]); [-1, 1].forEach(k => { ball(head, 0.046, f2, k * 0.042, -0.03, 0.052, [1, 0.85, 0.8]); ball(head, 0.032, fur, k * 0.065, 0.078, -0.01, [1, 1, 0.5]); ball(head, 0.02, pink, k * 0.065, 0.078, 0.007, [1, 1, 0.4]); });
-    ball(head, 0.011, pink, 0, -0.008, 0.088); eyes(0.045, 0.016, 0.073, 0.016);
-    tail.position.set(0, 0.09, -0.14); ball(tail, 0.018, pink, 0, 0, 0); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => leg(a * 0.055, 0.045, b > 0 ? 0.07 : -0.07, pink, 0.022));
-  } else {   // 병아리
-    const y = L('#ffdb4d'), y2 = L('#ffc929'), or = L('#ff922b');
-    ball(body, 0.1, y, 0, 0.14, -0.01, [1, 0.95, 1.1]); [-1, 1].forEach(k => ball(body, 0.055, y2, k * 0.09, 0.14, -0.01, [0.4, 0.8, 1.2], [0.25, 0, 0]));
-    head.position.set(0, 0.255, 0.05); ball(head, 0.078, y, 0, 0, 0); mk(head, new THREE.ConeGeometry(0.022, 0.045, 10), or, 0, -0.008, 0.092, { r: [Math.PI / 2, 0, 0], s: [1.2, 1, 0.8] }); eyes(0.038, 0.018, 0.066, 0.014);
-    [-0.25, 0, 0.25].forEach(a => ball(head, 0.012, y2, a * 0.05, 0.085, -0.005, [0.8, 2, 0.8], [0, 0, -a]));
-    tail.position.set(0, 0.17, -0.11); ball(tail, 0.035, y2, 0, 0, 0, [0.8, 0.6, 1.2], [0.5, 0, 0]); [-1, 1].forEach(k => leg(k * 0.042, 0.075, 0, or, 0.024));
-  }
-  pack(body, [...legs, head, tail]); root.scale.setScalar(1.3); return { root, body, legs, head, tail, kind: id };
-}
+export const makeRoomPet = makeFurPet;

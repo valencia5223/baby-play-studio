@@ -5,7 +5,7 @@ import { REGIONS, REGION_BY_ID, HOME_REGION, STAFF_MAX, hireCost, staffRate, min
 import { KITCHEN_GUESTS, GUEST_BY_ID } from './kitchenData.js';
 import { GUEST_FN } from './KitchenGame.jsx';
 import { drawYunaClerk } from './DanceGame.jsx';
-import { fmtWon, MART_LV, LV_MAX } from './shopData.js';
+import { fmtWon, fmtBig, MART_LV, LV_MAX } from './shopData.js';
 import { canPay, pay, RESERVE, shopMoney } from './roomData.js';
 import { VOICE } from './voiceLines.js';
 import './branch.css';
@@ -87,7 +87,7 @@ export default function BranchMap({ audio, say, money, onClose, drawGood, lv, on
       <div className="br-head">
         <h3>전국 유나마트</h3>
         <p>매장 {opened + 1}곳{income ? <>, 1분에 <b>{fmtWon(income)}</b>씩 벌어요</> : ''}</p>
-        <span className="br-money"><img src="/room/thumb/ui_money.png" alt="가진 돈" />{fmtWon(money)}</span>
+        <span className="br-money"><img src="/room/thumb/ui_money.png" alt="가진 돈" />{fmtBig(money)}</span>
         <button onClick={onClose}>마트로 돌아가기</button>
       </div>
       <div className="br-body">

@@ -1,7 +1,8 @@
 // 🛒 유나마트 그림: 포장 상품(병·캔·상자·봉지…)·매장(벽 진열대·과일 매대·셀프계산대)·배치. ShopGame.jsx 가 쓴다
 //  - 상품은 u = 반지름쯤 되는 크기로 원점 가운데에 그린다 (ShopGame 의 drawGood 이 한 번 그려 두고 복사)
 //  - 매장과 물건은 화면 크기·재고가 바뀔 때만 다시 그려 두고 통째로 복사한다 (아이패드에서 가볍게)
-import { SHOP_UNITS, SHOP_ISLANDS, PRICE, unitsAt } from './shopData.js';
+import { SHOP_UNITS, SHOP_ISLANDS, PRICE, unitsAt, UNITS_PER_SCREEN, isPremium } from './shopData.js';
+import { PREMIUM_FN } from './martPremium.js';
 
 const TAU = Math.PI * 2;
 const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
@@ -86,6 +87,7 @@ const FORM = {
 const mk = (form, o) => (c, u) => FORM[form](c, u, o);
 const ballOf = (x, y, r, col) => (c, u) => { const g = c.createRadialGradient(x * u - r * u * 0.35, y * u - r * u * 0.4, 0, x * u, y * u, r * u); g.addColorStop(0, shade(col, 0.5)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.35)); c.fillStyle = g; c.beginPath(); c.arc(x * u, y * u, r * u, 0, TAU); c.fill(); };
 export const MART_FN = {
+  ...PREMIUM_FN,
   // 본점을 넓히면 들어오는 물건
   icebar: mk('bag', { col: '#38a3d8', txt: '아이스바', pic: 'icebar' }),
   pizza: mk('box', { col: '#d9482b', w: 1.7, h: 1.5, band: '#fff3d6', txt: '피자', pic: 'pizza' }),
@@ -155,7 +157,7 @@ export function martLayout(W, H, lv = 1) {
       backY: H * (phone ? 0.475 : 0.435), laneY: H * 0.695, laneD: H * 0.015, isl: { y0: H * (phone ? 0.49 : 0.455), y1: H * (phone ? 0.55 : 0.53), y2: H * (phone ? 0.58 : 0.57) }, islX: [[0.13, 0.46], [0.55, 0.98]], gaps: [0.09, 0.505],
       counterX: W * 0.41, counterY: H * 0.655, d: H * 0.06, caseCols: 3, caseRows: 2, gx: W * 0.545, bx: W * 0.7, br: Math.min(W * 0.082, H * 0.06), px: W * 0.88, pr: Math.min(W * 0.1, H * 0.078),
       queueX: W * 0.45, doorX: W * 0.054, stackX: W * 0.125, speed: 0.2, kx: [0.1, 0.285], kw: W * 0.165, ky: H * 0.8, kyk: 1.3, selfQ: 0.38 };
-  const units = unitsAt(lv), n = units.length, n0 = unitsAt(1).length, rows = phone ? 2 : 1, per = n / rows, uw = (L.ux[1] - L.ux[0]) * W / (n0 / rows), th = (L.shelfBot - L.shelfTop + (phone ? 0 : 0)) / (n / per), head = phone ? H * 0.026 : 0;
+  const units = unitsAt(lv), n = units.length, n0 = UNITS_PER_SCREEN, rows = phone ? 2 : 1, per = n / rows, uw = (L.ux[1] - L.ux[0]) * W / (n0 / rows), th = (L.shelfBot - L.shelfTop + (phone ? 0 : 0)) / (n / per), head = phone ? H * 0.026 : 0;
   L.per = per; L.units = units.map((_, i) => { const t = Math.floor(i / per), k = i % per; return { x0: L.ux[0] * W + uw * k + W * 0.004, x1: L.ux[0] * W + uw * (k + 1) - W * 0.004, y0: L.shelfTop + th * t + (t ? head : 0), y1: L.shelfTop + th * (t + 1) }; });
   Object.assign(L, land ? { yx: W * 0.868, yy: H * 0.83, yS: H * 0.31, px: W * 0.952, pr: Math.min(W * 0.042, H * 0.075), bx: W * 0.775, gx: W * 0.665 } : { yx: W * 0.825, yy: H * 0.72, yS: Math.min(H * 0.21, W * 0.32), px: W * 0.94, pr: W * 0.052, bx: W * 0.685, gx: W * 0.545 });   // yx·yy·yS = 계산대에 선 유나
   L.signH = phone ? H * 0.024 : H * (land ? 0.045 : 0.034); L.phone = phone; L.lv = lv; L.W0 = W;
@@ -185,7 +187,7 @@ function paintStore(c, L) {
   for (let i = 0; i < 6; i++) { const x = W * (i + 0.5) / 6; c.fillStyle = '#fff'; c.save(); c.shadowColor = '#fffbe0'; c.shadowBlur = 14; rr(c, x - W * 0.055, L.ceil * 0.3, W * 0.11, L.ceil * 0.4, 3); c.fill(); c.restore(); }
   // 간판 띠
   c.fillStyle = lg(c, 0, L.ceil, 0, L.fasc, [[0, '#269463'], [1, BRAND]]); c.fillRect(0, L.ceil, W, L.fasc - L.ceil); c.fillStyle = SUN; c.fillRect(0, L.fasc - H * 0.007, W, H * 0.007); c.fillStyle = lg(c, 0, L.fasc, 0, L.fasc + H * 0.03, [[0, 'rgba(30,50,60,0.25)'], [1, 'rgba(30,50,60,0)']]); c.fillRect(0, L.fasc, W, H * 0.03);
-  (L.lv > 1 ? [L.W0 / 2, W - L.W0 / 2] : [W / 2]).forEach(mid => { const h = L.fasc - L.ceil, y = L.ceil + h * 0.46; c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `${h * 0.7}px ${JUA}`; const tw = c.measureText('유나마트').width, x = mid - tw / 2 + h * 0.42; c.shadowColor = 'rgba(0,40,20,0.5)'; c.shadowBlur = 4; c.shadowOffsetY = 2; c.fillStyle = '#fff'; c.fillText('유나마트', x, y + h * 0.03); c.fillStyle = SUN; c.beginPath(); c.arc(x - h * 0.52, y, h * 0.32, 0, TAU); c.fill(); c.restore(); c.strokeStyle = BRAND_D; c.lineWidth = h * 0.07; c.lineCap = 'round'; c.beginPath(); c.arc(x - h * 0.52, y + h * 0.02, h * 0.16, 0.3, Math.PI - 0.3); c.stroke(); c.fillStyle = BRAND_D; [-1, 1].forEach(k => { c.beginPath(); c.arc(x - h * 0.52 + k * h * 0.11, y - h * 0.07, h * 0.035, 0, TAU); c.fill(); });
+  (L.W > L.W0 ? [L.W0 / 2, W - L.W0 / 2] : [W / 2]).forEach(mid => { const h = L.fasc - L.ceil, y = L.ceil + h * 0.46; c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `${h * 0.7}px ${JUA}`; const tw = c.measureText('유나마트').width, x = mid - tw / 2 + h * 0.42; c.shadowColor = 'rgba(0,40,20,0.5)'; c.shadowBlur = 4; c.shadowOffsetY = 2; c.fillStyle = '#fff'; c.fillText('유나마트', x, y + h * 0.03); c.fillStyle = SUN; c.beginPath(); c.arc(x - h * 0.52, y, h * 0.32, 0, TAU); c.fill(); c.restore(); c.strokeStyle = BRAND_D; c.lineWidth = h * 0.07; c.lineCap = 'round'; c.beginPath(); c.arc(x - h * 0.52, y + h * 0.02, h * 0.16, 0.3, Math.PI - 0.3); c.stroke(); c.fillStyle = BRAND_D; [-1, 1].forEach(k => { c.beginPath(); c.arc(x - h * 0.52 + k * h * 0.11, y - h * 0.07, h * 0.035, 0, TAU); c.fill(); });
     if (!L.phone) { c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,0.85)'; c.font = `${h * 0.3}px ${JUA}`; c.textAlign = 'left'; c.fillText('신선한 하루', W * 0.02, y); c.textAlign = 'right'; c.fillText('오늘도 반가워요', W * 0.98, y); } });
   // 바닥: 반짝이는 큰 타일
   c.fillStyle = lg(c, 0, fy, 0, H, [[0, '#d5dae0'], [0.35, '#e9ecef'], [1, '#f6f7f8']]); c.fillRect(0, fy, W, fh); c.save(); c.beginPath(); c.rect(0, fy, W, fh); c.clip();
@@ -214,12 +216,16 @@ function paintStore(c, L) {
     const ph = (y2 - y1) * 0.66; c.fillStyle = G.color; rr(c, (x0 + x1) / 2 - ph * 3, y1 + (y2 - y1) * 0.28, ph * 6, ph, ph * 0.2); c.fill(); fit(c, G.name, (x0 + x1) / 2, y1 + (y2 - y1) * 0.28 + ph * 0.54, ph * 5.6, ph * 0.72, '#fff');
   });
 }
-const tag = (c, x, y, h, cell) => { const out = cell.n <= 0, t = out ? '품절' : PRICE[cell.id].sell.toLocaleString('ko-KR'); c.font = `${h * 0.86}px ${JUA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(t).width + h * 0.6; c.fillStyle = out ? '#e5484d' : '#fff'; rr(c, x - w / 2, y - h / 2, w, h, h * 0.18); c.fill(); c.fillStyle = out ? '#fff' : '#1e2b4a'; c.fillText(t, x, y + h * 0.05); };
+const tag = (c, x, y, h, cell) => { const wait = cell.n <= 0 && isPremium(cell.id), out = cell.n <= 0 && !wait, t = out ? '품절' : PRICE[cell.id].sell.toLocaleString('ko-KR'); c.font = `${h * 0.86}px ${JUA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(t).width + h * 0.6; c.fillStyle = out ? '#e5484d' : wait ? '#dfe4ea' : '#fff'; rr(c, x - w / 2, y - h / 2, w, h, h * 0.18); c.fill(); c.fillStyle = out ? '#fff' : wait ? '#6b7688' : '#1e2b4a'; c.fillText(t, x, y + h * 0.05); };
 function paintCell(c, cell, drawGood) {
   const { x, base, w, h, n, id, row } = cell;
   if (cell.isl) {   // 수북이 쌓인 과일
     const r = Math.min(w * 0.13, h * 0.5), k = Math.min(n, 6) * 2; [[-0.1, -0.42], [0.13, -0.42], [-0.34, -0.42], [0.36, -0.42], [0.02, -0.78], [-0.23, -0.78], [0.25, -0.78], [-0.1, -1.1], [0.14, -1.1], [-0.33, -1.02], [0.35, -1.02], [0.02, -1.32]].slice(0, k).sort((a, b) => a[1] - b[1]).forEach(([dx, dy], q) => drawGood(c, id, x + dx * w, base + dy * h * 0.85, r * 1.15, (q % 3 - 1) * 0.16));
     if (row || n <= 0) tag(c, x, base + h * 0.02, Math.max(8, h * 0.32), cell); return;   // 뒷줄 값표는 앞줄 과일에 가려서 품절일 때만 (누르면 값이 나온다)
+  }
+  if (isPremium(id)) {   // 비싼 물건은 크게 하나씩. 아직 안 들여놓은 것은 흐리게 보여 준다
+    const R = Math.min(w * 0.3, h * 0.47), Y = base - R * 0.96; if (n <= 0) { c.save(); c.globalAlpha = 0.28; drawGood(c, id, x, Y, R); c.restore(); } else { if (n > 1) drawGood(c, id, x - R * 0.72, Y - R * 0.12, R * 0.82); drawGood(c, id, x + (n > 1 ? R * 0.5 : 0), Y, R); }
+    tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell); return;
   }
   const r = Math.min(w * 0.17, h * 0.45), y = base - r * 0.98, back = Math.min(3, Math.max(0, n - 3));   // 앞줄 3개 + 뒷줄 (뒤는 살짝 위·어둡게)
   for (let i = 0; i < back; i++) drawGood(c, id, x + (i - (back - 1) / 2) * w * 0.3, y - r * 0.28, r * 0.93); if (back) { c.fillStyle = 'rgba(50,60,75,0.16)'; c.fillRect(x - w * 0.48, y - r * 1.4, w * 0.96, r * 2.3); }

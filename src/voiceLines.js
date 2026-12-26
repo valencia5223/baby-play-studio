@@ -240,7 +240,7 @@ export const VOICE = {
   shopWide: () => '마트를 더 넓혀 볼까요?',
   shopWideOk: () => '우와! 유나마트가 넓어졌어요! 새로운 물건도 들어왔어요!',
   roomAsk: () => '이거 살까요?',
-  shopWrong: (got, want) => `음, 그건 ${attachJosa(got.name, '이에요/예요')}. ${attachJosa(want.name, '을/를')} 찾아 주세요!`,
+  shopWrong: (want) => `음, 그거 말고 ${attachJosa(want.name, '을/를')} 찾아 주세요!`,
   shopFind: (want) => `${attachJosa(want.name, '이/가')} 어디 있을까요? 반짝반짝 빛나는 걸 눌러 보세요!`,
   shopPay: () => '와! 고맙습니다! 여기 돈이요! 지폐를 콕 눌러서 받아 주세요!',
   shopPayShort: () => '고맙습니다! 여기 돈이요!',
@@ -288,6 +288,8 @@ export const VOICE = {
   roomSit: () => '아, 편하다!',
   roomSleep: () => '코 자요. 잘 자요!',
   roomNice: () => '우와, 정말 예쁘다!',
+  roomCloset: () => '유나 옷장이에요! 어떤 옷을 입어 볼까요?',
+  roomWear: () => '우와, 정말 잘 어울려요!',
   roomInvite: () => '누구를 집에 초대할까요?',
   roomGuest: (f) => `딩동! ${f.animal || attachJosa(f.name, '이/가').endsWith('가') ? attachJosa(f.name, '이/가') : f.name + '이가'} 놀러 왔어요!`,
   roomGuestHi: () => '안녕! 같이 놀자!',
@@ -799,7 +801,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.shopNothing(), VOICE.shopMarket(), VOICE.shopNoMoney(), VOICE.shopShelfFull());
   for (let n = 1000; n <= TOTAL_MAX; n += 1000) lines.push(VOICE.shopTotal(n));
   BILLS.forEach(v => lines.push(VOICE.shopBill(v)));
-  lines.push(VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomRefund(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomPotty(), VOICE.roomHands(), VOICE.roomSleep(), VOICE.roomNice());
+  lines.push(VOICE.roomCloset(), VOICE.roomWear(), VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomRefund(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomPotty(), VOICE.roomHands(), VOICE.roomSleep(), VOICE.roomNice());
   lines.push(VOICE.roomInvite(), VOICE.roomGuestHi(), VOICE.roomGuestBye(), VOICE.roomGuestFull(), VOICE.roomParty(), VOICE.roomSnack(), VOICE.roomPets(), VOICE.roomPetFull(), VOICE.roomPetFeed(), VOICE.roomPetWash(), VOICE.roomPetClean(), VOICE.roomPetBall());
   [...DAYCARE_FRIENDS, ...ANIMAL_FRIENDS].forEach(f => lines.push(VOICE.roomGuest(f)));
   PETS.forEach(p => lines.push(VOICE.roomPetNew(p), VOICE.roomPetHungry(p)));
@@ -825,8 +827,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   TRANSFERS.forEach(x => lines.push(VOICE.townMetroTransfer(SPOT_BY_ID[x.id], x.line)));   // 갈아타는 역 (금정·사당)
   COUNTER_GOODS.forEach(a => {
     for (let n = 1; n <= ASK_MAX_N; n++) lines.push(VOICE.shopAsk(a, n));
-    lines.push(VOICE.shopFind(a));
-    COUNTER_GOODS.forEach(b => { if (a.id !== b.id) lines.push(VOICE.shopWrong(a, b)); });
+    lines.push(VOICE.shopFind(a), VOICE.shopWrong(a));
   });
   KITCHEN_GUESTS.forEach(g => lines.push(VOICE.kitchenArrive(g), VOICE.kitchenFav(g), VOICE.kitchenYum(g), VOICE.kitchenYumFav(g)));
   KITCHEN_MENUS.forEach(m => lines.push(VOICE.kitchenMenu(m)));
