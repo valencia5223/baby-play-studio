@@ -57,10 +57,15 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
 | `models/alarm_clock_01.glb`, `models/rubber_duck_toy.glb` (줄인 것) | [Poly Haven](https://polyhaven.com/models) | CC0 |
-| `tex/*` (바닥·벽 재질, `view_*.jpg` 창밖 풍경은 HDRI 를 잘라 만듦) | [Poly Haven](https://polyhaven.com) | CC0 |
+| `tex/*` (바닥·벽 재질, `real_*` 천·털·나무(`ash_veneer`)·페인트 질감, 유나 청바지 `denim_fabric_04`, `view_*.jpg` 창밖 풍경은 HDRI 를 잘라 만듦) | [Poly Haven](https://polyhaven.com) | CC0 |
 | `thumb/ui_*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
 
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
+
+## 유나마트 엄마·아빠·유나 (`public/mart/mom.webp`, `dad.webp`, `yuna.webp`)와 유나의 방 유나 (`public/room/yuna.glb`)
+
+- [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) 의 `Female_Adult_03`·`Business_Male_02` 모델에 자세를 잡아 찍은 그림, 유나 몸은 `Female_Child_01` 을 고쳐 만든 것(얼굴·머리·옷은 직접 만듦) — MIT License, Copyright (c) 2020 Microsoft
+- MIT 전문: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## 전국 유나마트 지도
 

@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VOICE } from './voiceLines.js';
 import { fmtWon } from './shopData.js';
 import { makeYuna } from './AdventureGame.jsx';
+import { dressYuna } from './yunaModel.js';
 import { HOMES, HOME_BY_ID, ROOM_CATS, ROOM_ITEMS, ITEM_BY_ID, SKINS, SKIN_BY_ID, GIFT_ITEM, RESERVE, shopMoney, canPay, pay, refund, takeFood, loadRoom, saveRoom, freshLayout } from './roomData.js';
 import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, FRIEND_BY_ID, PETS, PET_BY_ID, HUNGRY_MS, DIRTY_MS } from './friendsData.js';
 import { makeGuest, makeRoomPet } from './friendModels.js';
@@ -96,7 +97,7 @@ export default function RoomGame({ audio, speak, onClose }) {
 
     // ── 유나 ──
     const Y = { w: new THREE.Group(), y: makeYuna(), x: 0, z: 0.6, rot: 0.6, mode: 'idle', path: [], phase: 0, next: 4, task: null, act: null, until: 0 };
-    Y.w.add(Y.y.root); Y.y.root.rotation.order = 'YXZ'; Y.y.root.traverse(o => { o.castShadow = false; }); Y.blob = makeBlob(0.3, 0.26, 0.42); Y.w.visible = Y.blob.visible = false; scene.add(Y.w, Y.blob);
+    Y.w.add(Y.y.root); Y.y.root.rotation.order = 'YXZ'; Y.y.root.traverse(o => { o.castShadow = false; }); Y.blob = makeBlob(0.3, 0.26, 0.42); Y.w.visible = Y.blob.visible = false; scene.add(Y.w, Y.blob); dressYuna(Y.y).then(() => { g.dirty = true; }).catch(() => {});
     const box = (P) => ({ x: P.x, z: P.z, hw: P.w / 2, hd: P.d / 2, r: P.r });
     const blockers = () => [...(g.H ? g.H.solids : []), ...g.items.filter(P => (P.it.kind === 'floor' && !(P.it.act === 'robot' && P.lit)) || (P.it.kind === 'top' && !P.on)).map(box)];
     let grid = null;   // 가구가 그대로면 빈칸 지도를 다시 쓴다
@@ -491,7 +492,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         else if (A.happy > 0) { set(0, 0, 0, 0, -2.5 - Math.sin(t * 12) * 0.25, 2.5 + Math.sin(t * 12) * 0.25); h = Math.abs(Math.sin(t * 7)) * 0.1; }
         else { set(0, 0, 0, 0); y.body.scale.y = 1 + Math.sin(t * 2) * 0.008; A.next -= dt; if (A.next <= 0 && !(act && act.moved)) { if (A !== Y) { guestNext(A); } else { A.next = 6; const q = g.home; walkTo((Math.random() - 0.5) * q.w * 0.85, (Math.random() - 0.3) * q.d * 0.7); } } }
       }
-      A.w.position.set(A.x, h, A.z); A.w.rotation.y = A.rot; A.blob.position.set(A.x, 0.006, A.z); A.blob.visible = A.mode !== 'act';
+      A.w.position.set(A.x, h, A.z); A.w.rotation.y = A.rot; A.blob.position.set(A.x, 0.006, A.z); A.blob.visible = A.mode !== 'act'; if (y.sync) y.sync(A, t);
     };
     // 돌아가는 가전: 선풍기 날개 · 세탁기 · 냉장고 문 · 로봇 청소기
     const live = (P, dt) => {
@@ -550,7 +551,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       skin: async (part, id) => { S.current.layouts[g.home.id][part] = id; saveRoom(S.current); if (g.H) await g.H.setSkin(part, id); g.dirty = true; happy(1.6); },
       wake: () => { g.dirty = true; g.lastTouch = performance.now(); }
     };
-    if (import.meta.env.DEV) window.__room = Object.assign(E.current, { makeGuest, makeRoomPet, FRIEND_BY_ID });
+    if (import.meta.env.DEV) window.__room = Object.assign(E.current, { makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp });
     if (S.current.cur) openHome(S.current.cur); else { setUi(u => ({ ...u, busy: false })); say(VOICE.roomHello()); }
     const hidden = () => { g.dirty = true; last = performance.now(); }; document.addEventListener('visibilitychange', hidden);
     return () => {

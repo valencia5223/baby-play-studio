@@ -3,15 +3,16 @@
 //  - 움직이는 부분은 part(이름): door(여닫이) · spin(앞을 보고 도는 것) · roll(바닥에서 도는 것), 불이 들어오는 재질은 lit()
 import * as THREE from 'three';
 import { mergeStatic } from './advMerge.js';
-import { canvasTex, std, fabric, woodMat, put, rbox, cyl, soft, rnd } from './roomBase.js';
+import { canvasTex, std, fabric, fur, cotton, paint, woodMat, put, rbox, cyl, soft, rnd } from './roomBase.js';
 
 const PI = Math.PI, V2 = (a) => a.map(p => new THREE.Vector2(...p));
 const HEX = { white: '#fffdf9', cream: '#fff1da', pink: '#f9b4c3', rose: '#f58ea6', mint: '#a5dcc9', teal: '#6fc3b2', yellow: '#ffd878', sky: '#a6d2f3', blue: '#74b2e8', lav: '#cbbcf1', coral: '#ff9c86', brown: '#c99463', dark: '#4b4050', gray: '#d9dee6' };
 const cache = new Map(), memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
-const C = (k, rough = 0.42) => memo(k + rough, () => std(HEX[k] || k, rough));                 // 칠한 나무·플라스틱
+const C = (k, rough = 0.42) => memo(k + rough, () => paint(HEX[k] || k, rough));                 // 칠한 나무·플라스틱
 const F = (k) => memo('f' + k, () => fabric(HEX[k] || k));                                    // 천
 const W = () => memo('wood', () => woodMat('#f6dcb6'));                                       // 밝은 자작나무
-const M = () => memo('metal', () => std('#e6eaf0', 0.28, { metalness: 0.7 }));
+const M = () => memo('metal', () => std('#dfe3e8', 0.2, { metalness: 0.95 }));                 // 스테인리스
+const S = (k) => memo('s' + k, () => cotton(HEX[k] || k));                                    // 면 (이불·베개)
 const EYE = () => C('#3b3038', 0.2);
 
 const ball = (g, r, m, x, y, z, sc, rot) => { const o = put(g, new THREE.SphereGeometry(r, 24, 16), m, x, y, z, rot); if (sc) o.scale.set(...sc); return o; };
@@ -34,17 +35,17 @@ const face = (g, x, y, z, s = 1, { cheek = true, gap = 0.05 } = {}) => {
 };
 const part = (g, name, x, y, z, build) => { const s = new THREE.Group(); s.name = name; build(s); mergeStatic(s); s.traverse(o => { if (o.isMesh) o.userData.keep = true; }); s.position.set(x, y, z); g.add(s); return s; };
 const lit = (g, geo, color, x, y, z, rot, em = '#ffcf8a') => { const m = memo('lit' + color + em, () => std(color, 0.85, { emissive: em, emissiveIntensity: 0, side: THREE.DoubleSide })), o = put(g, geo, m, x, y, z, rot); o.castShadow = false; o.userData.keep = o.userData.glow = true; return o; };
-const pillow = (g, k, y, z, w = 0.5) => put(g, soft(w, 0.12, 0.3, { r: 0.06, puff: 0.045, wrinkle: 0.004, seed: 7 }), F(k), 0, y, z, [0.2, 0, 0]);
+const pillow = (g, k, y, z, w = 0.5) => put(g, soft(w, 0.12, 0.3, { r: 0.06, puff: 0.045, wrinkle: 0.006, seed: 7 }), S(k), 0, y, z, [0.2, 0, 0]);
 const bedding = (g, w, d, y, k, dots) => {   // 매트리스 + 이불 (무늬는 별·동그라미)
-  put(g, soft(w, 0.16, d, { r: 0.05, puff: 0.012 }), F('white'), 0, y - 0.08, 0);
+  put(g, soft(w, 0.16, d, { r: 0.05, puff: 0.012 }), S('white'), 0, y - 0.08, 0);
   const t = canvasTex(256, 256, (c, q) => { c.fillStyle = HEX[k]; c.fillRect(0, 0, q, q); const r = rnd(8); for (let i = 0; i < 16; i++) { const x = (i % 4 + 0.5 + (i / 4 | 0) % 2 * 0.5) * 64 % 256, yy = ((i / 4 | 0) + 0.5) * 64; c.fillStyle = dots === 'star' ? '#fff3b8' : ['#ffffff', '#ffe9a8', '#ffffff'][i % 3]; c.beginPath(); if (dots === 'star') for (let j = 0; j < 10; j++) { const a = j * PI / 5 + r() * 0.05, s = j % 2 ? 5 : 11; c.lineTo(x + Math.sin(a) * s, yy - Math.cos(a) * s); } else c.arc(x, yy, 7, 0, 7); c.fill(); } });
   put(g, soft(w + 0.05, 0.12, d * 0.62, { r: 0.06, puff: 0.045, wrinkle: 0.007, seed: 3, seg: 26 }), fabric('#ffffff', { map: t }), 0, y + 0.015, d * 0.18);
-  put(g, soft(w + 0.05, 0.075, 0.22, { r: 0.036, puff: 0.014, wrinkle: 0.004, seed: 5 }), F('white'), 0, y + 0.065, -d * 0.1);
+  put(g, soft(w + 0.05, 0.075, 0.22, { r: 0.036, puff: 0.014, wrinkle: 0.006, seed: 5 }), S('white'), 0, y + 0.065, -d * 0.1);
   pillow(g, 'white', y + 0.055, -d / 2 + 0.24, w * 0.62);
 };
 const books = (g, x0, x1, y, z, seed = 1, h = 0.2) => { const r = rnd(seed * 97 + 5), ks = ['coral', 'yellow', 'mint', 'sky', 'lav', 'pink', 'blue']; let x = x0; while (x < x1 - 0.02) { const w = 0.018 + r() * 0.02, q = h * (0.72 + r() * 0.28); put(g, new THREE.BoxGeometry(w - 0.002, q, 0.15), C(ks[r() * 7 | 0], 0.7), x + w / 2, y + q / 2, z); x += w; } };
 const animal = (g, k, o = {}) => {   // 앉아 있는 인형 (귀 모양만 다름)
-  const f = memo('fur' + k, () => fabric(HEX[k] || k, { bumpScale: 2 })), l = F(o.belly || 'cream'), s = (r, m, x, y, z, sc, rot) => ball(g, r, m, x, y, z, sc, rot);
+  const f = memo('fur' + k, () => fur(HEX[k] || k)), l = F(o.belly || 'cream'), s = (r, m, x, y, z, sc, rot) => ball(g, r, m, x, y, z, sc, rot);
   s(0.1, f, 0, 0.105, 0, [1, 1.05, 0.9]); s(0.07, l, 0, 0.1, 0.038, [0.95, 1, 0.85]); s(0.105, f, 0, 0.29, 0.012, [1.1, 0.96, 0.96]);
   [-1, 1].forEach(q => {
     if (o.ear === 'long') { s(0.034, f, q * 0.05, 0.44, -0.005, [0.85, 2.7, 0.55], [0, 0, q * -0.16]); s(0.02, F('pink'), q * 0.052, 0.445, 0.012, [0.8, 2.9, 0.4], [0, 0, q * -0.16]); } else { s(0.04, f, q * 0.085, 0.372, 0, [1, 1, 0.6]); s(0.024, l, q * 0.085, 0.372, 0.016, [1, 1, 0.45]); }

@@ -13,7 +13,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { KITCHEN_GUESTS, GUEST_BY_ID } from './kitchenData.js';
 import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.jsx';
 import { drawYunaClerk } from './DanceGame.jsx';
-import { LOOKS, pose, rigOf, drawPerson } from './RadishGame.jsx';
+import { loadParents, drawParent, drawClerk } from './martPeople.js';
 import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
 import { GOOD_BY_ID, COOK_IDS, arrangeCounter, makeVisit, loadShop, saveShop, PRICE, STOCK_MAX, MONEY_GOAL, billsFor, fmtWon, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, PROMOS, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
@@ -587,20 +587,15 @@ function drawPromoBack(ctx, g, L, t) {
   if (id === 'balloon') return;
   // 시식: 엄마·아빠가 입구에서 걸어 들어와 쟁반을 들고, 지나가는 손님에게 하나씩 건넨다 (건네는 때는 moveCusts 의 g.promo.give)
   tasters(L).forEach((x1, k) => {
-    const look = LOOKS[k ? 'dad' : 'mom'], s = S * (k ? 1.12 : 1.05), x0 = L.W * 0.05, el = t - g.promo.t0, dur = 1.2 + (x1 - x0) / (S * 1.7), on = clamp01(el / dur), walk = on < 1;
-    const x = x0 + (x1 - x0) * on, y = L.backY, gv = g.promo.give && g.promo.give[k], q = gv ? (t - gv.t) / 1.1 : 2, giving = !walk && q < 1, ext = giving ? Math.sin(q * Math.PI) : 0, dir = giving ? gv.dir : k ? -1 : 1, food = TASTES[(k + (gv ? gv.n : 0)) % TASTES.length];
-    drawSprite(ctx, g, `parent${k}`, x, y, s * 1.5, s * 1.25, t, walk || giving ? 0.034 : 0.07, (c) => {
-      const st = pose(walk ? 'walk' : 'stand', look, s, { t: t + k, phase: el * 9 }), P = look.P, sh = -(P.leg + P.torso * 0.62) * s;
-      st.handsRel = false; st.hands = [[s * (0.2 + ext * 0.2), sh + s * (0.12 - ext * 0.14)], [s * 0.2, sh + s * 0.16]]; const rig = rigOf(look, st);
-      drawPerson(c, look, rig, { x: 0, y: 0, dir: walk ? 1 : dir, t: t + k, face: giving ? 'laugh' : 'smile', blush: 0.3 });
-      c.save(); c.scale(walk ? 1 : dir, 1); const h = rig.arms[1], tx = h.hx + s * 0.09, ty = h.hy - s * 0.015; c.fillStyle = '#ffffff'; c.strokeStyle = '#c9d1da'; c.lineWidth = Math.max(1, s * 0.01); ell(c, tx, ty, s * 0.17, s * 0.045); c.fill(); c.stroke();
-      TASTES.slice(0, 3).forEach((id, i) => drawGood(c, id, tx + (i - 1) * s * 0.095, ty - s * 0.045, s * 0.05, 0)); if (giving) drawGood(c, food, rig.arms[0].hx + s * 0.03, rig.arms[0].hy - s * 0.03, s * 0.06, 0); c.restore();
-    });
+    const who = k ? 'dad' : 'mom', m = S * 0.98, s = m * (k ? 1.8 : 1.66), x0 = L.W * 0.05, el = t - g.promo.t0, dur = 1.2 + (x1 - x0) / (S * PARENT_V), on = clamp01(el / dur), walk = on < 1;
+    const x = x0 + (x1 - x0) * on, y = L.backY, gv = g.promo.give && g.promo.give[k], q = gv ? (t - gv.t) / 1.2 : 2, giving = !walk && q < 1, ext = giving ? Math.min(1, Math.sin(q * Math.PI) * 1.3) : 0, dir = walk ? 1 : giving ? gv.dir : k ? -1 : 1;
+    const fr = walk ? Math.floor((x - x0) / (m * 1.08) * 8) % 8 : giving ? 14 + Math.round(ext * 5) : (t + k * 1.7) % 3.6 < 0.14 ? 13 : 8 + Math.floor((t + k) * 1.4) % 5, r = m * 0.058;
+    drawParent(ctx, who, fr, x, y, m, dir, (px, py) => TASTES.forEach((id, i) => drawGood(ctx, id, px + (i - 0.8) * r * 1.5, py - r * 0.75, r, 0)), giving ? (hx, hy) => drawGood(ctx, TASTES[(k + gv.n) % TASTES.length], hx, hy - r * 0.8, r, 0) : null);
     if (walk) return;
     const bw = S * 0.62, h = S * 0.2, by = y - s * 1.06 - h; ctx.fillStyle = '#d6336c'; ctx.beginPath(); ctx.roundRect(x - bw / 2, by, bw, h, h * 0.4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `${h * 0.62}px ${JUA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('맛보세요', x, by + h * 0.54);
   });
 }
-const TASTES = ['cheese', 'apple', 'ham'];
+const TASTES = ['cheese', 'apple', 'ham'], PARENT_V = 1.25;   // 걷는 빠르기 (손님 키 배수/초)
 const tasters = (L) => L.islX.map(([a, b]) => (a + b) / 2 * L.W);
 function drawPromoTop(ctx, g, L, t) {
   const S = L.S, fest = g.promo.id === 'fest', pop = easeOut((t - g.promo.t0) / 0.6);
@@ -1005,7 +1000,7 @@ function Mart({ audio, speak, active, act }) {
   const openPromo = () => {
     const g = G.current; if (!g || g.cook || g.promo) return;
     if (g.t < g.promoRest) { audio.playFreq(330, 'triangle', 0.14, 0.3); say(VOICE.shopPromoRest()); return; }
-    g.market = 'promo'; audio.playPopSound(); say(VOICE.shopPromoAsk()); sync();
+    g.market = 'promo'; loadParents(); audio.playPopSound(); say(VOICE.shopPromoAsk()); sync();
   };
   const doPromo = (p) => {
     const g = G.current, won = promoPrice(p, g.lv); if (!g || g.promo) return;
@@ -1096,7 +1091,7 @@ function Mart({ audio, speak, active, act }) {
       if (t > g.nextSelfT) spawn(true);
       if (g.promo) { if (hold) g.promo.until += dt; if (t > g.promo.until) endPromo(); }
       if (g.promo && g.promo.id !== 'balloon' && act.current) tasters(L).forEach((x, k) => {   // 엄마·아빠 옆을 지나는 손님이 한 입 맛본다
-        const pr = g.promo, gv = (pr.give = pr.give || [])[k]; if (t - pr.t0 < 1.2 + (x - L.W * 0.05) / (L.S * 1.7) || (gv && t - gv.t < 1.6)) return;
+        const pr = g.promo, gv = (pr.give = pr.give || [])[k]; if (t - pr.t0 < 1.2 + (x - L.W * 0.05) / (L.S * PARENT_V) || (gv && t - gv.t < 1.6)) return;
         const c = g.custs.find(o => !o.tasted && o.yk < 0.35 && ['walk', 'pick'].includes(o.state) && Math.abs(o.px - x) < L.S * 0.75); if (!c) return;
         c.tasted = true; pr.give[k] = { t, dir: Math.sign(c.px - x) || 1, n: gv ? gv.n + 1 : 0 }; later(() => { c.mouthUntil = G.current.t + 1; c.happyUntil = G.current.t + 1.4; hearts(c.px, c.py - L.S * c.sc * 1.1, 3); }, 550);
       });
@@ -1203,7 +1198,7 @@ function Mart({ audio, speak, active, act }) {
         // ── 계산대 ──
         {   // 계산대의 유나 (율동의 유나): 찍을 땐 바구니로 손을 뻗고, 인사할 땐 손을 흔든다
           const sf = g.scanFly, e = sf ? t - sf.t0 : 9, reach = e < 1.05 ? Math.sin(clamp01(e / 1.05) * Math.PI) : 0, wave = g.phase === 'bye' || g.phase === 'thanks', S = L.yS;
-          drawSprite(ctx, g, 'yuna', L.yx, L.yy, S * 1.0, S * 1.12, t, reach > 0 || wave ? 0.034 : 0.07, (c) => drawYunaClerk(c, S, t, { l: [-0.17 - reach * 0.12, 0.2 - reach * 0.07], r: [0.17 - reach * 0.1, 0.2 - reach * 0.05], wave, laugh: wave || g.phase === 'pay' }));
+          if (!drawClerk(ctx, L.yx, L.yy - S * 0.03, S * 0.88, t, { reach, wave, laugh: g.phase === 'pay' })) drawSprite(ctx, g, 'yuna', L.yx, L.yy, S * 1.0, S * 1.12, t, reach > 0 || wave ? 0.034 : 0.07, (c) => drawYunaClerk(c, S, t, { l: [-0.17 - reach * 0.12, 0.2 - reach * 0.07], r: [0.17 - reach * 0.1, 0.2 - reach * 0.05], wave, laugh: wave || g.phase === 'pay' }));
         }
         drawCounterFg(ctx, W, H, L); if (g.promo) { drawPromoTop(ctx, g, L, t); const b = promoBar.current; if (b) b.style.width = `${clamp01((g.promo.until - t) / PROMO_BY_ID[g.promo.id].sec) * 100}%`; }
         L.kx.forEach((_, i) => drawKiosk(ctx, g, L, i, t));

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeStatic } from './advMerge.js';
 import { ITEM_BY_ID, SKIN_BY_ID } from './roomData.js';
-import { loadTex, canvasTex, std, fabric, woodMat, put, rbox, cyl } from './roomBase.js';
+import { loadTex, canvasTex, std, fabric, paint, woodMat, put, rbox, cyl, realReady, boxUV } from './roomBase.js';
 import { KIDS } from './kidsFurniture.js';
 
 // ── 모형 불러오기 ──
@@ -23,8 +23,8 @@ export function loadItem(id) {
   if (protos.has(id)) return protos.get(id);
   const it = ITEM_BY_ID[id];
   const job = (async () => {
-    let obj;
-    if (!it.model) { obj = KIDS[it.make || id](); const ud = obj.userData; mergeStatic(obj); obj.userData = ud; }
+    await realReady(); let obj;
+    if (!it.model) { obj = KIDS[it.make || id](); const ud = obj.userData; boxUV(obj); mergeStatic(obj); obj.userData = ud; }
     else {
       const g = await gltf.loadAsync(`/room/models/${it.model}.glb`); obj = g.scene;
       obj.traverse(o => { if (!o.isMesh) return; o.material = tidyMaterial(o.material); const see = o.material.transparent; o.castShadow = !see; o.receiveShadow = !see; ['map', 'normalMap'].forEach(k => { if (o.material[k]) o.material[k].anisotropy = 4; }); });
@@ -89,6 +89,7 @@ const freeSkin = (m) => { ['map', 'normalMap', 'roughnessMap'].forEach(k => m[k]
 // ── 집 ──
 // 뒤쪽 벽(z = -d/2)과 왼쪽 벽(x = -w/2)만 있는 인형의 집. 창으로 햇빛이 들어오고, 보이지 않는 천장이 빛을 막아 바닥에 창 모양 볕이 생긴다
 export async function buildHome(home) {
+  await realReady();
   const { w, d, h } = home, root = new THREE.Group(), T = 0.14, solids = [], blocks = { b: [], l: [] };
   const white = std('#f8f6f1', 0.5), cap = std('#d9d4cb', 0.9), frame = std('#fbf9f5', 0.45);
   const parts = { wall: [], floor: null };
@@ -144,7 +145,7 @@ export async function buildHome(home) {
   }
   // 원룸 부엌 (뒤쪽 벽 오른쪽)
   if (home.kitchen) {
-    const K = home.kitchen, g = new THREE.Group(), body = std('#bfe3d8', 0.45), top = woodMat('#f6dcb6'), steel = std('#b9bec4', 0.25, { metalness: 0.9 }), dark = std('#1d1f23', 0.2);
+    const K = home.kitchen, g = new THREE.Group(), body = paint('#bfe3d8', 0.45), top = woodMat('#f6dcb6'), steel = std('#b9bec4', 0.25, { metalness: 0.9 }), dark = std('#1d1f23', 0.2);
     g.position.set(w / 2 - (home.wc || 0) - K / 2 - 0.02 - (home.wc ? 0.06 : 0), 0, -d / 2); root.add(g);
     const n = Math.round(K / 0.42);
     put(g, new THREE.BoxGeometry(K, 0.76, 0.54), body, 0, 0.46, 0.28); put(g, new THREE.BoxGeometry(K, 0.08, 0.48), dark, 0, 0.04, 0.25); put(g, rbox(K + 0.02, 0.035, 0.59, 0.008), top, 0, 0.86, 0.295);
@@ -182,7 +183,7 @@ export async function buildHome(home) {
   }
   // 변기 (유나가 앉아 쉬를 하고 손을 씻는다: RoomGame 의 'wc'). 작은 집은 화장실에 세면대도 같이
   {
-    const g = new THREE.Group(), tub = std('#fffdf9', 0.2), pk = std('#f9b4c3', 0.35), mint = std('#a5dcc9', 0.4), steel = std('#dfe5ec', 0.22, { metalness: 0.8 }), water = std('#9fdcf0', 0.12);
+    const g = new THREE.Group(), tub = std('#fffdf9', 0.2), pk = std('#f9b4c3', 0.35), mint = paint('#a5dcc9', 0.45), steel = std('#dfe5ec', 0.22, { metalness: 0.8 }), water = std('#9fdcf0', 0.12);
     const wx = home.wc ? w / 2 - home.wc + 0.38 : -w / 2, wz = home.wc ? -d / 2 : -d / 2 + 1.5, rot = home.wc ? 0 : Math.PI / 2; g.position.set(wx, 0, wz); g.rotation.y = rot; root.add(g);
     put(g, rbox(0.42, 0.36, 0.17, 0.045), tub, 0, 0.52, 0.11); put(g, rbox(0.45, 0.05, 0.2, 0.02), pk, 0, 0.72, 0.11); put(g, cyl(0.03, 0.03, 0.02, 18), steel, 0, 0.753, 0.11);
     put(g, cyl(0.13, 0.15, 0.2, 28), tub, 0, 0.1, 0.36).scale.z = 1.25; put(g, cyl(0.2, 0.13, 0.16, 32), tub, 0, 0.26, 0.4).scale.z = 1.2; put(g, rbox(0.3, 0.3, 0.2, 0.04), tub, 0, 0.19, 0.17);
@@ -221,6 +222,7 @@ export async function buildHome(home) {
     solids.push({ x, z: -d / 2 + 0.25, hw: 0.86, hd: 0.27 }); blocks.b.push([x - 0.9, x + 0.9, 0, 1.45]);
   }
 
+  boxUV(root);
   // 창밖 풍경: 창에서 떨어진 곳에 세운 사진 (보는 방향이 바뀌면 살짝 다르게 보인다)
   const views = [];
   const [dayT, nightT] = await Promise.all([loadTex(`view_${home.view}.jpg`, { srgb: true }), home.night ? loadTex(`view_${home.night}.jpg`, { srgb: true }) : null]);
