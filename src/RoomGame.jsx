@@ -54,6 +54,7 @@ export default function RoomGame({ audio, speak, onClose }) {
   const [panel, setPanel] = useState(S.current.cur ? null : 'estate');
   const [cat, setCat] = useState('bed');
   const [toast, setToast] = useState(null);
+  const [want, setWant] = useState(null);   // 살까 말까 고르는 중 { kind: item|skin|home, it }
   const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
   useEffect(() => { const on = () => setUi(u => ({ ...u, money: shopMoney() })); window.addEventListener('bps-shop', on); return () => window.removeEventListener('bps-shop', on); }, []);   // 마트가 뒤에서 버는 돈
   const sync = (o = {}) => setUi(u => ({ ...u, money: shopMoney(), cur: S.current.cur, homes: S.current.homes.length, stash: S.current.stash.length, ...o }));
@@ -428,6 +429,10 @@ export default function RoomGame({ audio, speak, onClose }) {
   // ── 사고팔기 ──
   const poor = (price) => { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomNeedMoney()); tell(`${fmtWon(price + RESERVE - shopMoney())} 더 모으면 살 수 있어요 (시장 볼 돈 ${fmtWon(RESERVE)}은 남겨 둬요)`); };
   const moveIn = (id) => { S.current.cur = id; saveRoom(S.current); setPanel(null); sync(); E.current.openHome(id); };
+  // 콕 누르면 바로 사지 않고 큰 그림과 '사기' 버튼을 보여 준다
+  const ask = (kind, it) => { audio.playPopSound(); say(VOICE.roomAsk()); setWant({ kind, it }); };
+  const noBuy = () => { audio.playFreq(440, 'sine', 0.08, 0.25); setWant(null); };
+  const doBuy = () => { const { kind, it } = want; setWant(null); if (kind === 'home') buyHome(it); else if (kind === 'skin') useSkin(it); else putItem(it.id, 'buy'); };
   const buyHome = (h) => {
     if (!canPay(h.price)) { poor(h.price); return; } if (!pay(h.price)) return;
     const first = !S.current.homes.length; S.current.homes.push(h.id); S.current.layouts[h.id] = freshLayout(h.id);
@@ -456,7 +461,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     if (!own) { if (!canPay(s.price)) { poor(s.price); return; } pay(s.price); S.current.skins.push(s.id); saveRoom(S.current); }
     setPanel(null); audio.playYum(); say(VOICE.roomSkin()); E.current.skin(s.part, s.id); sync();
   };
-  const open = (p) => { audio.playPopSound(); if (p === 'estate') say(VOICE.roomHello()); setPanel(p); if (E.current) E.current.done(); };
+  const open = (p) => { audio.playPopSound(); if (p === 'estate') say(VOICE.roomHello()); setWant(null); setPanel(p); if (E.current) E.current.done(); };
   const close = () => { audio.playFreq(440, 'sine', 0.08, 0.25); setPanel(null); if (E.current) E.current.wake(); };
 
   const s = S.current, home = ui.cur ? HOME_BY_ID[ui.cur] : null, lay = ui.cur ? s.layouts[ui.cur] : null;
@@ -499,7 +504,7 @@ export default function RoomGame({ audio, speak, onClose }) {
                 {here ? <button disabled>지금 사는 집</button>
                   : own ? <button className="is-go" onClick={() => { say(VOICE.roomMove()); moveIn(h.id); }}>이사 가기</button>
                     : lock ? <button onClick={() => { audio.playFreq(260, 'triangle', 0.14, 0.3); say(VOICE.roomOrder(HOMES[i - 1])); }}>{HOMES[i - 1].name} 다음에</button>
-                      : <button className={can ? 'is-buy' : 'is-poor'} onClick={() => buyHome(h)}>{fmtWon(h.price)}</button>}
+                      : <button className={can ? 'is-buy' : 'is-poor'} onClick={() => ask('home', h)}>{fmtWon(h.price)}</button>}
               </div>;
             })}
           </div>
@@ -512,13 +517,26 @@ export default function RoomGame({ audio, speak, onClose }) {
               {pic ? <img src={`/room/thumb/${pic}.jpg`} alt="" /> : <i style={{ backgroundImage: `url(${skinPic(SKIN_BY_ID.cloud)})` }} />}<span>{l}</span></button>)}</div>
             <button className="room-x" onClick={close}>닫기</button></div>
           <div className="room-goods" key={cat}>
-            {cat !== 'skin' ? ROOM_ITEMS.filter(i => i.cat === cat).map(i => <button key={i.id} onClick={() => putItem(i.id, 'buy')}>
+            {cat !== 'skin' ? ROOM_ITEMS.filter(i => i.cat === cat).map(i => <button key={i.id} onClick={() => ask('item', i)}>
               <img src={`/room/thumb/${i.id}.jpg`} alt="" loading="lazy" /><strong>{i.name}</strong><em className={canPay(i.price, ui.money) ? '' : 'is-poor'}>{fmtWon(i.price)}</em></button>)
               : SKINS.map(k => {
                 const on = lay[k.part] === k.id, own = s.skins.includes(k.id) || home[k.part] === k.id;
-                return <button key={k.id} onClick={() => !on && useSkin(k)}>
+                return <button key={k.id} onClick={() => !on && (own ? useSkin(k) : ask('skin', k))}>
                   <i style={k.tex || k.art ? { backgroundImage: `url(${skinPic(k)})`, filter: `brightness(${k.bright || 1})` } : { background: k.color }} /><strong>{k.name}</strong><em className={on || own || canPay(k.price, ui.money) ? '' : 'is-poor'}>{on ? '쓰는 중' : own ? '바꾸기' : fmtWon(k.price)}</em></button>;
               })}
+          </div>
+        </div>}
+
+        {want && <div className="room-ask" onClick={noBuy}>
+          <div role="dialog" aria-label={`${want.it.name} 사기`} onClick={(e) => e.stopPropagation()}>
+            {want.kind === 'skin' ? <i style={want.it.tex || want.it.art ? { backgroundImage: `url(${skinPic(want.it)})`, filter: `brightness(${want.it.bright || 1})` } : { background: want.it.color }} />
+              : <img src={`/room/thumb/${want.kind === 'home' ? 'home_' : ''}${want.it.id}.jpg`} alt="" />}
+            <h3>{want.it.name}</h3>
+            <p><img src="/room/thumb/ui_money.png" alt="" />{fmtWon(want.it.price)}</p>
+            <div>
+              <button onClick={noBuy}>안 살래요</button>
+              <button className={canPay(want.it.price, ui.money) ? 'is-buy' : 'is-poor'} onClick={doBuy}>{canPay(want.it.price, ui.money) ? '사기' : '돈이 모자라요'}</button>
+            </div>
           </div>
         </div>}
 

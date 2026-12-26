@@ -4,7 +4,7 @@ import { TRAIN_STATIONS, PASSENGERS, CARGO_COLORS } from './trainData.js';
 import { KITCHEN_GUESTS, KITCHEN_MENUS, INGREDIENTS } from './kitchenData.js';
 import { HOSPITAL_PATIENTS, HOSPITAL_SYMPTOMS, HOSPITAL_TEMPS } from './hospitalData.js';
 import { ADV_FLOORS, ADV_DONGS, ADV_HOME_DONG } from './adventureData.js';
-import { BASKET_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
+import { SHOP_COUNT_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
 import { TOWN_LIST, busSpoken, TRANSFERS, SPOT_BY_ID, lineName } from './townData.js';
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
@@ -230,7 +230,11 @@ export const VOICE = {
   trainBuy: () => '와아! 멋지게 바뀌었어요!',
 
   // 🛒 유나마트 (ShopGame.jsx)
-  shopCount: (n) => ['', '하나!', '둘!', '셋!', '넷!', '다섯!', '여섯!'][n],
+  shopCount: (n) => `${['', '열', '스물'][Math.floor(n / 10)] || ''}${['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10]}!`,
+  shopBig: (g) => `딩동! ${g.name} 손님이 카트를 끌고 왔어요! 많이 살 건가 봐요!`,
+  shopWide: () => '마트를 더 넓혀 볼까요?',
+  shopWideOk: () => '우와! 유나마트가 넓어졌어요! 새로운 물건도 들어왔어요!',
+  roomAsk: () => '이거 살까요?',
   shopWrong: (got, want) => `음, 그건 ${attachJosa(got.name, '이에요/예요')}. ${attachJosa(want.name, '을/를')} 찾아 주세요!`,
   shopFind: (want) => `${attachJosa(want.name, '이/가')} 어디 있을까요? 반짝반짝 빛나는 걸 눌러 보세요!`,
   shopPay: () => '와! 고맙습니다! 여기 돈이요! 지폐를 콕 눌러서 받아 주세요!',
@@ -766,7 +770,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   PASSENGERS.forEach(id => lines.push(VOICE.trainAlight(FARM_BY_ID[id])));
   for (let n = 1; n <= 12; n++) lines.push(VOICE.trainCount(n));
   Object.values(CARGO_COLORS).forEach(c => lines.push(VOICE.trainBox(c), VOICE.trainBoxOk(c), VOICE.trainBoxNoCar(c)));
-  for (let n = 1; n <= BASKET_MAX; n++) lines.push(VOICE.shopCount(n));
+  for (let n = 1; n <= SHOP_COUNT_MAX; n++) lines.push(VOICE.shopCount(n));
   lines.push(VOICE.shopCard(), VOICE.shopCardShort(), VOICE.shopCardOk(), VOICE.shopScan(), VOICE.shopScanShort(), VOICE.shopPay(), VOICE.shopPayShort(), VOICE.shopBye(), VOICE.shopPiggy(), VOICE.shopThanks(),
     VOICE.shopNothing(), VOICE.shopMarket(), VOICE.shopNoMoney(), VOICE.shopShelfFull());
   for (let n = 1000; n <= TOTAL_MAX; n += 1000) lines.push(VOICE.shopTotal(n));
@@ -776,7 +780,8 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
-  lines.push(VOICE.shopSelf(), VOICE.shopFill());
+  lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), VOICE.shopWideOk());
+  KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.shopBig(g)));
   lines.push(VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
   REGIONS.filter(r => r.id !== HOME_REGION).forEach(r => lines.push(VOICE.branchTap(r), VOICE.branchOpen(r)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.branchHire(g)));

@@ -5,7 +5,7 @@ import { REGIONS, REGION_BY_ID, HOME_REGION, STAFF_MAX, hireCost, staffRate, min
 import { KITCHEN_GUESTS, GUEST_BY_ID } from './kitchenData.js';
 import { GUEST_FN } from './KitchenGame.jsx';
 import { drawYunaClerk } from './DanceGame.jsx';
-import { fmtWon } from './shopData.js';
+import { fmtWon, MART_LV, LV_MAX } from './shopData.js';
 import { canPay, pay, RESERVE, shopMoney } from './roomData.js';
 import { VOICE } from './voiceLines.js';
 import './branch.css';
@@ -62,7 +62,7 @@ function StoreScene({ region, staff, open, drawGood }) {
   return <canvas ref={ref} className="br-scene" />;
 }
 
-export default function BranchMap({ audio, say, money, onClose, drawGood }) {
+export default function BranchMap({ audio, say, money, onClose, drawGood, lv, onWide }) {
   const [st, setSt] = useState(loadBranches);
   const [sel, setSel] = useState(() => (REGIONS.find(r => r.id !== HOME_REGION && !loadBranches().stores[r.id]) || REGIONS[0]).id);
   const [picking, setPicking] = useState(false);
@@ -111,7 +111,7 @@ export default function BranchMap({ audio, say, money, onClose, drawGood }) {
         <div className="br-side">
           <StoreScene region={r} staff={staff} open={home || !!store} drawGood={drawGood} />
           <h4>{r.full}{home ? ' 본점' : ''}</h4>
-          {home ? <p>유나가 일하는 첫 번째 마트예요. 여기서 번 돈으로 다른 동네에도 매장을 열어 봐요.</p>
+          {home ? <><p>유나가 일하는 첫 번째 마트예요. 지금 크기는 {MART_LV[lv].name}예요.</p>{lv < LV_MAX && <button className="br-go" onClick={onWide}>본점 넓히기 {manWon(MART_LV[lv + 1].price)}</button>}</>
             : !store ? <><p>직원 한 명이 1분에 {fmtWon(staffRate(r))}씩 벌어요.</p><button className="br-go" onClick={doOpen}>매장 열기 {manWon(r.price)}</button></>
               : <>
                 <p>{staff.length ? `1분에 ${fmtWon(staffRate(r) * staff.length)}씩 벌어요. 지금까지 ${fmtWon(store.earned)} 벌었어요.` : '직원이 있어야 문을 열 수 있어요. 직원을 뽑아 주세요.'}</p>
