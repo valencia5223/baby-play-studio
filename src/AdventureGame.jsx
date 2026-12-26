@@ -29,6 +29,7 @@ const ConvenienceStore = React.lazy(() => import('./ConvenienceStore.jsx'));   /
 import * as THREE from 'three';
 import { ADV_FLOORS, ADV_HOME_FLOOR } from './adventureData.js';
 import { VOICE } from './voiceLines.js';
+import { dressYuna, dressParent } from './peopleModel.js';
 import { STORE_BY_ID } from './storeData.js';
 import TRIP_TOY from './adventureTripToy.json';
 import { TOY, TOY_BY_ID, buildToyCenter, makeHomeToy, loadRented, saveRented } from './AdventureToy.js';
@@ -270,8 +271,10 @@ export function makeParent(kind) {
     add(head, new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshLambertMaterial({ color: '#fb7185', transparent: true, opacity: 0.45 }), k * 0.075, -0.045, 0.105).scale.set(1, 0.7, 0.4);
   });
   add(head, new THREE.SphereGeometry(0.016, 8, 6), L('#c2410c'), 0, -0.06, 0.125).scale.set(1.6, 0.6, 0.5);
-  return { root, legs, arms, head };
+  return { root, legs, arms, head, olds: meshesOf(root) };
 }
+// 새 모형(peopleModel)을 입힐 때 숨길 원래 조각들. 나중에 붙인 신발·헬멧·우산은 그대로 보인다
+const meshesOf = (root) => { const a = []; root.traverse(o => { if (o.isMesh) a.push(o); }); return a; };
 
 // 어린이집 선생님: 엄마 모습에 민트 윗옷 · 흰 바지 · 분홍 주머니 앞치마 (단지 마중 · 교실에서 같이 씀)
 function makeDaycareTeacher() {
@@ -279,7 +282,7 @@ function makeDaycareTeacher() {
   const sw = (from, to) => t.root.traverse(o => { if (o.material && o.material.color && '#' + o.material.color.getHexString() === from) { o.material = o.material.clone(); o.material.color.set(to); } });
   sw('#ff8fab', '#63e6be'); sw('#8db4e2', '#f8f9fa');
   const ap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.03), new THREE.MeshLambertMaterial({ color: '#fff0f6' })); ap.position.set(0, 1.0, 0.165); t.root.add(ap);
-  const pk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.01), new THREE.MeshLambertMaterial({ color: '#f783ac' })); pk.position.set(0, 0.9, 0.183); t.root.add(pk);
+  const pk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.01), new THREE.MeshLambertMaterial({ color: '#f783ac' })); pk.position.set(0, 0.9, 0.183); t.root.add(pk); t.olds.push(ap, pk);
   return t;
 }
 
@@ -347,11 +350,11 @@ export function makeYuna() {
   });
   add(head, new THREE.SphereGeometry(0.022, 10, 8), L('#e11d48'), 0, -0.085, 0.188).scale.set(1.3, 0.7, 0.5);
   const wearShoes = (sh) => legs.forEach(l => {
-    if (l.shoe) { l.p.remove(l.shoe); l.shoe = null; }
+    if (l.shoe) { l.shoe.removeFromParent(); l.shoe = null; }
     l.foot.visible = !sh;
     if (sh) { l.shoe = makeShoe(sh.kind, sh.color); l.shoe.position.set(0, -0.32, 0.01); l.shoe.scale.setScalar(0.95); l.p.add(l.shoe); }
   });
-  return { root, body, legs, arms, head, wearShoes };
+  return { root, body, legs, arms, head, wearShoes, olds: meshesOf(root) };
 }
 
 // ─────────────────────────────── 세상 만들기 ───────────────────────────────
@@ -1036,6 +1039,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     const par = makeParent(PK); W.scene.add(par.root);
     // 아빠 차 탈 때 오는 다른 한 사람 (아빠 또는 엄마)
     const PK2 = PK === 'mom' ? 'dad' : 'mom', par2 = makeParent(PK2); par2.root.visible = false; W.scene.add(par2.root);
+    // 실제 같은 유나·엄마·아빠 모형 (불러오기 전에는 예전 모습). 그리기 직전에 sync 로 자세를 맞춘다
+    const real = { fit: true, lambert: true, cast: true }; dressYuna(yuna, { ...real, size: 1.14 }).catch(() => {}); dressParent(par, PK, real).catch(() => {}); dressParent(par2, PK2, real).catch(() => {});
     const P2 = { x: 0, z: 0, rot: 0 };
     const PW = { x: -1.05, z: 3.1 };   // 기다리는 자리
     const P = { x: PW.x, z: PW.z, rot: Math.PI / 2 };
@@ -1672,7 +1677,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     // ── 🎒 어린이집 가기: 420동 뒷길(서쪽 x≈-9 산책로)을 따라 엄마 손 잡고 한라어린이집까지 → 선생님 마중 → 교실(DaycareRoom) ──
     // 아빠와 나와 있었으면 아빠는 회사에 가고 엄마(par2)가 같이 간다: g.momSwap 동안 par 자세를 par2 가 그대로 따라 하고 par 는 숨긴다
     const DCARE = LMK.find(l => l.kind === 'daycare' && l.st) || null;
-    const TEACH = makeDaycareTeacher(); TEACH.root.visible = false; W.scene.add(TEACH.root);
+    const TEACH = makeDaycareTeacher(); TEACH.root.visible = false; W.scene.add(TEACH.root); dressParent(TEACH, 'teacher', { lambert: true, cast: true }).catch(() => {});
     const TS = { x: 0, z: 0, rot: 0, tx: 0, tz: 0, wave: 0, phase: 0 };
     const pathLen = (pts, x, z) => { let L = 0, px = x, pz = z; pts.forEach(p => { L += Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z; }); return L; };
     const startSchool = () => {
@@ -2309,6 +2314,10 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         dad.root.position.set(DS.x, g.y + (g.moving ? Math.abs(ps) * 0.02 : 0), DS.z); dad.root.rotation.y = g.rot; dad.root.visible = true;
         dad.legs[0].rotation.x = ps * 0.45; dad.legs[1].rotation.x = -ps * 0.45;
         dad.arms[0].rotation.set(-0.55, 0, -0.14); dad.arms[1].rotation.set(-0.55, 0, 0.14);   // 두 손으로 뒤 밀대 손잡이
+        if (par.sync && yuna.sync) {   // 새 모형: 팔을 손잡이 쪽으로 정확히
+          SC.root.updateMatrixWorld(true); yuna.root.updateMatrixWorld(true); [par, par2].forEach(p => { p.root.position.copy(par.root.position); p.root.rotation.y = g.rot; p.root.updateMatrixWorld(true); });
+          [-1, 1].forEach((k, i) => { [par, par2].forEach(p => aimArm(p.arms[i], SC.root.localToWorld(new THREE.Vector3(k * 0.14, SC.barY + 0.02, SC.barZ)))); if (!happy) aimArm(yuna.arms[i], SC.root.localToWorld(new THREE.Vector3(k * 0.13, 0.46, 0.13))); });
+        }
       }
       // 🎒 어린이집: 가는 길 안내 · 선생님 걷기 · 인사 자세
       if (g.trip) {
@@ -2426,6 +2435,8 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         const d = (tr.position.z - g.z) * Math.sign(g.cam.z - g.z), want = d > -0.4 && d < 5 && Math.abs(tr.position.x - g.x) < 1.6 ? 0.25 : 1;
         tr.material.opacity += (want - tr.material.opacity) * Math.min(1, dt * 8); tr.material.depthWrite = tr.material.opacity > 0.95;
       });
+      { const hold = g.holding && !happy && !carMode && g.mode !== 'drive'; [[yuna, g.pside > 0 ? 0 : 1], [par, g.pside > 0 ? 1 : 0], [par2, g.pside > 0 ? 1 : 0]].forEach(([p, i]) => { if (p.straight) { p.straight[i] = hold || g.scoot ? 1 : 0; p.straight[1 - i] = g.scoot ? 1 : 0; } }); }
+      [yuna, par, par2, TEACH].forEach(p => { if (p.sync && p.root.visible) p.sync({ happy: happy ? 1 : 0, floor: p === yuna && !g.scoot && !carMode ? (g.mode === 'lobby' && g.outside ? heightAt1(p.root.position.x, p.root.position.z) : g.y) : null }, t); });
       renderer.render(W.scene, camera);
 
       // 화면 글자

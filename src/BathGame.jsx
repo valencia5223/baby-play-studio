@@ -11,6 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VOICE } from './voiceLines.js';
 import { GUEST_FN } from './KitchenGame.jsx';
 import { makeWorld, makeParent } from './AdventureGame.jsx';   // 우리 집 (현관 오른쪽 방 · 거실 · 안방) · 엄마 아빠
+import { loadParents, wearParent } from './peopleModel.js';
 
 const JUA = "'Paperlogy', 'Gaegu', sans-serif";
 const WATER_Y = 0.42;          // 욕조 물 높이
@@ -938,7 +939,7 @@ function BathScene({ audio, speak, animals, friendId, onAgain, onChange }) {
     };
     const qStand = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
     const qLie = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 1).normalize(), Math.PI);   // 등을 대고 누움, 머리는 베개(+z) 쪽
-    let parent = null, blanket = null, lamp = null;
+    let parent = null, blanket = null, lamp = null; loadParents();
     const nightDiv = document.createElement('div');
     nightDiv.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 30%, rgba(40,50,120,0.25), rgba(8,12,45,0.6));';
     nightDiv.innerHTML = [['12%', '10%', '🌙', 2.6, 0], ['30%', '6%', '⭐', 1.4, 0.4], ['68%', '9%', '✨', 1.3, 1.1], ['84%', '16%', '⭐', 1.6, 0.7], ['50%', '4%', '✨', 1.1, 1.6], ['92%', '5%', '⭐', 1.1, 0.2]]
@@ -1020,6 +1021,7 @@ function BathScene({ audio, speak, animals, friendId, onAgain, onChange }) {
         parent.root.position.copy(BED.pLie); parent.root.quaternion.copy(qLie);
         fr.root.updateMatrixWorld(true); parent.root.updateMatrixWorld(true);
         blanket = makeBlanket([fr.root, parent.root]); blanket.set(0.22); h.scene.add(blanket.m);
+        { const p = parent, o = { lambert: true, size: 1 }; if (!wearParent(p, who, o)) loadParents().then(() => wearParent(p, who, o)); }   // 이불 모양을 잰 뒤 실제 같은 모형으로
         parent.root.position.copy(BED.pFrom); parent.root.quaternion.copy(qStand);
         base.copy(BED.fFrom); fr.root.position.copy(base); fr.root.rotation.set(0, Math.PI, 0); st.rotY = Math.PI; st.headX = -0.2;
         st.bed = { t: 0, cover: null, night: null, zz: 0.6 };
@@ -1486,10 +1488,11 @@ function BathScene({ audio, speak, animals, friendId, onAgain, onChange }) {
       air.instanceMatrix.needsUpdate = true;
       updateStreams(dt);
       if (!ptr.down) { const sh = tools.shower; sh.visible = false; }
+      if (parent && parent.sync && cur !== scene) { const lie = Math.max(0, Math.min(1, ((st.bed ? st.bed.t : 0) - 1) / 1.1)); parent.straight = [lie, lie]; parent.head.rotation.x = 0.5 * lie; parent.sync({ sink: 0.085 * lie, up: (st.who === 'mom' ? 0.2 : 0.1) * lie, tilt: 0.045 * lie }, t); }   // 누우면 요에 폭 잠기고 팔을 쭉 펴고, 머리는 베개 위에서 이쪽을 본다
       renderer.render(cur, camera);
     };
     raf = requestAnimationFrame(loop);
-    if (import.meta.env.DEV) window.__bath = { st, ptr, dirts, foams, toys, fr, camera, scene, tool_, puddles, tools, get milkCup() { return milkCup; }, rinseCup };
+    if (import.meta.env.DEV) window.__bath = { goBed, st, ptr, dirts, foams, toys, fr, camera, scene, tool_, puddles, tools, get milkCup() { return milkCup; }, rinseCup };
 
     return () => {
       alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect();

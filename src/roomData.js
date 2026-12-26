@@ -5,17 +5,17 @@ import { PET_BY_ID } from './friendsData.js';
 
 // 집: 부동산에서 위에서부터 차례로만 살 수 있다. 비쌀수록 넓고 방이 많다. w·d·h = 크기(m), view = 창밖 사진(public/room/tex/view_*.jpg)
 // win: 창문 [벽 'b' 뒤 · 'l' 왼쪽, 가운데 위치, 너비, 바닥에서 높이, 창 높이] · size: 부동산에 보이는 넓이·방 · max: 놓을 수 있는 가구 수
-// div: 방을 나누는 낮은 벽 [x, 뒤쪽 벽에서 나온 길이] · zones: 바닥이 다른 방 [x0, x1, 뒤쪽 벽에서 깊이, 바닥]
+// rooms: 문이 달린 방 [x0, x1, 뒤쪽 벽에서 깊이, 문 가운데 x] (벽은 천장까지, 반투명) · div: 문 없이 나누기만 하는 벽 [x, 뒤쪽 벽에서 나온 길이] · zones: 바닥이 다른 방 [x0, x1, 뒤쪽 벽에서 깊이, 바닥]
 // wc: 화장실 너비(뒤쪽 벽 오른쪽 끝, 부엌은 그 왼쪽). 욕실(bath)이 있는 집은 변기도 욕실에 있다
 // kitchen: 부엌 너비(뒤쪽 벽 오른쪽 끝) · bath: 욕실 너비(뒤쪽 벽 왼쪽 끝) · fireplace: 벽난로 x · pool: 수영장 [x, z, 너비, 깊이]
 // guests: 한 번에 놀러 올 수 있는 친구 수 · pets: 같이 사는 반려동물 수
 // see: 처음 화면에서 물러나는 정도 (작은 집은 작게 보이도록 1보다 크게)
 export const HOMES = [
-  { id: 'studio', name: '원룸', price: 1500000, guests: 2, pets: 1, size: '4평, 방 하나·화장실', desc: '작지만 아늑한 첫 번째 방', w: 4.8, d: 3.2, h: 2.3, see: 1.42, max: 24, floor: 'laminate', wall: 'dot', view: 'urban_street_01', win: [['l', -0.55, 1.05, 0.85, 1.1]], door: ['l', 1.4], div: [[1.2, 1.55]], zones: [[1.2, 2.4, 1.55, 'tile']], wc: 1.2, kitchen: 1.3 },
-  { id: 'villa', name: '투룸 빌라', price: 4000000, guests: 3, pets: 2, size: '9평, 침실·거실·부엌·화장실', desc: '침실이 따로 있는 집', w: 7.1, d: 4.4, h: 2.4, see: 1.22, max: 32, floor: 'laminate', wall: 'stripe', view: 'stuttgart_suburbs', win: [['b', -2.3, 1.3, 0.85, 1.2], ['b', -0.2, 1.1, 0.85, 1.2], ['l', -0.3, 1.4, 0.85, 1.2]], door: ['l', 1.7], div: [[-1.05, 2.1], [2.25, 1.6]], zones: [[-3.55, -1.05, 2.1, 'mat'], [2.25, 3.55, 1.6, 'tile']], wc: 1.3, kitchen: 1.4 },
-  { id: 'apt', name: '햇살 아파트', price: 10000000, guests: 4, pets: 3, size: '16평, 침실 둘·거실·부엌·화장실', desc: '커다란 창으로 호수가 보여요', w: 9.8, d: 5.6, h: 2.6, see: 1.1, max: 40, floor: 'laminate', wall: 'cloud', view: 'binnenalster', win: [['b', -3.8, 1.2, 0.85, 1.3], ['b', -1.45, 1.2, 0.85, 1.3], ['b', 0.85, 1.5, 0.12, 2.15], ['l', -0.5, 1.8, 0.85, 1.3]], door: ['l', 1.9], div: [[-2.6, 2.3], [-0.3, 2.3], [3.5, 1.7]], zones: [[-4.9, -2.6, 2.3, 'mat'], [-2.6, -0.3, 2.3, 'oak'], [1.7, 4.9, 1.7, 'tile']], wc: 1.4, kitchen: 1.75 },
-  { id: 'house', name: '마당 있는 집', price: 22000000, guests: 5, pets: 4, size: '20평, 침실 둘·욕실·넓은 거실', desc: '벽난로와 욕조, 초록 마당이 있어요', w: 10.4, d: 6.6, h: 2.8, see: 1.03, max: 48, floor: 'laminate', wall: 'planks', view: 'studio_garden', win: [['b', -1.55, 1.4, 0.6, 1.7], ['b', 0.95, 1.4, 0.6, 1.7], ['l', -0.2, 2.2, 0.12, 2.3]], door: ['l', 2.1], div: [[-2.8, 2.5], [-0.3, 2.5], [2.2, 2.5]], zones: [[-5.2, -2.8, 2.5, 'tile'], [-2.8, -0.3, 2.5, 'mat'], [-0.3, 2.2, 2.5, 'oak']], bath: 2.3, fireplace: 3.7 },
-  { id: 'pent', name: '하늘 펜트하우스', price: 45000000, guests: 6, pets: 5, size: '33평, 방 넷에 수영장까지', desc: '유리 벽과 실내 수영장! 도시가 한눈에', w: 13, d: 8.4, h: 3.1, see: 1, max: 56, floor: 'marble', wall: 'star', view: 'canary_wharf', night: 'shanghai_bund', win: [['b', -2.2, 2.4, 0.06, 2.8], ['b', 0.75, 2.4, 0.06, 2.8], ['b', 3.15, 1.5, 0.06, 2.8], ['l', 0.2, 4.6, 0.06, 2.8]], door: ['l', 2.6], div: [[-3.7, 2.8], [-0.7, 2.8], [2.2, 2.8]], zones: [[-6.5, -3.7, 2.8, 'tile'], [-3.7, -0.7, 2.8, 'mat'], [-0.7, 2.2, 2.8, 'laminate'], [4.1, 6.5, 1.9, 'tile']], bath: 2.6, kitchen: 2.4, pool: [3.9, 2.3, 4.2, 2.6] }
+  { id: 'studio', name: '원룸', price: 1500000, guests: 2, pets: 1, size: '4평, 방 하나·화장실', desc: '작지만 아늑한 첫 번째 방', w: 4.8, d: 3.2, h: 2.3, see: 1.42, max: 24, floor: 'laminate', wall: 'dot', view: 'urban_street_01', win: [['l', -0.55, 1.05, 0.85, 1.1]], door: ['l', 1.4], rooms: [[1.2, 2.4, 1.55, 1.85]], zones: [[1.2, 2.4, 1.55, 'tile']], wc: 1.2, kitchen: 1.3 },
+  { id: 'villa', name: '투룸 빌라', price: 4000000, guests: 3, pets: 2, size: '9평, 침실·거실·부엌·화장실', desc: '침실이 따로 있는 집', w: 7.1, d: 4.4, h: 2.4, see: 1.22, max: 32, floor: 'laminate', wall: 'stripe', view: 'stuttgart_suburbs', win: [['b', -2.3, 1.3, 0.85, 1.2], ['b', -0.2, 1.1, 0.85, 1.2], ['l', -0.3, 1.4, 0.85, 1.2]], door: ['l', 1.7], rooms: [[-3.55, -1.05, 2.1, -1.75], [2.25, 3.55, 1.6, 2.9]], zones: [[-3.55, -1.05, 2.1, 'mat'], [2.25, 3.55, 1.6, 'tile']], wc: 1.3, kitchen: 1.4 },
+  { id: 'apt', name: '햇살 아파트', price: 10000000, guests: 4, pets: 3, size: '16평, 침실 둘·거실·부엌·화장실', desc: '커다란 창으로 호수가 보여요', w: 9.8, d: 5.6, h: 2.6, see: 1.1, max: 40, floor: 'laminate', wall: 'cloud', view: 'binnenalster', win: [['b', -3.8, 1.2, 0.85, 1.3], ['b', -1.45, 1.2, 0.85, 1.3], ['b', 0.85, 1.5, 0.12, 2.15], ['l', -0.5, 1.8, 0.85, 1.3]], door: ['l', 1.9], rooms: [[-4.9, -2.6, 2.3, -3.2], [-2.6, -0.3, 2.3, -0.95], [3.5, 4.9, 1.7, 4.2]], zones: [[-4.9, -2.6, 2.3, 'mat'], [-2.6, -0.3, 2.3, 'oak'], [1.7, 4.9, 1.7, 'tile']], wc: 1.4, kitchen: 1.75 },
+  { id: 'house', name: '마당 있는 집', price: 22000000, guests: 5, pets: 4, size: '20평, 침실 둘·욕실·넓은 거실', desc: '벽난로와 욕조, 초록 마당이 있어요', w: 10.4, d: 6.6, h: 2.8, see: 1.03, max: 48, floor: 'laminate', wall: 'planks', view: 'studio_garden', win: [['b', -1.55, 1.4, 0.6, 1.7], ['b', 0.95, 1.4, 0.6, 1.7], ['l', -0.2, 2.2, 0.12, 2.3]], door: ['l', 2.1], rooms: [[-5.2, -2.8, 2.5, -3.5], [-2.8, -0.3, 2.5, -1.0], [-0.3, 2.2, 2.5, 0.4]], zones: [[-5.2, -2.8, 2.5, 'tile'], [-2.8, -0.3, 2.5, 'mat'], [-0.3, 2.2, 2.5, 'oak']], bath: 2.3, fireplace: 3.7 },
+  { id: 'pent', name: '하늘 펜트하우스', price: 45000000, guests: 6, pets: 5, size: '33평, 방 넷에 수영장까지', desc: '유리 벽과 실내 수영장! 도시가 한눈에', w: 13, d: 8.4, h: 3.1, see: 1, max: 56, floor: 'marble', wall: 'star', view: 'canary_wharf', night: 'shanghai_bund', win: [['b', -2.2, 2.4, 0.06, 2.8], ['b', 0.75, 2.4, 0.06, 2.8], ['b', 3.15, 1.5, 0.06, 2.8], ['l', 0.2, 4.6, 0.06, 2.8]], door: ['l', 2.6], rooms: [[-6.5, -3.7, 2.8, -4.5], [-3.7, -0.7, 2.8, -1.5], [-0.7, 2.2, 2.8, 0.1]], zones: [[-6.5, -3.7, 2.8, 'tile'], [-3.7, -0.7, 2.8, 'mat'], [-0.7, 2.2, 2.8, 'laminate'], [4.1, 6.5, 1.9, 'tile']], bath: 2.6, kitchen: 2.4, pool: [3.9, 2.3, 4.2, 2.6] }
 ];
 export const HOME_BY_ID = Object.fromEntries(HOMES.map(h => [h.id, h]));
 
@@ -24,7 +24,7 @@ export const HOME_BY_ID = Object.fromEntries(HOMES.map(h => [h.id, h]));
 // surf: 위에 소품을 올릴 수 있는 높이(m, true = 맨 위) · seat: 앉는 높이·앞뒤 위치 · mid: 샀을 때 벽 말고 방 가운데에 놓음
 // act: 누르면 일어나는 일 (RoomGame.jsx 의 useItem). power 는 켜고 끄는 가전, emo 는 켜져 있을 때 떠오르는 그림
 // [id, 이름, 대표 물건(글자를 못 읽어도 고르게 그림으로 보여 준다)]
-export const ROOM_CATS = [['bed', '침대·의자', 'bedCar'], ['table', '책상·수납', 'drawers'], ['elec', '가전', 'fridge'], ['light', '조명', 'lampRabbit'], ['toy', '장난감', 'slide'], ['deco', '소품·러그', 'rugRound'], ['wall', '벽 장식', 'clockWall'], ['skin', '벽지·바닥', null]];
+export const ROOM_CATS = [['wall-skin', '벽지', 'cloud'], ['floor-skin', '바닥', 'mat'], ['bed', '침대·의자', 'bedCar'], ['table', '책상·수납', 'drawers'], ['elec', '가전', 'fridge'], ['light', '조명', 'lampRabbit'], ['toy', '장난감', 'slide'], ['deco', '소품·러그', 'rugRound'], ['wall', '벽 장식', 'clockWall']];   // '-skin' 칸의 세 번째 값은 SKINS 의 id
 export const ROOM_ITEMS = [
   { id: 'bedSingle', name: '구름 침대', price: 80000, cat: 'bed', kind: 'floor', act: 'sleep', surf: 0.44 },
   { id: 'bedCar', name: '자동차 침대', price: 180000, cat: 'bed', kind: 'floor', act: 'sleep', surf: 0.46 },
@@ -109,10 +109,22 @@ export const SKINS = [
   { id: 'cloud', name: '구름 벽지', price: 60000, part: 'wall', art: 'cloud', size: 1.1 },
   { id: 'star', name: '별 벽지', price: 60000, part: 'wall', art: 'star', size: 1.0 },
   { id: 'stripe', name: '줄무늬 벽지', price: 60000, part: 'wall', art: 'stripe', size: 0.9 },
+  { id: 'heart', name: '하트 벽지', price: 60000, part: 'wall', art: 'heart', size: 0.9 },
+  { id: 'flower', name: '꽃밭 벽지', price: 70000, part: 'wall', art: 'flower', size: 1.0 },
+  { id: 'rainbow', name: '무지개 벽지', price: 80000, part: 'wall', art: 'rainbow', size: 1.2 },
+  { id: 'balloon', name: '풍선 벽지', price: 80000, part: 'wall', art: 'balloon', size: 1.2 },
+  { id: 'forest', name: '숲속 벽지', price: 90000, part: 'wall', art: 'forest', size: 1.25 },
+  { id: 'sea', name: '바다 벽지', price: 90000, part: 'wall', art: 'sea', size: 1.25 },
+  { id: 'gingham', name: '체크 벽지', price: 60000, part: 'wall', art: 'gingham', size: 0.6 },
   { id: 'planks', name: '하얀 나무 벽', price: 100000, part: 'wall', tex: 'white_planks_clean', size: 2, color: '#fffaf2', bright: 1.35 },
   { id: 'brick', name: '벽돌 벽', price: 120000, part: 'wall', tex: 'brick_wall_003', size: 2, color: '#ffffff', bright: 1.15 },
   { id: 'laminate', name: '밝은 마루', price: 50000, part: 'floor', tex: 'laminate_floor_02', size: 2, bright: 1.45 },
   { id: 'mat', name: '알록달록 매트', price: 60000, part: 'floor', art: 'mat', size: 1.2 },
+  { id: 'pinkwood', name: '분홍 마루', price: 70000, part: 'floor', tex: 'white_planks_clean', size: 2, color: '#ffc2d4', bright: 1.5 },
+  { id: 'grass', name: '잔디 바닥', price: 70000, part: 'floor', art: 'grass', size: 1.1 },
+  { id: 'checker', name: '초코우유 타일', price: 70000, part: 'floor', art: 'checker', size: 1.0 },
+  { id: 'hearts', name: '하트 매트', price: 80000, part: 'floor', art: 'hearts', size: 1.2 },
+  { id: 'road', name: '자동차 길 매트', price: 100000, part: 'floor', art: 'road', size: 2.4 },
   { id: 'oak', name: '조각 마루', price: 80000, part: 'floor', tex: 'wooden_floor_02', size: 2 },
   { id: 'walnut', name: '진한 마루', price: 80000, part: 'floor', tex: 'wood_floor', size: 2 },
   { id: 'herring', name: '갈매기 무늬 마루', price: 120000, part: 'floor', tex: 'herringbone_parquet', size: 1.6 },

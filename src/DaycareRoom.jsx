@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import DaycareToys from './DaycareToys.jsx';
 import { DAYCARE_FRIENDS } from './friendsData.js';
 import { makeKid, nameTag } from './friendModels.js';
+import { dressYuna, dressKid, dressParent } from './peopleModel.js';
 
 const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
 
@@ -217,13 +218,16 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
     const roomSpots = [[-3.0, -0.9], [-3.9, -0.9], [0.0, -1.0], [0.9, -1.1], [2.8, -2.3], [3.6, -2.3], [2.7, 1.6], [3.7, 1.6], [-3.0, 2.3], [-4.1, 2.2], [-1.0, 0.8], [1.6, 0.4], [-0.3, 2.0], [1.9, 2.0]];
     const friends = DAYCARE_FRIENDS.map((f, i) => {
       const k = makeKid(f); scene.add(k.root);
-      const tag = nameTag(f.name, f.top); tag.position.set(0, 1.32, 0); k.root.add(tag);
+      const tag = nameTag(f.name, f.top); tag.position.set(0, 1.26, 0); k.root.add(tag);
       const sp = roomSpots[(i * 2) % roomSpots.length];
       const F = { f, k, x: sp[0], z: sp[1], rot: Math.random() * 6, tx: null, tz: 0, phase: Math.random() * 6, nextT: 3 + Math.random() * 8, followUntil: 0, wave: 0 };
       k.root.traverse(c => { c.userData.friend = F; }); tapObjs.push(k.root);
       return F;
     });
     teacher.root.traverse(c => { c.userData.teacher = true; }); tapObjs.push(teacher.root);
+    // 실제 같은 모형 입히기 (불러오기 전에는 예전 모습)
+    const kidY = (k) => { const y = { ...k, legs: k.legs.map(p => ({ p })) }; folk.push(y); return y; }, folk = [], opt = { lambert: true };
+    dressYuna(kidY(yuna), opt).catch(() => {}); friends.forEach(F => { dressKid(kidY(F.k), F.f, opt).catch(() => {}); }); dressParent(teacher, 'teacher', { ...opt, size: 1.02 }).catch(() => {}); folk.push(teacher);
     const pops = [];
     const pop = (txt, x, y, z) => {
       const cvp = document.createElement('canvas'); cvp.width = 128; cvp.height = 128; const c = cvp.getContext('2d'); c.font = '96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 64, 70);
@@ -427,7 +431,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
         tmp.set(c0 + clamp((ux - c0) * 0.7, -rg, rg), zone === 'yard' ? 5.0 : 4.6, (zone === 'yard' ? 6.2 : 5.6) + clamp(uz * 0.4, -1, 0.8)); camPos.lerp(tmp, kk);
         tmp.set(c0 + clamp((ux - c0) * 0.85, -rg - 0.4, rg + 0.4), 0.4, -0.6 + uz * 0.5); camLook.lerp(tmp, kk); }
       camera.position.copy(camPos); camera.lookAt(camLook);
-      if (!toy3dHidden()) renderer.render(scene, camera);
+      if (!toy3dHidden()) { folk.forEach((p, i) => { if (p.sync) p.sync({ happy: i === 0 && clock < Y.happy ? 1 : 0, floor: 0 }, clock + i * 0.7); }); renderer.render(scene, camera); }
     };
     if (import.meta.env.DEV) window.__dc = { friends, Y, greetFriend, playToy, openToy, toys, camera, clock: () => clock };
     raf = requestAnimationFrame(loop);

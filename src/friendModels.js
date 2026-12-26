@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { mergeStatic } from './advMerge.js';
 import { makePet } from './AdventureExtras.js';
+import { fur as furMat, boxUV } from './roomBase.js';
+import { dressKid } from './peopleModel.js';
 
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const mk = (parent, geo, mat, x, y, z, o = {}) => {
@@ -10,17 +12,17 @@ const mk = (parent, geo, mat, x, y, z, o = {}) => {
   if (o.s) m.scale.set(...o.s); if (o.r) m.rotation.set(...o.r);
   m.castShadow = o.cast !== false; m.receiveShadow = !!o.recv; parent.add(m); return m;
 };
-const ball = (p, r, m, x, y, z, s, rot) => mk(p, new THREE.SphereGeometry(r, 18, 14), m, x, y, z, { s, r: rot });
+const ball = (p, r, m, x, y, z, s, rot) => mk(p, new THREE.SphereGeometry(r, r > 0.04 ? 26 : 16, r > 0.04 ? 18 : 12), m, x, y, z, { s, r: rot });
 
 // 동물 친구 머리: 귀·주둥이·코 (눈·볼은 아이와 같이 쓴다)
-function animalHead(h, f, fur) {
-  const muz = L(f.muzzle || f.skin), nose = L(f.nose), ear = L(f.earC || f.skin), pink = L('#f9b8c6');
+function animalHead(h, f, fur, F = L) {
+  const muz = F(f.muzzle || f.skin), nose = f.nose === f.skin ? fur : L(f.nose), ear = F(f.earC || f.skin), pink = F('#f9b8c6');
   if (f.muzzle) ball(h, 0.075, muz, 0, -0.075, 0.15, [1.25, 0.85, 0.75]);
   if (f.id === 'pig') { mk(h, new THREE.CylinderGeometry(0.056, 0.06, 0.06, 18), nose, 0, -0.06, 0.19, { r: [Math.PI / 2, 0, 0] }); [-1, 1].forEach(k => ball(h, 0.011, L('#b5546d'), k * 0.02, -0.06, 0.221, [0.8, 1.3, 0.4])); }
   else if (f.id === 'elephant') [[-0.07, 0.19, 0.046], [-0.12, 0.225, 0.043], [-0.17, 0.24, 0.04], [-0.215, 0.255, 0.037], [-0.25, 0.285, 0.035]].forEach(([y, z, r]) => ball(h, r, fur, 0, y, z));
   else { ball(h, 0.024, nose, 0, -0.048, 0.208, [1.35, 0.85, 0.7]); mk(h, new THREE.TorusGeometry(0.02, 0.004, 6, 14, Math.PI), nose, 0, -0.082, 0.203, { r: [0.2, 0, Math.PI] }); }
   if (f.id === 'panda') [-1, 1].forEach(k => { ball(h, 0.05, ear, k * 0.076, 0, 0.158, [0.95, 1.2, 0.5], [0, 0, k * 0.5]); ball(h, 0.031, L('#ffffff'), k * 0.072, 0.002, 0.18, [1, 1.1, 0.4]); });
-  if (f.ear === 'mane') { const m = L('#b9692a'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; ball(h, 0.075, m, Math.cos(a) * 0.2, Math.sin(a) * 0.2 + 0.01, -0.03, [1, 1, 0.9]); } }
+  if (f.ear === 'mane') { const m = F('#b9692a'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; ball(h, 0.075, m, Math.cos(a) * 0.2, Math.sin(a) * 0.2 + 0.01, -0.03, [1, 1, 0.9]); } }
   [-1, 1].forEach(k => {
     if (f.ear === 'long') { ball(h, 0.055, ear, k * 0.085, 0.29, -0.02, [0.85, 2.7, 0.55], [0, 0, k * -0.14]); ball(h, 0.034, pink, k * 0.086, 0.29, 0.008, [0.8, 2.9, 0.4], [0, 0, k * -0.14]); }
     if (f.ear === 'round') { ball(h, 0.07, ear, k * 0.15, 0.15, -0.01, [1, 1, 0.6]); if (!f.earC) ball(h, 0.04, muz, k * 0.15, 0.15, 0.025, [1, 1, 0.4]); }
@@ -30,6 +32,14 @@ function animalHead(h, f, fur) {
     if (f.ear === 'point') { mk(h, new THREE.ConeGeometry(0.075, 0.16, 16), ear, k * 0.115, 0.2, -0.01, { s: [1, 1, 0.55], r: [0, 0, k * -0.28] }); mk(h, new THREE.ConeGeometry(0.045, 0.105, 14), muz, k * 0.113, 0.19, 0.014, { s: [1, 1, 0.5], r: [0, 0, k * -0.28] }); }
     if (f.ear === 'flap') mk(h, new THREE.ConeGeometry(0.07, 0.13, 14), ear, k * 0.115, 0.175, 0.03, { s: [1, 1, 0.5], r: [0.7, 0, k * -0.3] });
   });
+}
+
+// 인형 머리 (동물 친구): 북슬북슬한 털 질감 + 반짝이는 눈. 여러 조각을 재질별로 합친다
+function plushHead(f) {
+  const h = new THREE.Group(), fur = furMat(f.skin), eye = new THREE.MeshStandardMaterial({ color: '#1d1410', roughness: 0.12 });
+  mk(h, new THREE.SphereGeometry(0.2, 36, 26), fur, 0, 0, 0); animalHead(h, f, fur, furMat);
+  [-1, 1].forEach(k => { ball(h, 0.026, eye, k * 0.074, 0.004, 0.184, [1, 1.12, 0.6]); ball(h, 0.008, L('#ffffff'), k * 0.074 + 0.008, 0.016, 0.2); ball(h, 0.034, L('#ff9fb0', { transparent: true, opacity: 0.4 }), k * 0.125, -0.055, 0.15, [1, 0.7, 0.35]); });
+  boxUV(h); mergeStatic(h, { byColor: true }); return h;
 }
 
 // 아이 (유나와 같은 체형): 여자아이는 원피스 + 머리 모양, 남자아이는 티셔츠 + 바지 + 짧은 머리
@@ -95,8 +105,8 @@ export function nameTag(text, color) {
 const pack = (body, parts) => { [...parts, body].forEach(p => { mergeStatic(p, { byColor: true }); p.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.keep = true; } }); }); };
 export function makeGuest(f) {
   const k = makeKid(f); pack(k.body, [...k.legs, ...k.arms, k.head]);
-  if (!f.animal) { const tag = nameTag(f.name, f.top); tag.position.set(0, 1.34, 0); k.root.add(tag); k.tag = tag; }
-  return { ...k, legs: k.legs.map(p => ({ p })) };   // 유나(makeYuna)와 같은 꼴
+  if (!f.animal) { const tag = nameTag(f.name, f.top); tag.position.set(0, 1.27, 0); k.root.add(tag); k.tag = tag; }
+  const y = { ...k, legs: k.legs.map(p => ({ p })) }; y.ready = dressKid(y, f, { plush: plushHead }).catch(() => y); return y;   // 유나(makeYuna)와 같은 꼴
 }
 
 // 반려동물: { root, body, legs, head, tail }

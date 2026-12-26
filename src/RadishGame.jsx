@@ -14,6 +14,7 @@ import { drawAnimal } from './FarmGame.jsx';
 import { FARM_BY_ID } from './farmData.js';
 import { RADISH_SIZES, RADISH_HELPERS, GIANT_CAPS, newField, loadRadishStats, saveRadishStats } from './radishData.js';
 import { VOICE } from './voiceLines.js';
+import { loadRadishPeople, drawReal } from './radishPeople.js';
 
 const TAU = Math.PI * 2;
 const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
@@ -75,7 +76,7 @@ export function rigOf(look, st) {
     const [ex, ey, hx2, hy2] = ik(ax, ay, tx, ty, P.upper * S, P.fore * S, 1);
     return { ax, ay, ex, ey, hx: hx2, hy: hy2 };
   });
-  return { S, P, lean, hip: [hx, hy], legs, arms, head: R(0, -T - P.neck * S - P.headR * S), waist: R(-P.hipHalf * S * 0.9, -T * 0.32) };
+  return { S, P, lean, rel: !!st.handsRel, want: st.hands, hip: [hx, hy], legs, arms, head: R(0, -T - P.neck * S - P.headR * S), waist: R(-P.hipHalf * S * 0.9, -T * 0.32) };
 }
 
 // 자세 만들기
@@ -686,6 +687,7 @@ export default function RadishGame({ audio, speak }) {
   };
   const say = (text) => { const g = G.current; if (!text) return; if (g) g.voiceBusy = g.t + text.length * 0.11 + 0.5; if (speak) speak(text); };
 
+  useEffect(() => { loadRadishPeople(); if (import.meta.env.DEV) window.__rad = G; }, []);   // 실제 같은 유나·엄마·아빠 (받기 전에는 만화 그림)
   useEffect(() => {
     G.current = {
       t: 0, phase: 'field', field: newField(), growT: 0, cur: -1, basket: [], stats: loadRadishStats(),
@@ -1006,6 +1008,7 @@ export default function RadishGame({ audio, speak }) {
         const gx = rx - (giantSlot ? S * 0.12 : S * 0.02) - S * 0.07 * F, gyy = gyy0;
         yRig = rigOf(LOOKS.yuna, pullPose(LOOKS.yuna, yS, F, t, [[gx - yx + S * 0.015, gyy - gy - S * 0.02], [gx - yx, gyy - gy]]));
         gripW = toWorld(yo, [(yRig.arms[0].hx + yRig.arms[1].hx) / 2, (yRig.arms[0].hy + yRig.arms[1].hy) / 2]);
+        yRig.want = [0, 1].map(k => [gripW[0] - yo.x + S * (k ? 0.01 : 0.03), gripW[1] - yo.y + S * (k ? 0.01 : -0.02)]);   // 두 손이 잎 한곳을 쥔다
         yo.face = F > 0.3 ? 'strain' : (g.stuck ? 'wow' : 'smile'); yo.blush = F;
       } else if (t - Y.fallT < 1.5) {
         const k = Math.min(1, (t - Y.fallT) / 0.25) * (t - Y.fallT > 1.25 ? Math.max(0, 1 - (t - Y.fallT - 1.25) / 0.25) : 1);
@@ -1074,7 +1077,7 @@ export default function RadishGame({ audio, speak }) {
           else st = pose('stand', L, mS, { t });
           const rig = rigOf(L, st);
           h.waistW = toWorld(ho, rig.waist);
-          drawPerson(c, L, rig, ho);
+          if (!drawReal(c, L, rig, ho)) drawPerson(c, L, rig, ho);
         } else if (h.id === 'mouse') {
           c.save(); c.translate(h.x, gy); c.scale(dir, 1); c.rotate(fall ? -0.6 * fk : -0.12 * hF);
           drawMouse(c, S * 0.95, t, hF, h.walking); c.restore();
@@ -1094,7 +1097,7 @@ export default function RadishGame({ audio, speak }) {
       for (let k = g.helpers.length - 1; k >= 0; k--) if (isPerson(k)) drawHelper(k);
 
       // 유나
-      drawPerson(c, LOOKS.yuna, yRig, yo);
+      if (!drawReal(c, LOOKS.yuna, yRig, yo)) drawPerson(c, LOOKS.yuna, yRig, yo);
       if (yo.face === 'ouch') { const hd = toWorld(yo, yRig.head); for (let s2 = 0; s2 < 3; s2++) { const a = t * 5 + s2 * TAU / 3; drawStar(c, hd[0] + Math.cos(a) * S * 0.2, hd[1] - S * 0.22 + Math.sin(a) * S * 0.05, S * 0.03, '#ffd43b', a); } }
       for (let k = 0; k < g.helpers.length; k++) if (!isPerson(k)) drawHelper(k);
 
