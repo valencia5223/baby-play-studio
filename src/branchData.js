@@ -1,11 +1,12 @@
-// 🗺️ 유나마트 지점: 전국 시·도에 매장을 열고 직원을 두면 알아서 돈을 번다. 화면은 BranchMap.jsx, 지도 그림은 koreaMap.json
-// 저장: bps_branch_v1 { version, last: 마지막으로 셈한 시각, stores: { 시도: { staff: [직원 동물 id], earned, acc: 아직 천 원이 안 된 돈 } } }
+// 🗺️ 유나마트 지점: 시·도마다 지점을 여러 개 열고(지명은 TOWNS 순서대로 저절로) 직원을 두면 알아서 돈을 번다. 화면은 BranchMap.jsx, 지도 그림은 koreaMap.json
+// 저장: bps_branch_v1 { version: 2, last: 마지막으로 셈한 시각, stores: { '시도:지명': { staff: [직원 동물 id], earned, acc: 아직 천 원이 안 된 돈 } } }
+//       (version 1 은 시·도마다 한 곳이라 열쇠가 시도 → 그 시·도의 첫 지명으로 옮긴다)
 import { loadShop, saveShop } from './shopData.js';
 
 // pin: 지도에서 간판 자리, at: 실제 위치(간판이 비켜 있을 때 선으로 잇는다), best: 잘 팔리는 물건(가게 그림에 쌓아 둔다)
 export const HOME_REGION = 'gyeonggi';   // 본점
 export const REGIONS = [
-  { id: 'gyeonggi', name: '경기', full: '경기도', price: 0, pin: [228, 142], best: 'milk' },
+  { id: 'gyeonggi', name: '경기', full: '경기도', price: 5000000, pin: [228, 142], best: 'milk' },
   { id: 'sejong', name: '세종', full: '세종', price: 1000000, pin: [212, 196], best: 'strawberry' },
   { id: 'gangwon', name: '강원', full: '강원도', price: 1200000, pin: [300, 88], best: 'potato' },
   { id: 'chungbuk', name: '충북', full: '충청북도', price: 1300000, pin: [270, 186], best: 'apple' },
@@ -24,6 +25,34 @@ export const REGIONS = [
   { id: 'seoul', name: '서울', full: '서울', price: 10000000, pin: [180, 72], at: [193, 106], best: 'bear' }
 ];
 export const REGION_BY_ID = Object.fromEntries(REGIONS.map(r => [r.id, r]));
+// 시·도마다 지점이 생기는 순서와 자리 (지명 북위 동경). 사람이 많이 다니는 실제 번화가·역·관광지 이름
+const TOWNS_RAW = {
+  seoul: '강남역 37.498 127.028, 홍대입구 37.557 126.924, 명동 37.561 126.985, 잠실 37.513 127.100, 성수 37.545 127.056, 여의도 37.522 126.924, 신림 37.484 126.930, 노원역 37.655 127.061, 연신내 37.619 126.921, 천호 37.542 127.124, 목동 37.526 126.866',
+  busan: '서면 35.158 129.059, 해운대 35.163 129.164, 남포동 35.098 129.035, 광안리 35.153 129.118, 동래 35.205 129.079, 덕천 35.210 129.005, 하단 35.106 128.967, 기장 35.245 129.215',
+  daegu: '동성로 35.869 128.595, 수성못 35.828 128.616, 상인동 35.819 128.537, 칠곡지구 35.940 128.555, 성서 35.851 128.491, 안심 35.871 128.733',
+  incheon: '구월동 37.445 126.702, 송도 37.393 126.639, 부평역 37.490 126.724, 청라 37.534 126.644, 영종도 37.493 126.546, 강화 37.747 126.488',
+  gwangju: '충장로 35.149 126.916, 상무지구 35.153 126.850, 수완지구 35.191 126.822, 첨단지구 35.220 126.848, 송정역 35.138 126.791',
+  daejeon: '둔산동 36.352 127.385, 은행동 36.328 127.427, 유성온천 36.354 127.341, 관저동 36.300 127.337, 신탄진 36.448 127.430',
+  ulsan: '삼산동 35.539 129.338, 성남동 35.556 129.315, 무거동 35.545 129.260, 언양 35.566 129.124, 방어진 35.490 129.425',
+  sejong: '나성동 36.486 127.258, 조치원역 36.601 127.296, 아름동 36.513 127.247',
+  gyeonggi: '수원역 37.266 127.000, 판교 37.395 127.111, 일산 37.659 126.770, 동탄 37.201 127.073, 부천역 37.484 126.783, 의정부역 37.738 127.046, 평택역 36.991 127.085, 안산중앙역 37.316 126.838, 다산 37.624 127.150, 운정 37.715 126.765, 에버랜드 37.294 127.202, 이천 37.272 127.435, 포천 37.895 127.200, 안성 37.008 127.280, 여주 37.298 127.637, 양평 37.492 127.488, 가평 37.832 127.510',
+  gangwon: '춘천명동 37.880 127.727, 경포대 37.795 128.890, 원주단계동 37.345 127.930, 속초해변 38.190 128.590, 묵호 37.550 129.105, 대관령 37.687 128.750, 정선시장 37.380 128.661, 황지 37.172 128.989, 홍천 37.697 127.889, 철원 38.147 127.313, 인제 38.070 128.171, 삼척 37.440 129.165',
+  chungbuk: '청주성안길 36.635 127.489, 충주연수동 36.985 127.935, 제천역 37.128 128.206, 진천 36.855 127.436, 음성 36.940 127.691, 단양 36.985 128.366, 옥천 36.306 127.571, 보은 36.489 127.730, 괴산 36.815 127.787, 영동 36.175 127.783',
+  chungnam: '천안터미널 36.820 127.156, 온양온천 36.781 127.003, 대천해변 36.310 126.525, 서산 36.785 126.450, 공주산성 36.463 127.125, 당진 36.890 126.646, 내포 36.659 126.673, 논산 36.187 127.099, 부여 36.276 126.910, 태안 36.746 126.298, 금산 36.109 127.488',
+  jeonbuk: '전주한옥마을 35.815 127.153, 군산수송동 35.965 126.716, 익산영등동 35.958 126.975, 남원광한루 35.403 127.380, 정읍 35.570 126.856, 무주 36.007 127.661, 김제 35.804 126.881, 부안 35.732 126.734, 고창 35.436 126.702, 순창 35.374 127.138',
+  jeonnam: '여수엑스포 34.753 127.740, 순천연향동 34.949 127.519, 목포평화광장 34.797 126.425, 광양중마동 34.941 127.696, 나주혁신도시 35.016 126.790, 담양 35.321 126.988, 해남 34.574 126.599, 고흥 34.611 127.285, 보성 34.771 127.080, 완도 34.311 126.755, 무안 34.990 126.482, 진도 34.487 126.264',
+  gyeongbuk: '황리단길 35.838 129.210, 영일대 36.061 129.375, 안동옥동 36.563 128.700, 구미역 36.128 128.331, 울릉도 37.500 130.870, 영남대역 35.836 128.753, 김천 36.140 128.114, 영주 36.806 128.624, 울진 36.993 129.400, 상주 36.411 128.159, 문경새재 36.750 128.080, 영덕 36.415 129.366',
+  gyeongnam: '창원상남동 35.222 128.682, 김해내외동 35.234 128.867, 진주중앙시장 35.195 128.084, 거제고현 34.888 128.622, 양산물금 35.309 129.005, 통영중앙시장 34.845 128.426, 밀양 35.504 128.747, 남해 34.838 127.892, 거창 35.687 127.910, 하동 35.067 127.751, 합천 35.567 128.166, 삼천포 34.935 128.070',
+  jeju: '제주연동 33.489 126.493, 서귀포 33.254 126.560, 성산일출봉 33.455 126.920, 애월 33.460 126.325, 중문 33.256 126.412, 함덕 33.537 126.669'
+};
+// 북위·동경 → koreaMap.json 의 자리 (지도를 만들 때와 같은 식)
+const spotAt = (lat, lon) => [(lon - 124.6) * 80.9, (38.62 - lat) * 100];
+export const TOWNS = Object.fromEntries(Object.entries(TOWNS_RAW).map(([region, list]) => [region, list.split(', ').map(x => { const [name, lat, lon] = x.split(' '); return { id: `${region}:${name}`, region, name, at: spotAt(+lat, +lon) }; })]));
+export const TOWN_BY_ID = Object.fromEntries(Object.values(TOWNS).flat().map(t => [t.id, t]));
+export const HOME_TOWN = { id: 'home', region: HOME_REGION, name: '본점', at: spotAt(37.429, 126.988) };
+export const regionOf = (id) => REGION_BY_ID[TOWN_BY_ID[id].region];
+export const storesIn = (s, region) => TOWNS[region].filter(t => s.stores[t.id]);
+export const nextTown = (s, region) => TOWNS[region].find(t => !s.stores[t.id]);   // 다음에 생길 지점 (모두 열었으면 undefined)
 export const STAFF_MAX = 3;
 export const hireCost = (r, n) => Math.round(r.price * [0.1, 0.15, 0.2][n] / 10000) * 10000;   // n = 지금 있는 직원 수
 export const staffRate = (r) => Math.round(r.price / 500 / 100) * 100;                            // 직원 한 명이 1분에 버는 돈
@@ -34,12 +63,15 @@ export function loadBranches() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* 망가진 저장은 새로 */ }
   const stores = {};
-  if (s && s.version === 1) Object.entries(s.stores || {}).forEach(([id, v]) => { if (REGION_BY_ID[id] && id !== HOME_REGION) stores[id] = { staff: (Array.isArray(v.staff) ? v.staff : []).slice(0, STAFF_MAX), earned: +v.earned || 0, acc: +v.acc || 0 }; });
-  return { version: 1, last: (s && +s.last) || Date.now(), stores };
+  if (s && (s.version === 1 || s.version === 2)) Object.entries(s.stores || {}).forEach(([key, v]) => {
+    const id = s.version === 1 && TOWNS[key] ? TOWNS[key][0].id : key;
+    if (TOWN_BY_ID[id]) stores[id] = { staff: (Array.isArray(v.staff) ? v.staff : []).slice(0, STAFF_MAX), earned: +v.earned || 0, acc: +v.acc || 0 };
+  });
+  return { version: 2, last: (s && +s.last) || Date.now(), stores };
 }
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } };
-export const minuteIncome = (s) => Object.entries(s.stores).reduce((a, [id, v]) => a + staffRate(REGION_BY_ID[id]) * v.staff.length, 0);
-export function openBranch(id) { const s = loadBranches(); if (s.stores[id]) return s; s.stores[id] = { staff: [], earned: 0, acc: 0 }; save(s); return s; }
+export const minuteIncome = (s) => Object.entries(s.stores).reduce((a, [id, v]) => a + staffRate(regionOf(id)) * v.staff.length, 0);
+export function openBranch(region) { const s = loadBranches(), t = nextTown(s, region); if (!t) return null; s.stores[t.id] = { staff: [], earned: 0, acc: 0 }; save(s); return t; }   // 다음 지명으로 지점을 연다
 export function hireStaff(id, guest) { settleBranches(); const s = loadBranches(), v = s.stores[id]; if (!v || v.staff.length >= STAFF_MAX || v.staff.includes(guest)) return s; v.staff.push(guest); save(s); return s; }
 
 // 마지막 셈 뒤로 번 돈을 천 원 단위로 마트 돈에 넣는다. App 이 몇 초마다 부르고, 앱을 다시 켜면 그동안 번 돈이 한꺼번에 들어온다
@@ -48,7 +80,7 @@ export const takeAway = () => { const a = away; away = 0; return a; };   // 자�
 export function settleBranches(now = Date.now()) {
   const s = loadBranches(), gap = Math.max(0, now - s.last), min = Math.min(gap, AWAY_MAX) / 60000, paid = {}; let sum = 0;
   Object.entries(s.stores).forEach(([id, v]) => {
-    v.acc += staffRate(REGION_BY_ID[id]) * v.staff.length * min;
+    v.acc += staffRate(regionOf(id)) * v.staff.length * min;
     const won = Math.floor(v.acc / 1000) * 1000; if (won > 0) { v.acc -= won; v.earned += won; paid[id] = won; sum += won; }
   });
   s.last = now; save(s);

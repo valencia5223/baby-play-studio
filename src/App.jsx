@@ -46,6 +46,7 @@ const AdventureGame = openPage(() => import('./AdventureGame.jsx'));   // 3D(thr
 const BathGame = openPage(() => import('./BathGame.jsx'));   // 3D 목욕 놀이도 열 때만 불러온다
 const ShopGame = openPage(() => import('./ShopGame.jsx'));
 import { settleBranches } from './branchData.js';
+import { settleRent } from './rentData.js';
 const RoomGame = openPage(() => import('./RoomGame.jsx'), '집으로 가는 중이에요');   // 유나의 방(3D)도 열 때만 불러온다
 const TownGame = openPage(() => import('./TownGame.jsx'));
 const RadishGame = openPage(() => import('./RadishGame.jsx'));
@@ -3668,7 +3669,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => (pageMode === 'learn' ? 'cards' : PLAY_FIRST_TAB));
   // 놀이터 ↔ 배움터를 오가면 각 페이지에서 마지막으로 보던 탭으로 돌아간다 (동요 · 그림책은 두 페이지가 같이 씀)
   const lastTabRef = useRef({ learn: 'cards', play: PLAY_FIRST_TAB });
-  useEffect(() => { settleBranches(); const id = setInterval(() => settleBranches(), 5000); return () => clearInterval(id); }, []);   // 전국 유나마트 지점이 버는 돈
+  useEffect(() => { const settle = () => { settleBranches(); settleRent(); }; settle(); const id = setInterval(settle, 5000); return () => clearInterval(id); }, []);   // 전국 유나마트 지점이 버는 돈 + 세준 집의 월세
   const shopOpened = useRef(false); if (activeTab === 'shop') shopOpened.current = true;   // 유나마트는 한 번 열면 계속 켜 둔다
   useEffect(() => { if (activeTab === 'song' || activeTab === 'story' || activeTab === 'dance') return; lastTabRef.current[LEARN_TAB_IDS.includes(activeTab) ? 'learn' : 'play'] = activeTab; }, [activeTab]);
   const switchPage = () => {

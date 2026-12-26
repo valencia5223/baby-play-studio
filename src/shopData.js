@@ -126,7 +126,7 @@ export const SHOP_UNITS = [
   { id: 'pet', name: '반려동물', color: '#3f9a72', kind: 'shelf', lv: 3, items: ['dogfood', 'catfood', 'dogsnack', 'catcan', 'fishfood', 'petball', 'petshampoo', 'birdfood'] },
   { id: 'book', name: '책·문구', color: '#4a63b8', kind: 'shelf', lv: 3, items: ['picturebook', 'colorpaper', 'glue', 'pencil', 'paints', 'notebook', 'stickers', 'puzzlebox'] }
 ];
-export const UNITS_PER_SCREEN = 6;   // 화면 하나에 보이는 진열대 수. 더 많으면 매장이 옆으로 길어진다
+export const UNITS_PER_SCREEN = 8;   // 화면 하나에 보이는 진열대 수 (1단계 마트 전체). 더 많으면 매장이 왼쪽으로 길어진다
 export const PREMIUM_IDS = SHOP_UNITS.filter(u => u.premium).flatMap(u => u.items);
 export const isPremium = (id) => PREMIUM_IDS.includes(id);
 export const stockMax = (id) => (isPremium(id) ? PREMIUM_MAX : STOCK_MAX);
@@ -153,7 +153,6 @@ export const SHOP_ISLANDS = [
 export const MARKET_GROUPS = [...SHOP_ISLANDS, ...SHOP_UNITS].map(u => ({ id: u.id, label: u.name, color: u.color, lv: u.lv || 1, premium: !!u.premium, items: u.items }));
 export const groupsAt = (lv) => MARKET_GROUPS.filter(g => g.lv <= lv);
 // 카운터 진열장에 보이는 음식 6가지 (want = 손님이 시킨 것은 꼭 들어간다)
-export function arrangeCounter(want = null) { const l = shuffle(COOK_IDS.filter(id => id !== want)).slice(0, want ? 5 : 6); return want ? shuffle([want, ...l]) : l; }
 
 // 유나 계산대에는 음식을 함께 시키는 손님만 온다. 나머지는 모두 셀프계산대로 간다
 export const COUNTER_EVERY = [50, 80];   // 음식 시키는 손님이 오는 간격(초)

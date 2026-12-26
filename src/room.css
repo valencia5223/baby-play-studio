@@ -99,3 +99,11 @@
 .room-closet em.is-poor { color: var(--ink-2); }
 .room-closet > .room-x { position: absolute; right: 14px; top: -64px; min-height: 52px; background: var(--leaf); color: #fff; box-shadow: 0 8px 20px -10px rgba(30, 43, 74, 0.5); }
 @media (max-width: 560px) { .room-closet { height: 52%; padding: 8px; } .room-closet h4 { flex-basis: 34px; font-size: 1.05rem; } .room-closet section button { width: 104px; } }
+/* 세주기 · 집 계약서 */
+.room-home p.room-let { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px; border-radius: 16px; background: #e6f4ea; } .room-home p.room-let img { width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; } .room-home p.room-let span { color: #1b5b3b; }
+.room-home .room-two { display: flex; gap: 8px; margin: 0 12px 12px; } .room-home .room-two button { flex: 1; margin: 0; }
+.room-warn { font-size: 1.08rem; line-height: 1.45; text-align: center; color: var(--ink); word-break: keep-all; }
+.room-ask .room-who3 button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; min-width: 0; } .room-who3 img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; }
+.room-ask > div.room-paper { background: #fffdf5; box-shadow: inset 0 0 0 8px #fffdf5, inset 0 0 0 10px #d9c9a0; padding: 28px; }
+.room-paper dl { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 1.2rem; color: var(--ink); } .room-paper dt { color: var(--ink-2); } .room-paper dd { margin: 0; text-align: right; font-family: var(--display); } .room-paper dd.is-left { color: #b3261e; }
+.room-ask button.is-stamp { position: relative; overflow: hidden; background: #c9372c; font-size: 1.2rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .room-ask .is-stamp i { position: absolute; inset: 0; width: 0; min-height: 0; aspect-ratio: auto; border-radius: 0; background: #8f1d14; } .is-stamp span { position: relative; } .room-ask .is-stamp.is-on i { width: 100%; transition: width 1.4s linear; }

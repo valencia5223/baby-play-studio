@@ -144,29 +144,31 @@ export const MART_FN = {
 
 // ═══════════════ 배치 ═══════════════
 //  가로: 벽 진열대 6칸 한 줄 / 세로 화면·폰: 같은 구성을 좁게 (폰은 진열대를 두 줄로)
-//  lv = 본점 크기: 화면보다 옆으로 긴 매장이 되고(L.W > L.W0), 화면은 밀어서 둘러본다
+//  lv = 본점 크기: 1단계는 한 화면에 다 들어오고, 넓히면 왼쪽으로 길어진다(L.W > L.W0). 화면은 계산대 쪽을 보여 준다
 export function martLayout(W, H, lv = 1) {
   const land = W >= H * 1.1, phone = W < 600, L = land ? {
-    land, W, H, S: H * 0.2, ceil: H * 0.035, fasc: H * 0.105, shelfTop: H * 0.165, shelfBot: H * 0.462, wallBot: H * 0.475,
+    land, W, H, S: H * 0.2, ceil: H * 0.035, fasc: H * 0.105, shelfTop: H * 0.165, shelfBot: H * 0.515, wallBot: H * 0.528,
     door: { x0: W * 0.012, x1: W * 0.108, y0: H * 0.16 }, ux: [0.124, 0.988],
-    backY: H * 0.525, laneY: H * 0.8, laneD: H * 0.02, isl: { y0: H * 0.55, y1: H * 0.632, y2: H * 0.685 }, islX: [[0.155, 0.468], [0.54, 0.98]], gaps: [0.115, 0.504],
-    counterX: W * 0.485, counterY: H * 0.735, d: H * 0.065, caseCols: 6, caseRows: 1, gx: W * 0.675, bx: W * 0.785, br: Math.min(W * 0.052, H * 0.082), px: W * 0.912, pr: Math.min(W * 0.068, H * 0.105),
-    queueX: W * 0.555, doorX: W * 0.06, stackX: W * 0.135, speed: 0.15, kx: [0.075, 0.205, 0.335], kw: W * 0.118, ky: H * 0.84, kyk: 1.24, selfQ: 0.43 }
-    : { land, W, H, S: Math.min(H * 0.135, W * 0.2), ceil: H * 0.025, fasc: H * 0.08, shelfTop: H * 0.125, shelfBot: H * (phone ? 0.43 : 0.385), wallBot: H * (phone ? 0.44 : 0.395),
+    backY: H * 0.585, laneY: H * 0.87, laneD: H * 0.02, isl: { y0: H * 0.61, y1: H * 0.7, y2: H * 0.755 }, islX: [[0.155, 0.468], [0.54, 0.98]], gaps: [0.115, 0.504],
+    counterX: W * 0.485, counterY: H * 0.815, d: H * 0.07, gx: W * 0.675, bx: W * 0.785, br: Math.min(W * 0.052, H * 0.082), px: W * 0.912, pr: Math.min(W * 0.068, H * 0.105),
+    queueX: W * 0.555, doorX: W * 0.06, stackX: W * 0.135, speed: 0.15, kx: [0.075, 0.205, 0.335], kw: W * 0.118, ky: H * 0.86, kyk: 1.05, selfQ: 0.43 }
+    : { land, W, H, S: Math.min(H * 0.135, W * 0.2), ceil: H * 0.025, fasc: H * 0.08, shelfTop: H * 0.125, shelfBot: H * (phone ? 0.5 : 0.478), wallBot: H * (phone ? 0.51 : 0.488),
       door: { x0: W * 0.01, x1: W * 0.098, y0: H * 0.13 }, ux: [0.108, 0.99],
-      backY: H * (phone ? 0.475 : 0.435), laneY: H * 0.695, laneD: H * 0.015, isl: { y0: H * (phone ? 0.49 : 0.455), y1: H * (phone ? 0.55 : 0.53), y2: H * (phone ? 0.58 : 0.57) }, islX: [[0.13, 0.46], [0.55, 0.98]], gaps: [0.09, 0.505],
-      counterX: W * 0.41, counterY: H * 0.655, d: H * 0.06, caseCols: 3, caseRows: 2, gx: W * 0.545, bx: W * 0.7, br: Math.min(W * 0.082, H * 0.06), px: W * 0.88, pr: Math.min(W * 0.1, H * 0.078),
-      queueX: W * 0.45, doorX: W * 0.054, stackX: W * 0.125, speed: 0.2, kx: [0.1, 0.285], kw: W * 0.165, ky: H * 0.8, kyk: 1.3, selfQ: 0.38 };
-  const units = unitsAt(lv), n = units.length, n0 = UNITS_PER_SCREEN, rows = phone ? 2 : 1, per = n / rows, uw = (L.ux[1] - L.ux[0]) * W / (n0 / rows), th = (L.shelfBot - L.shelfTop + (phone ? 0 : 0)) / (n / per), head = phone ? H * 0.026 : 0;
-  L.per = per; L.units = units.map((_, i) => { const t = Math.floor(i / per), k = i % per; return { x0: L.ux[0] * W + uw * k + W * 0.004, x1: L.ux[0] * W + uw * (k + 1) - W * 0.004, y0: L.shelfTop + th * t + (t ? head : 0), y1: L.shelfTop + th * (t + 1) }; });
-  Object.assign(L, land ? { yx: W * 0.868, yy: H * 0.83, yS: H * 0.31, px: W * 0.952, pr: Math.min(W * 0.042, H * 0.075), bx: W * 0.775, gx: W * 0.665 } : { yx: W * 0.825, yy: H * 0.72, yS: Math.min(H * 0.21, W * 0.32), px: W * 0.94, pr: W * 0.052, bx: W * 0.685, gx: W * 0.545 });   // yx·yy·yS = 계산대에 선 유나
+      backY: H * (phone ? 0.55 : 0.52), laneY: H * 0.84, laneD: H * 0.015, isl: { y0: H * (phone ? 0.57 : 0.545), y1: H * (phone ? 0.635 : 0.63), y2: H * (phone ? 0.67 : 0.675) }, islX: [[0.13, 0.46], [0.55, 0.98]], gaps: [0.09, 0.505],
+      counterX: W * 0.41, counterY: H * 0.8, d: H * 0.065, gx: W * 0.545, bx: W * 0.7, br: Math.min(W * 0.082, H * 0.06), px: W * 0.88, pr: Math.min(W * 0.1, H * 0.078),
+      queueX: W * 0.45, doorX: W * 0.054, stackX: W * 0.125, speed: 0.2, kx: [0.1, 0.285], kw: W * 0.165, ky: H * 0.845, kyk: 1.0, selfQ: 0.38 };
+  const units = unitsAt(lv), n = units.length, n0 = UNITS_PER_SCREEN, rows = land ? 1 : 2, per = Math.ceil(n / rows), uw = (L.ux[1] - L.ux[0]) * W / (n0 / rows), head = land ? 0 : H * (phone ? 0.036 : 0.043), uh = (L.shelfBot - L.shelfTop - head * (rows - 1)) / rows;
+  L.per = per; L.units = units.map((_, i) => { const t = Math.floor(i / per), k = i % per; return { x0: L.ux[0] * W + uw * k + W * 0.004, x1: L.ux[0] * W + uw * (k + 1) - W * 0.004, y0: L.shelfTop + (uh + head) * t, y1: L.shelfTop + (uh + head) * t + uh }; });
+  Object.assign(L, land ? { yx: W * 0.868, yy: H * 0.91, yS: H * 0.33, px: W * 0.952, pr: Math.min(W * 0.042, H * 0.075), bx: W * 0.775, gx: W * 0.665 } : { yx: W * 0.825, yy: H * 0.87, yS: Math.min(H * 0.24, W * 0.34), px: W * 0.94, pr: W * 0.052, bx: W * 0.685, gx: W * 0.545 });   // yx·yy·yS = 계산대에 선 유나
   L.signH = phone ? H * 0.024 : H * (land ? 0.045 : 0.034); L.phone = phone; L.lv = lv; L.W0 = W;
-  const E = (per - n0 / rows) * uw;   // 넓어진 길이
-  if (E > 0) {
-    const e = E / W, VW = W + E, f = (v) => v * W / VW, gap = L.kx[1] - L.kx[0];
+  // 셀프계산대: 1번이 계산대 바로 옆, 넓힌 만큼 왼쪽으로 늘어난다
+  const E = (per - n0 / rows) * uw, VW = W + E, nk = land ? 4 : phone ? 2 : 3, gap = (land ? 0.425 : 0.37) * W / nk, right = (land ? 0.437 : 0.382) * W + E;
+  L.kx = Array.from({ length: nk + Math.floor(E / gap + 0.02) }, (_, i) => (right - gap * (i + 0.5)) / VW); L.kw = Math.min(L.kw, gap * 0.92);
+  if (E > 0) {   // 넓어진 길이
+    const e = E / W, f = (v) => v * W / VW;
     ['counterX', 'gx', 'bx', 'px', 'yx', 'queueX'].forEach(k => { L[k] += E; });
     L.islX = [[f(L.islX[0][0]), f(L.islX[0][1] + e / 2)], [f(L.islX[1][0] + e / 2), f(L.islX[1][1] + e)]]; L.gaps = [f(L.gaps[0]), f(L.gaps[1] + e / 2)];
-    L.kx = Array.from({ length: L.kx.length + Math.floor(e / gap + 0.02) }, (_, i) => f(L.kx[0] + gap * i)); L.selfQ = f(L.selfQ + e); L.speed *= W / VW * 1.25; L.W = VW;
+    L.selfQ = f(L.selfQ + e); L.speed *= W / VW * 1.25; L.W = VW;
   }
   return L;
 }
@@ -201,7 +203,7 @@ function paintStore(c, L) {
   // 벽 진열대
   L.units.forEach((U, u) => {
     const G = SHOP_UNITS[u], w = U.x1 - U.x0, h = U.y1 - U.y0, rh = h / 4, p = Math.max(2, W * 0.003), cold = G.kind === 'fridge';
-    c.save(); c.shadowColor = 'rgba(25,40,60,0.35)'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = cold ? '#39424e' : '#8d97a3'; c.fillRect(U.x0 - p, U.y0 - p, w + p * 2, h + p + (L.phone && u < L.per ? 0 : fy - L.shelfBot)); c.restore();
+    c.save(); c.shadowColor = 'rgba(25,40,60,0.35)'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = cold ? '#39424e' : '#8d97a3'; c.fillRect(U.x0 - p, U.y0 - p, w + p * 2, h + p + (u + L.per < L.units.length ? 0 : fy - L.shelfBot)); c.restore();
     c.fillStyle = cold ? lg(c, 0, U.y0, 0, U.y1, [[0, '#f3fbff'], [1, '#c3dff0']]) : lg(c, 0, U.y0, 0, U.y1, [[0, '#f7f3ea'], [1, '#e4dccd']]); c.fillRect(U.x0, U.y0, w, h);
     if (cold) { c.save(); c.shadowColor = '#e0f6ff'; c.shadowBlur = 10; c.fillStyle = '#fff'; c.fillRect(U.x0 + 2, U.y0 + 1, w - 4, 3); c.restore(); }
     for (let r = 0; r < 4; r++) { const y = U.y0 + rh * (r + 1) - rh * 0.2; c.fillStyle = lg(c, 0, y - rh * 0.75, 0, y - rh * 0.45, [[0, 'rgba(40,50,60,0.24)'], [1, 'rgba(40,50,60,0)']]); c.fillRect(U.x0, y - rh * 0.75, w, rh * 0.3); c.fillStyle = '#fdfdfd'; c.fillRect(U.x0, y - rh * 0.03, w, rh * 0.05); c.fillStyle = G.color; c.fillRect(U.x0, y + rh * 0.02, w, rh * 0.18); c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(U.x0, y + rh * 0.165, w, rh * 0.035); }
@@ -225,12 +227,12 @@ function paintCell(c, cell, drawGood) {
   }
   if (isPremium(id)) {   // 비싼 물건은 크게 하나씩. 아직 안 들여놓은 것은 흐리게 보여 준다
     const R = Math.min(w * 0.3, h * 0.47), Y = base - R * 0.96; if (n <= 0) { c.save(); c.globalAlpha = 0.28; drawGood(c, id, x, Y, R); c.restore(); } else { if (n > 1) drawGood(c, id, x - R * 0.72, Y - R * 0.12, R * 0.82); drawGood(c, id, x + (n > 1 ? R * 0.5 : 0), Y, R); }
-    tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell); return;
+    if (h > 11 || n <= 0) tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell); return;
   }
   const r = Math.min(w * 0.17, h * 0.45), y = base - r * 0.98, back = Math.min(3, Math.max(0, n - 3));   // 앞줄 3개 + 뒷줄 (뒤는 살짝 위·어둡게)
   for (let i = 0; i < back; i++) drawGood(c, id, x + (i - (back - 1) / 2) * w * 0.3, y - r * 0.28, r * 0.93); if (back) { c.fillStyle = 'rgba(50,60,75,0.16)'; c.fillRect(x - w * 0.48, y - r * 1.4, w * 0.96, r * 2.3); }
   const f = Math.min(3, n); for (let i = 0; i < f; i++) drawGood(c, id, x + (i - (f - 1) / 2) * w * 0.31, y, r);
-  tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell);
+  if (h > 11 || n <= 0) tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell);
 }
 let cache = null;
 export function drawMart(ctx, L, cells, drawGood) {
@@ -245,16 +247,14 @@ function glassDoor(c, U) {
 }
 
 // ── 계산대 앞판 (손님보다 앞): 벨트 계산대 + 셀프계산대 몸통 ──
-export function paintCounter(c, L, R) {
+export function paintCounter(c, L) {
   const { W, H } = L, x0 = L.counterX, y0 = L.counterY, d = L.d, p = y0 + d + 8;
   c.save(); c.shadowColor = 'rgba(25,35,50,0.35)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = lg(c, 0, y0, 0, y0 + d, [[0, '#f1f4f7'], [1, '#cfd6de']]); rr(c, x0, y0, W - x0 + 20, d, [d * 0.2, 0, 0, 0]); c.fill(); c.restore();
   const bx1 = L.bx + L.br * 1.15; c.fillStyle = '#8b95a1'; rr(c, x0 + d * 0.22, y0 + d * 0.1, bx1 - x0 - d * 0.2, d * 0.8, d * 0.1); c.fill(); c.fillStyle = lg(c, 0, y0, 0, y0 + d, [[0, '#2a3038'], [0.5, '#414954'], [1, '#262c33']]); rr(c, x0 + d * 0.32, y0 + d * 0.18, bx1 - x0 - d * 0.4, d * 0.64, d * 0.07); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 1.5; for (let x = x0 + d * 0.7; x < bx1 - d * 0.3; x += d * 0.4) { c.beginPath(); c.moveTo(x, y0 + d * 0.18); c.lineTo(x - d * 0.12, y0 + d * 0.82); c.stroke(); }
   c.fillStyle = '#aeb7c1'; c.fillRect(x0, y0 + d, W - x0, 8); c.fillStyle = lg(c, 0, p, 0, H, [[0, '#fbfcfd'], [1, '#d9dfe6']]); c.fillRect(x0 + 4, p, W - x0, H - p); c.fillStyle = BRAND; c.fillRect(x0 + 4, p, W - x0, (H - p) * 0.13); c.fillStyle = SUN; c.fillRect(x0 + 4, p + (H - p) * 0.13, W - x0, Math.max(2, (H - p) * 0.02));
   // 계산대 번호등
   { const s = L.S * 0.3, x = x0 + s * 0.75, y = y0 - L.S * 0.78; c.fillStyle = '#9aa5b1'; c.fillRect(x - s * 0.06, y, s * 0.12, y0 - y + d * 0.2); c.save(); c.shadowColor = 'rgba(80,220,140,0.8)'; c.shadowBlur = 10; c.fillStyle = BRAND; rr(c, x - s * 0.62, y - s * 0.5, s * 1.24, s, s * 0.2); c.fill(); c.restore(); fit(c, '계산대', x, y + s * 0.02, s * 1.05, s * 0.42, '#fff'); }
-  // 간식 진열장
-  c.fillStyle = '#39424e'; rr(c, R.x0 - 7, R.y0 - 7, R.x1 - R.x0 + 14, R.y1 - R.y0 + 11, 8); c.fill(); c.fillStyle = lg(c, 0, R.y0, 0, R.y1, [[0, '#fff8e6'], [1, '#ffdca8']]); c.fillRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); c.fillStyle = '#fff'; c.fillRect(R.x0 + 6, R.y0 + 2, R.x1 - R.x0 - 12, 3);
-  const rh = (R.y1 - R.y0) / L.caseRows; for (let i = 0; i < L.caseRows; i++) { const y = R.y0 + rh * (i + 1) - rh * 0.12; c.fillStyle = '#c3ccd6'; c.fillRect(R.x0, y, R.x1 - R.x0, rh * 0.06); } c.strokeStyle = 'rgba(57,66,78,0.22)'; c.lineWidth = 1.5; for (let k = 1; k < L.caseCols; k++) { const x = R.x0 + (R.x1 - R.x0) * k / L.caseCols; c.beginPath(); c.moveTo(x, R.y0); c.lineTo(x, R.y1); c.stroke(); }
+  { const h = H - p; fit(c, '유나마트', (x0 + W) / 2, p + h * 0.56, (W - x0) * 0.6, h * 0.42, BRAND); }
   // 셀프계산대 몸통
   L.kx.forEach((k, i) => { const x = k * W, w = L.kw, y = L.ky, h = Math.min(H * 0.985, y + (L.land ? H : w * 1.5)) - y; c.fillStyle = 'rgba(30,40,55,0.22)'; c.beginPath(); c.ellipse(x, y + h, w * 0.52, H * 0.012, 0, 0, TAU); c.fill(); c.fillStyle = lg(c, x - w / 2, 0, x + w / 2, 0, [[0, '#e8ecf0'], [0.5, '#fff'], [1, '#d2d9e1']]); rr(c, x - w * 0.46, y + h * 0.1, w * 0.92, h * 0.9, [0, 0, 6, 6]); c.fill(); c.fillStyle = BRAND; c.fillRect(x - w * 0.46, y + h * 0.36, w * 0.92, h * 0.34); fit(c, `셀프계산 ${i + 1}`, x, y + h * 0.54, w * 0.8, Math.min(h * 0.2, w * 0.15), '#fff'); c.fillStyle = lg(c, 0, y, 0, y + h * 0.2, [[0, '#dfe5ea'], [1, '#a9b3be']]); rr(c, x - w / 2, y, w, h * 0.2, 5); c.fill(); c.fillStyle = '#2a3038'; rr(c, x - w * 0.09, y + h * 0.045, w * 0.18, h * 0.09, 2); c.fill(); });
 }

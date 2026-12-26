@@ -15,7 +15,7 @@ import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.js
 import { drawYunaClerk } from './DanceGame.jsx';
 import { loadParents, drawParent, drawClerk } from './martPeople.js';
 import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
-import { GOOD_BY_ID, COOK_IDS, arrangeCounter, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, PROMOS, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
+import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, PROMOS, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
 import { takeAway } from './branchData.js';
 import BranchMap from './BranchMap.jsx';
@@ -124,18 +124,11 @@ function drawGood(ctx, id, x, y, r, rot = 0, alpha = 1) {
   ctx.drawImage(cv, -cv.width / 2 * sc, -cv.height / 2 * sc, cv.width * sc, cv.height * sc); ctx.restore();
 }
 
-// 카운터 진열장 (계산대 점원 쪽 앞판 안)
-function caseRect(L) {
-  const pTop = L.counterY + L.d + 10, ph = L.H - pTop;
-  return { x0: L.counterX + L.d * 0.4, x1: L.W - 12, y0: pTop + ph * 0.2, y1: L.H - 8 };
-}
-function caseCells(L, stock) {
-  const R = caseRect(L), cw = (R.x1 - R.x0) / L.caseCols, ch = (R.y1 - R.y0) / L.caseRows;
-  return stock.map((id, i) => {
-    const col = i % L.caseCols, row = Math.floor(i / L.caseCols);
-    const w = Math.min(cw * 0.86, ch * 1.2), h = Math.min(ch * 0.76, w * 0.86);
-    return { id, i: 18 + i, n: 1, fridge: true, inCase: true, x: R.x0 + cw * (col + 0.5), base: R.y0 + ch * (row + 1) - ch * 0.1, w, h };
-  });
+// 주문한 요리 그림 ('만들기' 버튼 안)
+function CookPic({ id }) {
+  const ref = useRef(null);
+  useEffect(() => { const cv = ref.current, d = Math.min(window.devicePixelRatio || 1, 2); cv.width = cv.height = 64 * d; const c = cv.getContext('2d'); c.scale(d, d); drawGood(c, id, 32, 32, 27); }, [id]);
+  return <canvas ref={ref} />;
 }
 // 바구니 안 물건 자리 (왼쪽 → 오른쪽 → 가운데 위)
 const BASKET_SLOT = [[-0.42, -0.36], [0.42, -0.36], [0, -0.55], [-0.5, -0.72], [0.48, -0.74], [0.02, -0.95], [-0.3, -1.12], [0.33, -1.14], [-0.02, -1.35], [0.02, -0.3]];
@@ -152,43 +145,6 @@ function drawDoor(ctx, L, k) {
   });
   ctx.restore();
 }
-// ── 카운터 간식 칸 그림
-function fridgeArt(ctx, id, w, h, n) {   // 간식 한 접시 + 이름표
-  const r = Math.min(w * 0.42, h * 0.52);
-  if (n) drawGood(ctx, id, 0, -h * 0.6, r);
-  const lw = Math.min(w * 0.78, h * 1.5), lh = h * 0.3;
-  ctx.fillStyle = '#fef08a'; shadowOn(ctx, 3, 1, 'rgba(0,0,0,0.2)'); ctx.beginPath(); ctx.roundRect(-lw / 2, -lh * 1.08, lw, lh, lh * 0.2); ctx.fill(); shadowOff(ctx);
-  ctx.fillStyle = '#1e3a8a'; ctx.font = `${Math.round(lh * 0.72)}px ${JUA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(GOOD_BY_ID[id].name, 0, -lh * 0.52);
-}
-function drawCell(ctx, cell, glow, shakeK, pressK) {
-  const { x, base, w, h, id, fridge } = cell;
-  if (glow > 0) {
-    ctx.save(); shadowOn(ctx, w * 0.25, 0, `rgba(250,204,21,${0.9 * glow})`);
-    ctx.fillStyle = `rgba(254,240,138,${0.75 * glow})`; ctx.beginPath(); ctx.roundRect(x - w * 0.56, base - h * 1.12, w * 1.12, h * (fridge ? 1.42 : 1.18), w * 0.1); ctx.fill(); ctx.restore();
-  }
-  const sx = shakeK > 0 ? Math.sin(shakeK * 38) * w * 0.05 * shakeK : 0, sc = 1 - pressK * 0.06;
-  ctx.save(); ctx.translate(x + sx, base); if (sc !== 1) ctx.scale(sc, sc); fridgeArt(ctx, id, w, h, cell.n || 0); ctx.restore(); drawTags(ctx, cell);
-}
-// 가격표 (파는 값) + 다 팔리면 '품절' 도장
-function drawTags(ctx, cell) {
-  const { x, base, w, h, id, fridge } = cell, n = cell.n || 0;
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const fs = Math.max(11, Math.round(h * 0.19)), txt = fmtWon(PRICE[id].sell);
-  ctx.font = `${fs}px ${JUA}`;
-  const tw = ctx.measureText(txt).width + fs * 0.7, th = fs * 1.3, tx = x + w * 0.52 - tw / 2, ty = base - h * (fridge ? 1.0 : 0.86);
-  shadowOn(ctx, 4, 1, 'rgba(0,0,0,0.25)'); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(tx - tw / 2, ty - th / 2, tw, th, th * 0.4); ctx.fill(); shadowOff(ctx);
-  ctx.fillStyle = '#ffffff'; ctx.fillText(txt, tx, ty + fs * 0.05);
-  if (n <= 0) {
-    ctx.translate(x, base - h * 0.57); ctx.rotate(-0.08);
-    const sf = Math.max(13, Math.round(h * 0.24)); ctx.font = `${sf}px ${JUA}`;
-    const sw = ctx.measureText('품절').width + sf * 0.8, sh = sf * 1.35;
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.roundRect(-sw / 2, -sh / 2, sw, sh, sh * 0.2); ctx.fill();
-    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = Math.max(2, sf * 0.12); ctx.stroke();
-    ctx.fillStyle = '#dc2626'; ctx.fillText('품절', 0, sf * 0.06);
-  }
-  ctx.restore();
-}
 
 // ── 계산대 (앞쪽, 손님보다 나중에 그린다) + 바구니 더미
 let fgCache = null;
@@ -197,26 +153,11 @@ function drawCounterFg(ctx, W, H, L) {
   if (!fgCache || fgCache.key !== key) {
     const cv = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const c = cv.getContext('2d'); c.scale(dpr, dpr); paintCounter(c, L, caseRect(L));
+    const c = cv.getContext('2d'); c.scale(dpr, dpr); paintCounter(c, L);
     fgCache = { key, cv };
   }
   ctx.drawImage(fgCache.cv, 0, 0, W, H);
 }
-// 카운터 진열장 유리 + 이름표 (물건 위에 덮는다)
-function drawCaseGlass(ctx, L) {
-  const R = caseRect(L), w = R.x1 - R.x0, h = R.y1 - R.y0;
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(R.x0, R.y0, w, h);
-  ctx.beginPath(); ctx.rect(R.x0, R.y0, w, h); ctx.clip();
-  ctx.fillStyle = 'rgba(255,255,255,0.1)';
-  for (let k = 0; k < 3; k++) { const x = R.x0 + w * (0.12 + k * 0.33); ctx.beginPath(); ctx.moveTo(x, R.y0); ctx.lineTo(x + w * 0.05, R.y0); ctx.lineTo(x - w * 0.03, R.y1); ctx.lineTo(x - w * 0.08, R.y1); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
-  const th = Math.min(L.H * 0.035, (R.y0 - L.counterY - L.d - 10) * 0.85), tw = th * 5.4;
-  ctx.save(); ctx.fillStyle = '#e0702b'; ctx.beginPath(); ctx.roundRect(R.x0 + 4, R.y0 - 8 - th, tw, th, [th * 0.3, th * 0.3, 0, 0]); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.font = `${Math.round(th * 0.7)}px ${JUA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('바로 만들어요', R.x0 + 4 + tw / 2, R.y0 - 8 - th / 2 + th * 0.05); ctx.restore();
-}
-
 // 빨간 플라스틱 장바구니: 손잡이·안쪽(뒤) → 물건 → 앞면(앞). 윗테두리 y - 0.3r, 바닥 y + 0.55r
 function basketBack(ctx, x, y, r, handle = true) {
   ctx.save(); ctx.lineCap = 'round';
@@ -502,12 +443,12 @@ function drawKiosk(ctx, g, L, i, t) {
 //  손님 c.state: enter(문에서 나옴) → walk ↔ pick(매대에서 혼자 고르기) → queue(줄 서기) → counter(계산) → walk(문으로) → exit
 //  g.phase (아이가 할 일): none | ask(카운터 물건 건네기) | thanks | scan | pay | card | bye
 const fromSave = (s) => ({ lv: s.lv, money: s.money, inv: s.inv, earned: s.earned, spent: s.spent });
-const makeGame = () => ({ caseStock: arrangeCounter(), custs: [], uid: 0, lastGuest: null, nextSpawnT: 6,
+const makeGame = () => ({ custs: [], uid: 0, lastGuest: null, nextSpawnT: 6,
   kiosk: [], promo: null, promoRest: -99, nextSelfT: 0.8, selfSaid: false, cook: false, tip: null,
   task: null, phase: 'none', phaseT: 0, t: 0, served: 0, fly: [], coinsOut: [], parts: [], ...fromSave(loadShop()), market: false, cam: null, camT: null, panT: -99, edge: '', marketSaid: false, total: 0, payIn: 0, lastSoldSay: -9,
-  help: false, helpSaid: false, lastAct: 0, lastWrongSay: -9, shake: null, press: null, doorT: -9, doorUntil: -9,
+  help: false, helpSaid: false, lastAct: 0, doorT: -9, doorUntil: -9,
   regT: -9, scanned: 0, scanFly: null, beepT: -9, receiptT: null, drawerOpen: false, drawerT: -9, coinsIn: 0, card: null, cardN: 0, termT: -9, payBy: 'cash',
-  stackN: 5, bubble: null, L: null, spr: new Map(), cells: [], caseCells: [], timers: [] });
+  stackN: 5, bubble: null, L: null, spr: new Map(), cells: [], timers: [] });
 
 // ── 🚚 도매 시장: 물건 그림은 가게와 같은 그림
 function GoodPic({ id, size }) {
@@ -739,7 +680,6 @@ function Mart({ audio, speak, active, act }) {
   const flyTo = (c, cell, ask) => {
     const g = G.current;
     const slot = c.basket.length + g.fly.filter(f => f.c === c).length;
-    g.press = { id: cell.id, t0: g.t };   // ask = 카운터 진열장 → 계산대 위 바구니
     g.fly.push({ id: cell.id, n: ask ? 1 : qtyIn(c, cell.id), c, ask, slot, x0: cell.x, y0: cell.base - cell.h * 0.6, t0: g.t, dur: 0.65 });
   };
   // 손님이 혼자 고르기
@@ -770,28 +710,16 @@ function Mart({ audio, speak, active, act }) {
 
   // ── 계산대에서 부탁: "그리고 만두 한 개 주세요!" → 카운터 진열장에서 콕 → 계산대 위 바구니로 ──
   const asker = () => { const g = G.current; return g.task && g.task.kind === 'counter' && g.phase === 'ask' ? g.task.c : null; };
-  const needOf = (id) => { const c = asker(), l = c && c.want.lines.find(x => x.item === id); return l ? l.n : 0; };
   const haveOf = (id) => { const g = G.current, c = asker(); if (!c) return 0; return c.askGot.filter(x => x === id).length + g.fly.filter(f => f.c === c && f.ask && f.id === id).length; };
   const nextWant = () => { const c = asker(), l = c.want.lines.find(x => haveOf(x.item) < x.n); return (l || c.want.lines[0]).item; };
   const sayAsk = (c) => {
     const w = c.want;
     say(VOICE.shopAsk(GOOD_BY_ID[w.item], w.n)); talk(c, 1.8);
   };
-  const pick = (cell) => {
+  const pick = () => {   // 말풍선·손님·'만들기' 버튼을 누르면 주문한 요리를 바로 만든다
     const g = G.current, c = asker(); if (!c) return;
-    g.lastAct = g.t;
-    const need = needOf(cell.id);
-    if (!need || haveOf(cell.id) >= need) {
-      g.shake = { id: cell.id, t0: g.t }; g.help = true;
-      audio.playFreq(260, 'triangle', 0.14, 0.35);
-      if (g.t - g.lastWrongSay > 1.8) {
-        g.lastWrongSay = g.t;
-        say(VOICE.shopWrong(GOOD_BY_ID[nextWant()])); talk(c, 2.2);
-      }
-      return;
-    }
-    if (c.askGot.length + g.fly.filter(f => f.c === c && f.ask).length >= c.want.n) return;
-    audio.playPopSound(); startCook(cell.id, c);   // 주문한 간식을 바로 만든다
+    g.lastAct = g.t; if (c.askGot.length + g.fly.filter(f => f.c === c && f.ask).length >= c.want.n) return;
+    audio.playPopSound(); startCook(nextWant(), c);
   };
   const finishAsk = (c) => {
     const g = G.current; if (g.phase !== 'ask') return;
@@ -812,7 +740,7 @@ function Mart({ audio, speak, active, act }) {
     audio.playNoise(0.08, 0.2, 600);
     const wait = 500;
     if (c.want) {   // 카운터 물건도 달라고 한다
-      g.phase = 'ask'; g.phaseT = g.t + wait / 1000; c.askGot = []; g.helpSaid = false; g.caseStock = arrangeCounter(c.want.item);   // 시킨 음식이 진열장에 보이게
+      g.phase = 'ask'; g.phaseT = g.t + wait / 1000; c.askGot = []; g.helpSaid = false;
       later(() => { if (g.phase === 'ask') { audio.playFreq(880, 'sine', 0.08, 0.3); g.lastAct = g.t; sayAsk(c); } }, wait);
       sync();
     } else startScan(c);
@@ -983,8 +911,8 @@ function Mart({ audio, speak, active, act }) {
   const startCook = (id, c) => { const g = G.current; g.cook = true; g.market = true; g.cookAt = performance.now(); setCook({ menu: menuOf(id), guest: c.id }); };
   const endCook = (ok) => {
     const g = G.current; if (!g) return; g.cook = false; g.market = false; g.lastAct = g.t; if (g.promo) g.promo.until += (performance.now() - g.cookAt) / 1000; setCook(null); setBack(b => b + 1);
-    const c = asker(), cell = c && g.caseCells.find(k => k.id === nextWant());
-    if (ok && cell) { c.happyUntil = g.t + 2.4; later(() => { audio.playPopSound(); flyTo(c, { id: cell.id, x: c.px, base: c.py - g.L.S * c.sc * 0.35, h: 0 }, true); }, 450); }   // 방금 받은 요리를 손님이 바구니에 넣는다
+    const c = asker();
+    if (ok && c) { c.happyUntil = g.t + 2.4; later(() => { audio.playPopSound(); flyTo(c, { id: nextWant(), x: c.px, base: c.py - g.L.S * c.sc * 0.35, h: 0 }, true); }, 450); }   // 방금 받은 요리를 손님이 바구니에 넣는다
      else audio.playPopSound();
     sync();
   };
@@ -1063,20 +991,13 @@ function Mart({ audio, speak, active, act }) {
       if (!best) g.coinsOut.forEach(c => { if (c.state !== 'wait') return; const dd = Math.hypot(x - c.x, y - c.y); if (dd < Math.max(c.bw * 0.7, 46) && dd < bd) { bd = dd; best = c; } });
       if (best) { takeCoin(best); return; }
     }
-    const hitCell = (c) => x > c.x - c.w * 0.55 && x < c.x + c.w * 0.55 && y > c.base - c.h * 1.1 && y < c.base + c.h * (c.fridge ? 0.3 : 0.12);
-    const ccell = g.caseCells.find(hitCell);
-    if (ccell) {
-      if (g.phase === 'ask') pick(ccell);
-      else { g.shake = { id: ccell.id, t0: g.t }; audio.playFreq(520 + ccell.i * 20, 'sine', 0.08, 0.25); }
-      return;
-    }
     const cust = custAt(x, y), cell = !cust && g.cells.find(k => Math.abs(x - k.x) < k.w / 2 && y > k.base - k.h && y < k.base + k.h * 0.28);
     if (cell) { g.tip = { cell, t0: g.t }; audio.playFreq(520 + cell.i * 25, 'sine', 0.08, 0.25); return; }
     const b = g.bubble;
-    if (g.phase === 'ask' && b && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) { pick(g.caseCells.find(k => k.id === nextWant())); return; }
+    if (g.phase === 'ask' && b && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) { pick(); return; }
     const c = cust;
     if (c) {
-      if (g.phase === 'ask' && asker() === c) { pick(g.caseCells.find(k => k.id === nextWant())); return; }
+      if (g.phase === 'ask' && asker() === c) { pick(); return; }
       c.happyUntil = g.t + 1.2; audio.playPopSound(); hearts(c.px, c.py - L.S * c.sc * 1.1, 3);
     }
   };
@@ -1137,7 +1058,7 @@ function Mart({ audio, speak, active, act }) {
           const edge = (g.cam > 8 ? 'l' : '') + (g.cam < max - 8 ? 'r' : ''); if (edge !== g.edge) { g.edge = edge; setUi(u => ({ ...u, edge })); }
         }
         if (wasLand !== L.land) sync();
-        g.cells = martCells(L, g.inv); g.caseCells = caseCells(L, g.caseStock);
+        g.cells = martCells(L, g.inv);
 
         // ── 손님 움직이기 ──
         moveCusts(g, L, t, dt, g.market);
@@ -1201,14 +1122,6 @@ function Mart({ audio, speak, active, act }) {
         }
         drawCounterFg(ctx, W, H, L); if (g.promo) { drawPromoTop(ctx, g, L, t); const b = promoBar.current; if (b) b.style.width = `${clamp01((g.promo.until - t) / PROMO_BY_ID[g.promo.id].sec) * 100}%`; }
         L.kx.forEach((_, i) => drawKiosk(ctx, g, L, i, t));
-        g.caseCells.forEach(cell => {
-          const glow = g.phase === 'ask' && g.help && needOf(cell.id) > haveOf(cell.id) ? 0.55 + 0.45 * Math.sin(t * 6) : 0;
-          const sk = g.shake && g.shake.id === cell.id ? clamp01(1 - (t - g.shake.t0) / 0.5) : 0;
-          const pr = g.press && g.press.id === cell.id ? clamp01(1 - (t - g.press.t0) / 0.2) : 0;
-          drawCell(ctx, cell, glow, sk, pr);
-          if (glow > 0) { ctx.save(); ctx.font = `${Math.round(cell.h * 0.5)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👆', cell.x + cell.w * 0.32, cell.base - cell.h * 0.15 + Math.sin(t * 6) * cell.h * 0.06); ctx.restore(); }
-        });
-        drawCaseGlass(ctx, L);
         const cc = g.task && g.task.kind === 'counter' ? g.task.c : null, atC = cc && (cc.state === 'counter') ? cc : null;
         const pBase = L.counterY + L.d * 0.55;
         const pk = (t - g.regT) / 0.45, phop = pk > 0 && pk < 1 ? Math.sin(pk * Math.PI) : 0;
@@ -1354,7 +1267,7 @@ function Mart({ audio, speak, active, act }) {
   // ── 화면 (캔버스 + 버튼) ──
   const gu = ui.guest ? GUEST_BY_ID[ui.guest] : null, lines = ui.lines ? ui.lines.split(',').map(s => s.split(':')) : [];
   const btn = (bg, color = '#ffffff') => ({ border: 'none', borderRadius: '24px', minHeight: '52px', padding: '0 20px', background: bg, color, fontFamily: JUA, fontSize: '1.15rem', cursor: 'pointer', touchAction: 'manipulation', boxShadow: '0 8px 18px -10px rgba(120,60,20,0.6)', whiteSpace: 'nowrap' });
-  const hint = ui.phase === 'ask' && lines.length ? `👩‍🍳 ${GOOD_BY_ID[lines[0][0]].name} 주문! 아래에서 콕 눌러 바로 만들어요`
+  const hint = ui.phase === 'ask' && lines.length ? `👩‍🍳 ${GOOD_BY_ID[lines[0][0]].name} 주문! 콕 눌러 만들어 줘요`
     : ui.phase === 'thanks' ? '😊 고마워요!'
     : ui.phase === 'scan' ? '🧺 바구니를 콕! 계산대에서 삑~ 찍어요'
     : ui.phase === 'pay' ? '💵 지폐를 콕! 계산대 서랍에 넣어요'
@@ -1380,6 +1293,7 @@ function Mart({ audio, speak, active, act }) {
         <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none' }} />
         {ui.market === true && <MarketPanel ui={ui} flash={flash} onBuy={buyGood} onFill={fillAll} onClose={closeMarket} />}
+        {!ui.market && ui.phase === 'ask' && lines.length > 0 && <button className="mx-cook" onClick={pick}><CookPic id={lines[0][0]} /><span>{GOOD_BY_ID[lines[0][0]].name} 만들기</span></button>}
         {!ui.market && ui.edge.includes('l') && <button className="mx-arrow is-l" aria-label="왼쪽 매장 보기" onClick={() => pan(-1)}><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" /></svg></button>}
         {!ui.market && ui.edge.includes('r') && <button className="mx-arrow is-r" aria-label="오른쪽 매장 보기" onClick={() => pan(1)}><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg></button>}
         {ui.market === 'promo' && <PromoPanel lv={ui.lv} money={ui.money} onOk={doPromo} onClose={closeMarket} />}
