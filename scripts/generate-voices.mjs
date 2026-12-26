@@ -43,11 +43,12 @@ async function loadLines() {
   try {
     const app = await server.ssrLoadModule('/src/App.jsx');
     const { collectVoiceLines, voiceKey, formatSpokenKoreanText } = await server.ssrLoadModule('/src/voiceLines.js');
+    const towns = await server.ssrLoadModule('/src/townData.js');
     const d = app.__voiceData;
     const lines = collectVoiceLines({
       animals: d.REAL_ANIMALS, fruits: d.REAL_FRUITS, vehicles: d.REAL_VEHICLES,
       feedAnimals: d.FEEDABLE_ANIMALS, foods: d.ALL_FOOD_ITEMS, oceanCreatures: d.OCEAN_CREATURES,
-      puzzles: d.BABY_PUZZLES
+      puzzles: d.BABY_PUZZLES, towns
     });
     const byKey = new Map();
     lines.forEach(l => byKey.set(voiceKey(l), formatSpokenKoreanText(l)));

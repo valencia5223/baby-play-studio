@@ -7,6 +7,7 @@
 //  - 전철: 4호선·1호선·2호선·서해선을 노선 하나씩으로 (금정역·사당역·초지역에서 갈아타기)
 //  - 장소 at(그림 자리)은 그 동네 버스 지도 범위 안 0~1 (복잡한 곳은 겹치지 않게 조금씩 벌림)
 // ═════════════════════════════════════════════════════════════════════════════
+import { lineName } from './townWords.js';
 import BUS_SANBON from './townBus.json';
 import BUS_ANYANG from './townBus_anyang.json';
 import BUS_UIWANG from './townBus_uiwang.json';
@@ -46,13 +47,8 @@ export const BUS_STYLE = {
   '서울순환': { color: '#facc15', dark: '#ca8a04', label: '노란 버스', text: '#713f12' }
 };
 export const busStyle = (type) => BUS_STYLE[type] || BUS_STYLE['일반형시내버스'];
-// 음성용 번호: 11-2 → 11 다시 2, P9801(출근) → P9801
-export const busSpoken = (name) => `${String(name).replace(/\(.*?\)/g, '').replace('-', ' 다시 ')}번`;
 export const busLabel = (name) => String(name).replace(/\(.*?\)/g, '');
 export const LINE_COLOR = { 4: ['#38bdf8', '#0284c7'], 1: ['#1e3a8a', '#172554'], 2: ['#22c55e', '#15803d'], '서해': ['#a3e635', '#65a30d'], 7: ['#a3a32a', '#6b6b10'], '경인': ['#1e3a8a', '#172554'], '인천1': ['#7ca3d8', '#3f68a8'], '수인': ['#facc15', '#ca8a04'], '공항': ['#3b82f6', '#1d4ed8'], 5: ['#a855f7', '#7e22ce'], 9: ['#c8b273', '#8e7a3e'], '김포': ['#e0a800', '#9c7400'], 3: ['#f97316', '#c2410c'], 8: ['#ec4899', '#be185d'], '분당': ['#eab308', '#a16207'], '신분당': ['#dc2626', '#991b1b'] };
-// 안내 문장용 노선 이름: 4 → 4호선, 서해 → 서해선
-const LINE_NAME = { '경인': '1호선', '인천1': '인천 1호선', '공항': '공항철도', '김포': '김포골드라인', '분당': '수인분당선', '신분당': '신분당선' };
-export const lineName = (id) => (LINE_NAME[id] ? LINE_NAME[id] : /^\d+$/.test(String(id)) ? `${id}호선` : `${id}선`);   // 경인선은 1호선 갈래
 
 // ── 온 동네 좌표 ──
 const REF = BUS_SANBON.box, SX = REF.x1 - REF.x0, SY = REF.y1 - REF.y0;

@@ -268,3 +268,9 @@ button:active {
   .bps-contact-call { width: 46px !important; height: 46px !important; font-size: 1.35rem !important; }
   .bps-phone { aspect-ratio: auto !important; width: 100% !important; max-width: 440px; max-height: none !important; border-radius: 40px !important; padding: 10px !important; }
 }
+
+/* 📦 메뉴를 불러오는 동안 (openPage.jsx). 금방 열리면 글자가 번쩍이지 않게 조금 늦게 보인다 */
+.page-wait { flex: 1; display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; min-height: 240px; font-family: var(--display); font-size: 1.4rem; color: var(--ink-2); animation: page-wait 0.2s 0.3s both; }
+.page-wait.is-failed { animation: none; }
+.page-wait button { min-height: 56px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 1.2rem; cursor: pointer; }
+@keyframes page-wait { from { opacity: 0; } to { opacity: 1; } }

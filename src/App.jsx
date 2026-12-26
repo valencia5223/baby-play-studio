@@ -29,27 +29,28 @@ import persimmonImg from './assets/persimmon.jpg';
 import plumImg from './assets/plum.jpg';
 import { VOICE, FEED_PRAISE_COUNT, attachJosa, formatSpokenKoreanText, voiceKey } from './voiceLines.js';
 import VOICE_INDEX from './voiceIndex.json';
-import AquariumGame from './AquariumGame.jsx';
-import FarmGame from './FarmGame.jsx';
-import TrainGame from './TrainGame.jsx';
-import GardenGame from './GardenGame.jsx';
-import LottoGacha from './LottoGacha.jsx';
+import openPage from './openPage.jsx';   // 메뉴 화면은 열 때만 불러온다
+const AquariumGame = openPage(() => import('./AquariumGame.jsx'));
+const FarmGame = openPage(() => import('./FarmGame.jsx'));
+const TrainGame = openPage(() => import('./TrainGame.jsx'));
+const GardenGame = openPage(() => import('./GardenGame.jsx'));
+const LottoGacha = openPage(() => import('./LottoGacha.jsx'));
 import PaintMotion from './PaintMotion.jsx';
-import StoryBook from './StoryBook.jsx';
-import PhoneCall from './PhoneCall.jsx';
-import BirthdayParty from './BirthdayParty.jsx';
-import KitchenGame from './KitchenGame.jsx';
-import HospitalGame from './HospitalGame.jsx';
+const StoryBook = openPage(() => import('./StoryBook.jsx'));
+const PhoneCall = openPage(() => import('./PhoneCall.jsx'));
+const BirthdayParty = openPage(() => import('./BirthdayParty.jsx'));
+const KitchenGame = openPage(() => import('./KitchenGame.jsx'));
+const HospitalGame = openPage(() => import('./HospitalGame.jsx'));
 import { AccountButton } from './LoginGate.jsx';
-const AdventureGame = React.lazy(() => import('./AdventureGame.jsx'));   // 3D(three.js)라 열 때만 불러온다
-const BathGame = React.lazy(() => import('./BathGame.jsx'));   // 3D 목욕 놀이도 열 때만 불러온다
-import ShopGame from './ShopGame.jsx';
+const AdventureGame = openPage(() => import('./AdventureGame.jsx'));   // 3D(three.js)라 열 때만 불러온다
+const BathGame = openPage(() => import('./BathGame.jsx'));   // 3D 목욕 놀이도 열 때만 불러온다
+const ShopGame = openPage(() => import('./ShopGame.jsx'));
 import { settleBranches } from './branchData.js';
-const RoomGame = React.lazy(() => import('./RoomGame.jsx'));   // 유나의 방(3D)도 열 때만 불러온다
-import TownGame from './TownGame.jsx';
-import RadishGame from './RadishGame.jsx';
-import DanceGame from './DanceGame.jsx';   // 💃 율동 (노래 + 가사 + 춤추는 캐릭터)
-import LearnGames from './LearnGames.jsx';   // 📚 배움터 놀이 (어디 있지? · 하나 둘 셋 · 무슨 색?)
+const RoomGame = openPage(() => import('./RoomGame.jsx'), '집으로 가는 중이에요');   // 유나의 방(3D)도 열 때만 불러온다
+const TownGame = openPage(() => import('./TownGame.jsx'));
+const RadishGame = openPage(() => import('./RadishGame.jsx'));
+const DanceGame = openPage(() => import('./DanceGame.jsx'));   // 💃 율동 (노래 + 가사 + 춤추는 캐릭터)
+const LearnGames = openPage(() => import('./LearnGames.jsx'));   // 📚 배움터 놀이 (어디 있지? · 하나 둘 셋 · 무슨 색?)
 import STORY_VOICE_INDEX from './storyVoiceIndex.json';
 
 // 남성 아나운서 음성 MP3가 준비된 문장 키 목록 (npm run voices 로 생성)
@@ -4851,8 +4852,8 @@ export default function App() {
 
           {/* ===== 🏥 병원 놀이: 아기·어린이·동물 친구 치료하기 (HospitalGame.jsx) ===== */}
           {activeTab === 'hospital' && <HospitalGame audio={audioEngine} speak={speakNaturalKorean} />}
-          {activeTab === 'bath' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🛁</div>}><BathGame audio={audioEngine} speak={speakNaturalKorean} animals={REAL_ANIMALS} /></React.Suspense>}
-          {activeTab === 'adventure' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>🏡</div>}><AdventureGame audio={audioEngine} speak={speakNaturalKorean} songs={LOCAL_NURSERY_SONGS} playSong={playSelectedSong} stopSong={stopSongPlayer} nowSong={isSongPlaying ? LOCAL_NURSERY_SONGS[currentSongIdx]?.title : null} /></React.Suspense>}
+          {activeTab === 'bath' && <BathGame audio={audioEngine} speak={speakNaturalKorean} animals={REAL_ANIMALS} />}
+          {activeTab === 'adventure' && <AdventureGame audio={audioEngine} speak={speakNaturalKorean} songs={LOCAL_NURSERY_SONGS} playSong={playSelectedSong} stopSong={stopSongPlayer} nowSong={isSongPlaying ? LOCAL_NURSERY_SONGS[currentSongIdx]?.title : null} />}
           {/* ===== 🛒 유나마트 (ShopGame.jsx) ===== */}
           {/* 한 번 열면 다른 탭에 가도 닫지 않고 숨겨 두어, 손님과 계산이 그대로 이어진다 */}
           {(shopOpened.current || activeTab === 'shop') && <div style={{ display: activeTab === 'shop' ? 'contents' : 'none' }}><ShopGame active={activeTab === 'shop'} audio={audioEngine} speak={speakNaturalKorean} /></div>}
@@ -4860,8 +4861,7 @@ export default function App() {
           {activeTab === 'town' && <TownGame audio={audioEngine} speak={speakNaturalKorean} />}
           {['find', 'count', 'compare', 'memory', 'shadow', 'color', 'hangul', 'abc'].includes(activeTab) && <LearnGames key={activeTab} game={activeTab} audio={audioEngine} speak={speakNaturalKorean} VOICE={VOICE} animals={REAL_ANIMALS} fruits={REAL_FRUITS} vehicles={REAL_VEHICLES} onSongStart={() => { audioEngine.interruptVoice(); if (songPlayerOn) stopSongPlayer(); }} />}
           {/* ===== 🏠 유나의 방 (RoomGame.jsx, 유나마트에서 번 돈을 쓴다) ===== */}
-          {activeTab === 'room' && <React.Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: '1.4rem', color: 'var(--ink-2)' }}>집으로 가는 중이에요</div>}>
-            <RoomGame audio={audioEngine} speak={speakNaturalKorean} onClose={() => { audioEngine.interruptVoice(); audioEngine.playPopSound(); setActiveTab('shop'); }} /></React.Suspense>}
+          {activeTab === 'room' && <RoomGame audio={audioEngine} speak={speakNaturalKorean} onClose={() => { audioEngine.interruptVoice(); audioEngine.playPopSound(); setActiveTab('shop'); }} />}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
           {activeTab === 'dance' && <DanceGame songs={LOCAL_NURSERY_SONGS} stopVoice={() => audioEngine.interruptVoice()} onSongStart={() => { if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'story' && (

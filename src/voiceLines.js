@@ -5,7 +5,7 @@ import { KITCHEN_GUESTS, KITCHEN_MENUS, INGREDIENTS } from './kitchenData.js';
 import { HOSPITAL_PATIENTS, HOSPITAL_SYMPTOMS, HOSPITAL_TEMPS } from './hospitalData.js';
 import { ADV_FLOORS, ADV_DONGS, ADV_HOME_DONG } from './adventureData.js';
 import { PROMOS, SHOP_COUNT_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
-import { TOWN_LIST, busSpoken, TRANSFERS, SPOT_BY_ID, lineName } from './townData.js';
+import { busSpoken, lineName } from './townWords.js';   // townData.js 는 커서 여기서 부르지 않는다 (목록을 만들 때만 towns 로 받음)
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
 import { STORE_ITEMS, STORE_BY_ID } from './storeData.js';
@@ -744,7 +744,8 @@ export const VOICE = {
 };
 
 // 앱에서 나올 수 있는 모든 문장 목록 (MP3 생성 스크립트용)
-export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, foods, oceanCreatures, puzzles }) {
+export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, foods, oceanCreatures, puzzles, towns }) {
+  const { TOWN_LIST, TRANSFERS, SPOT_BY_ID } = towns;
   const learn = [];
   [...animals, ...fruits, ...vehicles].forEach(it => learn.push(VOICE.lnFind(it), VOICE.lnFindOk(it), VOICE.lnFindNo(it)));
   COUNT_THINGS.forEach(t => { learn.push(VOICE.lnCountStart(t)); for (let n = 1; n <= COUNT_MAX; n++) learn.push(VOICE.lnCountAll(t, n)); });
