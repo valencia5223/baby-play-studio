@@ -1,7 +1,7 @@
 // 🗺️ 유나마트 지점: 시·도마다 지점을 여러 개 열고(지명은 TOWNS 순서대로 저절로) 직원을 두면 알아서 돈을 번다. 화면은 BranchMap.jsx, 지도 그림은 koreaMap.json
 // 저장: bps_branch_v1 { version: 2, last: 마지막으로 셈한 시각, stores: { '시도:지명': { staff: [직원 동물 id], lv: 매장 크기 1~4, earned, acc: 아직 천 원이 안 된 돈 } } }
 //       (version 1 은 시·도마다 한 곳이라 열쇠가 시도 → 그 시·도의 첫 지명으로 옮긴다)
-import { loadShop, saveShop } from './shopData.js';
+import { loadShop, saveShop, MART_LV } from './shopData.js';
 
 // pin: 지도에서 간판 자리, at: 실제 위치(간판이 비켜 있을 때 선으로 잇는다), best: 잘 팔리는 물건(가게 그림에 쌓아 둔다)
 export const HOME_REGION = 'gyeonggi';   // 본점
@@ -48,18 +48,27 @@ const TOWNS_RAW = {
 // 북위·동경 → koreaMap.json 의 자리 (지도를 만들 때와 같은 식)
 const spotAt = (lat, lon) => [(lon - 124.6) * 80.9, (38.62 - lat) * 100];
 export const TOWNS = Object.fromEntries(Object.entries(TOWNS_RAW).map(([region, list]) => [region, list.split(', ').map(x => { const [name, lat, lon] = x.split(' '); return { id: `${region}:${name}`, region, name, at: spotAt(+lat, +lon) }; })]));
-export const TOWN_BY_ID = Object.fromEntries(Object.values(TOWNS).flat().map(t => [t.id, t]));
+// 백화점은 큰 번화가부터, 지명 수의 절반까지 (id 끝에 #d)
+const DEPTS = Object.fromEntries(Object.entries(TOWNS).map(([r, l]) => [r, l.slice(0, Math.ceil(l.length / 2)).map(t => ({ ...t, id: `${t.id}#d`, kind: 'dept', at: [t.at[0] + 2.5, t.at[1] - 2] }))]));
+export const TOWN_BY_ID = Object.fromEntries([TOWNS, DEPTS].flatMap(o => Object.values(o).flat()).map(t => [t.id, t]));
 export const HOME_TOWN = { id: 'home', region: HOME_REGION, name: '본점', at: spotAt(37.429, 126.988) };
-export const regionOf = (id) => REGION_BY_ID[TOWN_BY_ID[id].region];
-export const storesIn = (s, region) => TOWNS[region].filter(t => s.stores[t.id]);
-export const nextTown = (s, region) => TOWNS[region].find(t => !s.stores[t.id]);   // 다음에 생길 지점 (모두 열었으면 undefined)
+const regionOf = (t) => REGION_BY_ID[t.region];
+export const storesIn = (s, region) => [...TOWNS[region], ...DEPTS[region]].filter(t => s.stores[t.id]);
+export const nextTown = (s, region, kind) => (kind === 'dept' ? DEPTS : TOWNS)[region].find(t => !s.stores[t.id]);   // 다음에 생길 지점 (모두 열었으면 undefined)
 export const STAFF_MAX = 3;
-export const hireCost = (r, n) => Math.round(r.price * [0.1, 0.15, 0.2][n] / 10000) * 10000;   // n = 지금 있는 직원 수
-// 매장 크기: mul = 버는 돈 배수, cost = 넓히는 값 (여는 값의 몇 배)
-export const BRANCH_LV = [null, { name: '동네마트', mul: 1, cost: 0 }, { name: '식자재마트', mul: 2.5, cost: 3 }, { name: '대형마트', mul: 6, cost: 8 }, { name: '복합쇼핑몰', mul: 15, cost: 20 }];
-export const BRANCH_MAX = BRANCH_LV.length - 1;
-export const growCost = (r, lv) => r.price * BRANCH_LV[lv + 1].cost;                               // lv = 지금 크기
-export const staffRate = (r, lv = 1) => Math.round(r.price / 125 * BRANCH_LV[lv].mul / 100) * 100;   // 직원 한 명이 1분에 버는 돈
+// 가게 종류와 크기: look 생김새(martLook.js) · mul 버는 돈 배수 · cost 여는 값·넓히는 값 (시·도 값의 몇 배)
+export const STORE_LV = {
+  mart: [null, ...MART_LV.slice(1).map((l, i) => ({ ...l, look: i + 1, mul: [1.3, 3.5, 9, 24][i], cost: [1.5, 6, 16, 45][i] }))],
+  dept: [null, { name: 'YN백화점', type: '백화점', say: '와이엔 백화점', look: 5, mul: 28, cost: 60, mark: 1.5 }, { name: 'YN 팰리스', type: '고급 백화점', say: '와이엔 팰리스', look: 6, mul: 85, cost: 160, mark: 2 }]
+};
+// 백화점은 같은 물건도 더 비싸게 판다 (mark 배, 버는 돈도 그만큼). DEPT_SHOW = 매장 창에서 마트 값과 견주어 보여 줄 물건
+export const DEPT_SHOW = ['sneakers', 'dressk', 'perfume'];
+export const deptPrice = (won, lv) => Math.round(won * STORE_LV.dept[lv].mark / 1000) * 1000;
+export const levelsOf = (t) => STORE_LV[t.kind || 'mart'];
+export const openCost = (t) => regionOf(t).price * levelsOf(t)[1].cost;
+export const growCost = (t, lv) => regionOf(t).price * levelsOf(t)[lv + 1].cost;   // lv = 지금 크기
+export const hireCost = (t, n) => Math.round(regionOf(t).price * (t.kind === 'dept' ? 10 : 1) * [0.1, 0.15, 0.2][n] / 10000) * 10000;   // n = 지금 있는 직원 수
+export const staffRate = (t, lv = 1) => Math.round(regionOf(t).price / 125 * levelsOf(t)[lv].mul * (levelsOf(t)[lv].mark || 1) / 100) * 100;   // 직원 한 명이 1분에 버는 돈
 export const AWAY_MAX = 60 * 60 * 1000;   // 앱을 꺼 둔 동안은 1시간어치까지만
 
 const KEY = 'bps_branch_v1';
@@ -69,14 +78,14 @@ export function loadBranches() {
   const stores = {};
   if (s && (s.version === 1 || s.version === 2)) Object.entries(s.stores || {}).forEach(([key, v]) => {
     const id = s.version === 1 && TOWNS[key] ? TOWNS[key][0].id : key;
-    if (TOWN_BY_ID[id]) stores[id] = { staff: (Array.isArray(v.staff) ? v.staff : []).slice(0, STAFF_MAX), lv: Math.max(1, Math.min(BRANCH_MAX, Math.round(+v.lv) || 1)), earned: +v.earned || 0, acc: +v.acc || 0 };
+    if (TOWN_BY_ID[id]) stores[id] = { staff: (Array.isArray(v.staff) ? v.staff : []).slice(0, STAFF_MAX), lv: Math.max(1, Math.min(levelsOf(TOWN_BY_ID[id]).length - 1, Math.round(+v.lv) || 1)), earned: +v.earned || 0, acc: +v.acc || 0 };
   });
   return { version: 2, last: (s && +s.last) || Date.now(), stores };
 }
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } };
-export const minuteIncome = (s) => Object.entries(s.stores).reduce((a, [id, v]) => a + staffRate(regionOf(id), v.lv) * v.staff.length, 0);
-export function openBranch(region) { const s = loadBranches(), t = nextTown(s, region); if (!t) return null; s.stores[t.id] = { staff: [], lv: 1, earned: 0, acc: 0 }; save(s); return t; }   // 다음 지명으로 지점을 연다
-export function growBranch(id) { settleBranches(); const s = loadBranches(), v = s.stores[id]; if (v && v.lv < BRANCH_MAX) { v.lv += 1; save(s); } return s; }
+export const minuteIncome = (s) => Object.entries(s.stores).reduce((a, [id, v]) => a + staffRate(TOWN_BY_ID[id], v.lv) * v.staff.length, 0);
+export function openBranch(region, kind) { const s = loadBranches(), t = nextTown(s, region, kind); if (!t) return null; s.stores[t.id] = { staff: [], lv: 1, earned: 0, acc: 0 }; save(s); return t; }   // 다음 지명으로 지점을 연다
+export function growBranch(id) { settleBranches(); const s = loadBranches(), v = s.stores[id]; if (v && v.lv < levelsOf(TOWN_BY_ID[id]).length - 1) { v.lv += 1; save(s); } return s; }
 export function hireStaff(id, guest) { settleBranches(); const s = loadBranches(), v = s.stores[id]; if (!v || v.staff.length >= STAFF_MAX || v.staff.includes(guest)) return s; v.staff.push(guest); save(s); return s; }
 
 // 마지막 셈 뒤로 번 돈을 천 원 단위로 마트 돈에 넣는다. App 이 몇 초마다 부르고, 앱을 다시 켜면 그동안 번 돈이 한꺼번에 들어온다
@@ -85,7 +94,7 @@ export const takeAway = () => { const a = away; away = 0; return a; };   // 자�
 export function settleBranches(now = Date.now()) {
   const s = loadBranches(), gap = Math.max(0, now - s.last), min = Math.min(gap, AWAY_MAX) / 60000, paid = {}; let sum = 0;
   Object.entries(s.stores).forEach(([id, v]) => {
-    v.acc += staffRate(regionOf(id), v.lv) * v.staff.length * min;
+    v.acc += staffRate(TOWN_BY_ID[id], v.lv) * v.staff.length * min;
     const won = Math.floor(v.acc / 1000) * 1000; if (won > 0) { v.acc -= won; v.earned += won; paid[id] = won; sum += won; }
   });
   s.last = now; save(s);

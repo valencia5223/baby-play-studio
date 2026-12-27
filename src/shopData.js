@@ -30,6 +30,8 @@ export const SHOP_GOODS = [
   { id: 'bear', name: '곰 인형', emoji: '🧸' }, { id: 'soccer', name: '축구공', emoji: '⚽' }, { id: 'toycar', name: '장난감 자동차', emoji: '🚗' }, { id: 'blocks', name: '블록', emoji: '🧱' }, { id: 'crayons', name: '크레용', emoji: '🖍️' }, { id: 'sketchbook', name: '스케치북', emoji: '📒' }, { id: 'bubbles', name: '비눗방울', emoji: '🫧' }, { id: 'balloon', name: '풍선', emoji: '🎈' },
   { id: 'icebar', name: '아이스바' }, { id: 'pizza', name: '피자' }, { id: 'nugget', name: '치킨 너겟' }, { id: 'fdumpling', name: '냉동 만두' },
   { id: 'cutlet', name: '돈가스' }, { id: 'icepack', name: '얼음' }, { id: 'tteokbokki', name: '떡볶이' }, { id: 'icetub', name: '통 아이스크림' },
+  { id: 'tshirt', name: '티셔츠' }, { id: 'jeans', name: '청바지' }, { id: 'dressk', name: '원피스' }, { id: 'sneakers', name: '운동화' }, { id: 'cap', name: '모자' }, { id: 'socks', name: '양말' }, { id: 'umbrella', name: '우산' }, { id: 'backpack', name: '책가방' },
+  { id: 'lotion', name: '로션' }, { id: 'lipstick', name: '립스틱' }, { id: 'perfume', name: '향수' }, { id: 'handcream', name: '핸드크림' }, { id: 'hairpin', name: '머리핀' }, { id: 'mirror', name: '손거울' }, { id: 'nailpolish', name: '매니큐어' }, { id: 'sunblock', name: '선크림' },
   { id: 'loaf', name: '식빵' }, { id: 'castella', name: '카스텔라' }, { id: 'rollcake', name: '롤케이크' }, { id: 'creambread', name: '크림빵' },
   { id: 'redbread', name: '단팥빵' }, { id: 'muffin', name: '머핀' }, { id: 'pie', name: '사과 파이' }, { id: 'macaron', name: '마카롱' },
   { id: 'dogfood', name: '강아지 밥' }, { id: 'catfood', name: '고양이 밥' }, { id: 'dogsnack', name: '강아지 간식' }, { id: 'catcan', name: '고양이 캔' },
@@ -69,6 +71,8 @@ const PRICE_TABLE = {
   loaf: [2000, 5000], castella: [3000, 7000], rollcake: [5000, 11000], creambread: [1000, 3000], redbread: [1000, 3000], muffin: [2000, 4000], pie: [3000, 7000], macaron: [4000, 8000],
   dogfood: [6000, 12000], catfood: [6000, 12000], dogsnack: [2000, 5000], catcan: [1000, 3000], fishfood: [2000, 4000], petball: [2000, 4000], petshampoo: [4000, 9000], birdfood: [2000, 5000],
   picturebook: [5000, 10000], colorpaper: [1000, 3000], glue: [1000, 2000], pencil: [1000, 3000], paints: [4000, 8000], notebook: [1000, 3000], stickers: [1000, 3000], puzzlebox: [6000, 12000],
+  tshirt: [8000, 16000], jeans: [15000, 29000], dressk: [18000, 35000], sneakers: [25000, 49000], cap: [8000, 15000], socks: [2000, 4000], umbrella: [7000, 14000], backpack: [20000, 39000],
+  lotion: [9000, 18000], lipstick: [10000, 19000], perfume: [25000, 48000], handcream: [4000, 8000], hairpin: [2000, 5000], mirror: [4000, 9000], nailpolish: [4000, 8000], sunblock: [9000, 17000],
   // 비싼 물건 (손님이 셀프계산대에서 하나씩 산다)
   fan: [90000, 149000], toaster: [95000, 159000], ricecooker: [240000, 389000], blender: [115000, 189000], dryer: [150000, 249000], microwave: [135000, 219000], vacuum: [560000, 890000], robotvac: [950000, 1490000],
   tricycle: [180000, 289000], kickboard: [115000, 189000], dollhouse: [220000, 349000], toykitchen: [160000, 259000], beefset: [250000, 390000], fruitbasket: [80000, 129000], wholecake: [35000, 59000], bouquet: [48000, 79000]
@@ -124,24 +128,35 @@ export const SHOP_UNITS = [
   { id: 'frozen', name: '냉동식품', color: '#3a8fc4', kind: 'fridge', lv: 2, items: ['icebar', 'pizza', 'nugget', 'fdumpling', 'cutlet', 'icepack', 'tteokbokki', 'icetub'] },
   { id: 'bread', name: '빵', color: '#b9772e', kind: 'shelf', lv: 2, items: ['loaf', 'castella', 'rollcake', 'creambread', 'redbread', 'muffin', 'pie', 'macaron'] },
   { id: 'pet', name: '반려동물', color: '#3f9a72', kind: 'shelf', lv: 3, items: ['dogfood', 'catfood', 'dogsnack', 'catcan', 'fishfood', 'petball', 'petshampoo', 'birdfood'] },
-  { id: 'book', name: '책·문구', color: '#4a63b8', kind: 'shelf', lv: 3, items: ['picturebook', 'colorpaper', 'glue', 'pencil', 'paints', 'notebook', 'stickers', 'puzzlebox'] }
+  { id: 'book', name: '책·문구', color: '#4a63b8', kind: 'shelf', lv: 3, items: ['picturebook', 'colorpaper', 'glue', 'pencil', 'paints', 'notebook', 'stickers', 'puzzlebox'] },
+  { id: 'fashion', name: '옷·신발', color: '#6250b3', kind: 'shelf', lv: 4, items: ['tshirt', 'jeans', 'dressk', 'sneakers', 'cap', 'socks', 'umbrella', 'backpack'] },
+  { id: 'beauty', name: '화장품', color: '#c2527f', kind: 'shelf', lv: 4, items: ['lotion', 'lipstick', 'perfume', 'handcream', 'hairpin', 'mirror', 'nailpolish', 'sunblock'] }
 ];
 export const UNITS_PER_SCREEN = 8;   // 화면 하나에 보이는 진열대 수 (1단계 마트 전체). 더 많으면 매장이 왼쪽으로 길어진다
 export const PREMIUM_IDS = SHOP_UNITS.filter(u => u.premium).flatMap(u => u.items);
 export const isPremium = (id) => PREMIUM_IDS.includes(id);
 export const stockMax = (id) => (isPremium(id) ? PREMIUM_MAX : STOCK_MAX);
 // 본점 넓히기: 한 단계마다 건물이 옆으로 길어지고 진열대 2칸·셀프계산대가 늘어난다
-export const MART_LV = [null, { name: '동네 마트', price: 0 }, { name: '식자재마트', price: 5000000 }, { name: '대형마트', price: 15000000 }];
-// 판촉 행사: 돈을 내면 sec 초 동안 손님이 몰려온다. 값은 본점 크기만큼 곱한다 (promoPrice)
-// rate = 손님이 오는 간격(작을수록 자주) · more = 한꺼번에 더 들어오는 손님 수 · big = 카트로 많이 사는 손님 비율
+// 마트 이름은 크기마다 다르다. say = 음성으로 읽을 이름
+export const MART_LV = [null, { name: '유나마트', type: '동네마트', say: '유나마트', price: 0 }, { name: 'YN 식자재', type: '식자재마트', say: '와이엔 식자재', price: 10000000 }, { name: 'U-MART', type: '대형마트', say: '유마트', price: 40000000 }, { name: '어스필드', type: '복합쇼핑몰', say: '어스필드', price: 150000000 }];
+// 판촉 행사: 돈을 내면 sec 초 동안 손님이 몰려온다
+// at = { 가게 크기: 값 } (이 크기에서만 열 수 있다) · rate = 손님이 오는 간격(작을수록 자주) · more = 한꺼번에 더 들어오는 손님 수 · big = 카트로 많이 사는 손님 비율 · buy = 셀프계산대 손님이 물건마다 더 사는 개수
+// 값은 실제로 재 본 '행사 때 더 남는 돈'의 절반 아래로 둔다 (행사를 열면 꼭 남게)
 export const PROMOS = [
-  { id: 'balloon', name: '풍선 잔치', price: 100000, sec: 60, rate: 0.5, more: 2, big: 0.2, icon: '🎈', stars: 1 },
-  { id: 'taste', name: '시식 행사', price: 200000, sec: 60, rate: 0.42, more: 3, big: 0.45, icon: '🍢', stars: 2 },
-  { id: 'fest', name: '할인 대축제', price: 400000, sec: 75, rate: 0.28, more: 5, big: 0.4, icon: '🎉', stars: 3 }
+  { id: 'balloon', name: '풍선 잔치', at: { 1: 100000 }, sec: 60, rate: 0.46, more: 2, big: 0.3, buy: 0.4, icon: '🎈', stars: 1 },
+  { id: 'onemore', name: '하나 더 잔치', at: { 1: 150000 }, sec: 60, rate: 0.46, more: 2, big: 0.3, buy: 1, icon: '🛍️', stars: 2 },
+  { id: 'harvest', name: '산지 직송 장터', at: { 2: 200000 }, sec: 60, rate: 0.44, more: 3, big: 0.4, buy: 0.5, icon: '🥕', stars: 1 },
+  { id: 'box', name: '박스째 할인', at: { 2: 300000 }, sec: 60, rate: 0.42, more: 3, big: 0.8, buy: 1, icon: '📦', stars: 2 },
+  { id: 'taste', name: '시식 행사', at: { 1: 150000, 2: 250000, 3: 300000, 4: 400000 }, sec: 60, rate: 0.42, more: 3, big: 0.45, buy: 0.5, icon: '🍳', stars: 2 },
+  { id: 'gift', name: '경품 대잔치', at: { 3: 400000 }, sec: 70, rate: 0.34, more: 4, big: 0.4, buy: 1, icon: '🎁', stars: 2 },
+  { id: 'show', name: '동물 친구 공연', at: { 4: 500000 }, sec: 70, rate: 0.34, more: 4, big: 0.4, buy: 0.7, icon: '🎤', stars: 2 },
+  { id: 'fest', name: '할인 대축제', at: { 3: 600000, 4: 800000 }, sec: 75, rate: 0.28, more: 5, big: 0.4, buy: 1, icon: '🎉', stars: 3 }
 ];
+export const promosAt = (lv) => PROMOS.filter(p => p.at[lv]);
+export const WAIT_MAX = 30;     // 계산이 이만큼(초) 멈춰 있으면 손님이 음식을 포기하고 셀프계산대로 간다
 export const PROMO_BY_ID = Object.fromEntries(PROMOS.map(p => [p.id, p]));
 export const PROMO_REST = 90;   // 행사가 끝나고 다음 행사까지 쉬는 시간(초)
-export const promoPrice = (p, lv) => p.price * lv;
+export const promoPrice = (p, lv) => p.at[lv];
 export const LV_MAX = MART_LV.length - 1;
 export const unitsAt = (lv) => SHOP_UNITS.filter(u => (u.lv || 1) <= lv);
 // 가운데 매대 2개 (앞뒤 2줄 × 4칸)
@@ -162,6 +177,9 @@ export const BASKET_MIN = 3, BASKET_MAX = 6;   // 유나 계산대 손님 바구
 export const SELF_MIN = 5, SELF_MAX = 10;      // 셀프계산대 손님은 더 많이 산다
 
 export const BIG_RATE = 0.2;     // 카트를 끌고 와서 잔뜩 사는 손님 비율
+export const bigRate = (lv) => [0, 0.2, 0.25, 0.3, 0.35][lv];   // 큰 마트일수록 카트 손님이 많다
+// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수 · 셀프계산대 수보다 더 들어오는 손님 수
+export const COME_RATE = [0, 1, 0.72, 0.5, 0.34], COME_MORE = [0, 0, 1, 3, 10];
 export const QTY_MAX = 4;        // 유나 계산대 손님이 같은 물건을 사는 최대 개수
 export const SHOP_COUNT_MAX = BASKET_MAX * QTY_MAX;   // 음성 '하나! 둘!' 만들 범위
 const pickOf = (a) => a[Math.floor(Math.random() * a.length)];
@@ -172,7 +190,7 @@ const qtyOf = (big, self) => (big ? pickOf(self ? [2, 2, 3, 3, 4] : [2, 2, 3, 3,
 export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return { lines: [{ item, n: 1 }], item, n: 1 }; }
 // 손님 한 명의 장보기: 매대에서 스스로 고르는 물건 + 유나 계산대 손님은 음식 주문(ask). inv 를 주면 셀프 손님이 매대에 있는 비싼 물건도 가끔 산다
 //  → { steps: [{ kind: 'self', item, n }], ask: 주문|null, payBy, big }
-export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE, inv = {}) {
+export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE, inv = {}, buy = 0) {
   const big = Math.random() < bigRate;
   const ask = self ? null : makeCounterOrder();
   const min = big ? (self ? 8 : 4) : self ? SELF_MIN : BASKET_MIN, max = self ? SELF_MAX : BASKET_MAX - (ask ? ask.n : 0);
@@ -180,7 +198,7 @@ export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE, inv
   let pool = shuffle(groupsAt(lv).filter(g => !g.premium).flatMap(g => g.items));
   if (fav && Math.random() < 0.5) pool = [fav, ...pool.filter(id => id !== fav)];
   const selfN = min + Math.floor(Math.random() * (max - min + 1));
-  const steps = pool.slice(0, selfN).map(item => ({ kind: 'self', item, n: qtyOf(big, self) }));
+  const steps = pool.slice(0, selfN).map(item => ({ kind: 'self', item, n: qtyOf(big, self) + (self ? Math.floor(buy + Math.random()) : 0) }));
   if (self) { const l = PREMIUM_IDS.filter(id => inv[id] > 0); if (l.length && Math.random() < PREMIUM_RATE) steps.splice(Math.floor(Math.random() * steps.length), 1, { kind: 'self', item: pickPremium(l), n: 1 }); }
   // 유나 계산대는 모두 더해 TOTAL_MAX 까지만 (읽어 줄 음성이 있는 값)
   if (!self) { const sum = () => steps.reduce((a, s) => a + PRICE[s.item].sell * s.n, ask ? PRICE[ask.item].sell * ask.n : 0); while (sum() > TOTAL_MAX) { const s = steps.filter(x => x.n > 1).sort((a, b) => PRICE[b.item].sell * b.n - PRICE[a.item].sell * a.n)[0]; if (!s) break; s.n -= 1; } }

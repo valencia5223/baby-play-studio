@@ -1,12 +1,16 @@
 // 🛒 유나마트 그림: 포장 상품(병·캔·상자·봉지…)·매장(벽 진열대·과일 매대·셀프계산대)·배치. ShopGame.jsx 가 쓴다
 //  - 상품은 u = 반지름쯤 되는 크기로 원점 가운데에 그린다 (ShopGame 의 drawGood 이 한 번 그려 두고 복사)
 //  - 매장과 물건은 화면 크기·재고가 바뀔 때만 다시 그려 두고 통째로 복사한다 (아이패드에서 가볍게)
-import { SHOP_UNITS, SHOP_ISLANDS, PRICE, unitsAt, UNITS_PER_SCREEN, isPremium } from './shopData.js';
+import { SHOP_UNITS, SHOP_ISLANDS, PRICE, unitsAt, UNITS_PER_SCREEN, isPremium, MART_LV } from './shopData.js';
 import { PREMIUM_FN } from './martPremium.js';
+import { FASHION_FN } from './martFashion.js';
+import { drawLogo } from './martLogo.js';
+import { layoutBig, paintMall, aisle, zoneSign, cratesU, plaza, shopFront, awning, marblePod, plant, tint } from './martBig.js';
+import { LOOK, paintShell, hangSign, hazard, planks } from './martLook.js';
 
 const TAU = Math.PI * 2;
 const JUA = "'Paperlogy', 'Gowun Dodum', sans-serif";
-export const BRAND = '#1f7f52', BRAND_D = '#155c3b', SUN = '#ffc93c';
+export const SUN = '#ffc93c';
 const lg = (c, x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, k]) => g.addColorStop(o, k)); return g; };
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(Math.max(0, Math.min(255, k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
@@ -87,7 +91,7 @@ const FORM = {
 const mk = (form, o) => (c, u) => FORM[form](c, u, o);
 const ballOf = (x, y, r, col) => (c, u) => { const g = c.createRadialGradient(x * u - r * u * 0.35, y * u - r * u * 0.4, 0, x * u, y * u, r * u); g.addColorStop(0, shade(col, 0.5)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.35)); c.fillStyle = g; c.beginPath(); c.arc(x * u, y * u, r * u, 0, TAU); c.fill(); };
 export const MART_FN = {
-  ...PREMIUM_FN,
+  ...PREMIUM_FN, ...FASHION_FN,
   // 본점을 넓히면 들어오는 물건
   icebar: mk('bag', { col: '#38a3d8', txt: '아이스바', pic: 'icebar' }),
   pizza: mk('box', { col: '#d9482b', w: 1.7, h: 1.5, band: '#fff3d6', txt: '피자', pic: 'pizza' }),
@@ -162,61 +166,69 @@ export function martLayout(W, H, lv = 1) {
   Object.assign(L, land ? { yx: W * 0.868, yy: H * 0.91, yS: H * 0.33, px: W * 0.952, pr: Math.min(W * 0.042, H * 0.075), bx: W * 0.775, gx: W * 0.665 } : { yx: W * 0.825, yy: H * 0.87, yS: Math.min(H * 0.24, W * 0.34), px: W * 0.94, pr: W * 0.052, bx: W * 0.685, gx: W * 0.545 });   // yx·yy·yS = 계산대에 선 유나
   L.signH = phone ? H * 0.024 : H * (land ? 0.045 : 0.034); L.phone = phone; L.lv = lv; L.W0 = W;
   // 셀프계산대: 1번이 계산대 바로 옆, 넓힌 만큼 왼쪽으로 늘어난다
-  const E = (per - n0 / rows) * uw, VW = W + E, nk = land ? 4 : phone ? 2 : 3, gap = (land ? 0.425 : 0.37) * W / nk, right = (land ? 0.437 : 0.382) * W + E;
-  L.kx = Array.from({ length: nk + Math.floor(E / gap + 0.02) }, (_, i) => (right - gap * (i + 0.5)) / VW); L.kw = Math.min(L.kw, gap * 0.92);
+  const VW = lv > 2 ? layoutBig(L, units, phone) : W + (per - n0 / rows) * uw, E = VW - W, nk = land ? 4 : phone ? 2 : 3, gap = (land ? 0.425 : 0.37) * W / nk, right = (land ? 0.437 : 0.382) * W + E;
+  L.kx = Array.from({ length: Math.min(9, nk + Math.floor(E / gap + 0.02)) }, (_, i) => (right - gap * (i + 0.5)) / VW); L.kw = Math.min(L.kw, gap * 0.92);
   if (E > 0) {   // 넓어진 길이
     const e = E / W, f = (v) => v * W / VW;
     ['counterX', 'gx', 'bx', 'px', 'yx', 'queueX'].forEach(k => { L[k] += E; });
     L.islX = [[f(L.islX[0][0]), f(L.islX[0][1] + e / 2)], [f(L.islX[1][0] + e / 2), f(L.islX[1][1] + e)]]; L.gaps = [f(L.gaps[0]), f(L.gaps[1] + e / 2)];
-    L.selfQ = f(L.selfQ + e); L.speed *= W / VW * 1.25; L.W = VW;
+    L.selfQ = f(L.selfQ + e); L.speed *= W / VW * [0, 1, 1.25, 1.35, 2.1][lv]; L.W = VW;
   }
+  if (L.f2Y) L.yk2 = (L.f2Y - L.backY) / (L.laneY - L.backY);
   return L;
 }
 // 물건 칸 (벽 = 4단 × 2, 매대 = 앞뒤 2줄 × 4)
 export function martCells(L, inv) {
   const out = [];
-  unitsAt(L.lv).forEach((G, u) => { const U = L.units[u], w = (U.x1 - U.x0) / 2, h = (U.y1 - U.y0) / 4; G.items.forEach((id, j) => out.push({ id, i: out.length, n: inv[id] || 0, x: U.x0 + w * (j % 2 + 0.5), base: U.y0 + h * (Math.floor(j / 2) + 1) - h * 0.2, w, h: h * 0.78 })); });
+  unitsAt(L.lv).forEach((G, u) => { const U = L.units[u], nc = L.cols || 2, w = (U.x1 - U.x0) / nc, h = (U.y1 - U.y0) * nc / 8; G.items.forEach((id, j) => out.push({ id, i: out.length, n: inv[id] || 0, f2: U.f2, x: U.x0 + w * (j % nc + 0.5), base: U.y0 + h * (Math.floor(j / nc) + 1) - h * 0.2, w, h: h * 0.78 })); });
   SHOP_ISLANDS.forEach((G, u) => { const [a, b] = L.islX[u], w = (b - a) * L.W / 4, h = (L.isl.y1 - L.isl.y0) / 2; G.items.forEach((id, j) => { const row = Math.floor(j / 4); out.push({ id, i: out.length, n: inv[id] || 0, isl: true, row, x: a * L.W + w * (j % 4 + 0.5), base: L.isl.y0 + h * (row + 1), w, h: h * 1.05 }); }); });
   return out;
 }
 
 // ═══════════════ 매장 ═══════════════
-const hang = (c, x, y, w, h, col, txt) => { c.save(); c.shadowColor = 'rgba(20,40,60,0.28)'; c.shadowBlur = 6; c.shadowOffsetY = 2; c.fillStyle = '#fff'; rr(c, x - w / 2, y - h / 2, w, h, h * 0.16); c.fill(); c.restore(); c.fillStyle = col; rr(c, x - w / 2, y - h / 2, h * 0.24, h, [h * 0.16, 0, 0, h * 0.16]); c.fill(); fit(c, txt, x + h * 0.12, y + h * 0.04, w - h * 0.6, h * 0.62, '#1e2b4a'); };
 function paintStore(c, L) {
-  const { W, H } = L, fy = L.wallBot, fh = H - fy;
-  // 벽·천장 (레일 조명)
-  c.fillStyle = lg(c, 0, 0, 0, fy, [[0, '#f4f6f8'], [1, '#e3e8ee']]); c.fillRect(0, 0, W, fy); c.fillStyle = '#c9d1da'; c.fillRect(0, 0, W, L.ceil);
-  for (let i = 0; i < 6; i++) { const x = W * (i + 0.5) / 6; c.fillStyle = '#fff'; c.save(); c.shadowColor = '#fffbe0'; c.shadowBlur = 14; rr(c, x - W * 0.055, L.ceil * 0.3, W * 0.11, L.ceil * 0.4, 3); c.fill(); c.restore(); }
-  // 간판 띠
-  c.fillStyle = lg(c, 0, L.ceil, 0, L.fasc, [[0, '#269463'], [1, BRAND]]); c.fillRect(0, L.ceil, W, L.fasc - L.ceil); c.fillStyle = SUN; c.fillRect(0, L.fasc - H * 0.007, W, H * 0.007); c.fillStyle = lg(c, 0, L.fasc, 0, L.fasc + H * 0.03, [[0, 'rgba(30,50,60,0.25)'], [1, 'rgba(30,50,60,0)']]); c.fillRect(0, L.fasc, W, H * 0.03);
-  (L.W > L.W0 ? [L.W0 / 2, W - L.W0 / 2] : [W / 2]).forEach(mid => { const h = L.fasc - L.ceil, y = L.ceil + h * 0.46; c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `${h * 0.7}px ${JUA}`; const tw = c.measureText('유나마트').width, x = mid - tw / 2 + h * 0.42; c.shadowColor = 'rgba(0,40,20,0.5)'; c.shadowBlur = 4; c.shadowOffsetY = 2; c.fillStyle = '#fff'; c.fillText('유나마트', x, y + h * 0.03); c.fillStyle = SUN; c.beginPath(); c.arc(x - h * 0.52, y, h * 0.32, 0, TAU); c.fill(); c.restore(); c.strokeStyle = BRAND_D; c.lineWidth = h * 0.07; c.lineCap = 'round'; c.beginPath(); c.arc(x - h * 0.52, y + h * 0.02, h * 0.16, 0.3, Math.PI - 0.3); c.stroke(); c.fillStyle = BRAND_D; [-1, 1].forEach(k => { c.beginPath(); c.arc(x - h * 0.52 + k * h * 0.11, y - h * 0.07, h * 0.035, 0, TAU); c.fill(); });
-    if (!L.phone) { c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,0.85)'; c.font = `${h * 0.3}px ${JUA}`; c.textAlign = 'left'; c.fillText('신선한 하루', W * 0.02, y); c.textAlign = 'right'; c.fillText('오늘도 반가워요', W * 0.98, y); } });
-  // 바닥: 반짝이는 큰 타일
-  c.fillStyle = lg(c, 0, fy, 0, H, [[0, '#d5dae0'], [0.35, '#e9ecef'], [1, '#f6f7f8']]); c.fillRect(0, fy, W, fh); c.save(); c.beginPath(); c.rect(0, fy, W, fh); c.clip();
-  c.strokeStyle = 'rgba(120,135,150,0.28)'; c.lineWidth = 1.2; for (let k = 1; k < 9; k++) { const y = fy + fh * Math.pow(k / 9, 1.5); c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } for (let i = -14; i <= 14; i++) { const x = W / 2 + i * W * 0.062; c.beginPath(); c.moveTo(x, fy); c.lineTo(W / 2 + (x - W / 2) * 1.9, H); c.stroke(); }
-  for (let i = 0; i < 6; i++) { const x = W * (i + 0.5) / 6; c.fillStyle = lg(c, 0, fy, 0, H, [[0, 'rgba(255,255,255,0.75)'], [0.7, 'rgba(255,255,255,0)']]); c.beginPath(); c.moveTo(x - W * 0.035, fy); c.lineTo(x + W * 0.035, fy); c.lineTo(W / 2 + (x + W * 0.05 - W / 2) * 1.5, H); c.lineTo(W / 2 + (x - W * 0.05 - W / 2) * 1.5, H); c.fill(); } c.restore();
-  c.fillStyle = lg(c, 0, fy, 0, fy + fh * 0.07, [[0, 'rgba(40,55,70,0.3)'], [1, 'rgba(40,55,70,0)']]); c.fillRect(0, fy, W, fh * 0.07);
+  const { W, H, lv } = L, T = LOOK[lv], fy = L.wallBot, fh = H - fy;
+  paintShell(c, { W, H, ceil: L.ceil, fasc: L.fasc, fy, unit: L.W0, mids: W > L.W0 && W < L.W0 * 1.7 && lv === 2 ? [W - L.W0 / 2] : W > L.W0 ? [L.W0 / 2, W - L.W0 / 2] : [W / 2], say: !L.phone, tw: L.W0 * (L.phone ? 0.96 : 0.46), logoH: L.big ? Math.min(L.fasc * (lv === 3 ? 0.46 : 0.8), L.W0 * 0.14) : 0, logoY: L.big ? L.fasc * (lv === 3 ? 0.27 : 0.47) : 0 }, lv);
+  if (lv === 3) L.aisles.forEach(([a, b], i) => aisle(c, a, b, L.shelfTop - L.signH, fy, i * 3));
+  if (lv === 4) paintMall(c, L);
   // 자동문 밖 풍경
   const D = L.door, dw = D.x1 - D.x0, dh = fy - D.y0; c.fillStyle = lg(c, 0, D.y0, 0, fy, [[0, '#8fcdf2'], [0.7, '#e6f5fd']]); c.fillRect(D.x0, D.y0, dw, dh); c.fillStyle = '#b9c6d3'; [[0.05, 0.3, 0.3], [0.38, 0.45, 0.24], [0.66, 0.24, 0.3]].forEach(([x, y, w]) => { c.fillRect(D.x0 + dw * x, D.y0 + dh * y, dw * w, dh * (0.8 - y)); }); c.fillStyle = '#5fae69'; [0.1, 0.5, 0.92].forEach(x => { c.beginPath(); c.arc(D.x0 + dw * x, fy - dh * 0.24, dw * 0.2, 0, TAU); c.fill(); }); c.fillStyle = '#aab4bf'; c.fillRect(D.x0, fy - dh * 0.18, dw, dh * 0.18);
   c.strokeStyle = '#4b5a6b'; c.lineWidth = Math.max(3, dw * 0.06); c.strokeRect(D.x0, D.y0, dw, dh); c.fillStyle = '#3e4a58'; c.beginPath(); c.moveTo(D.x0, fy); c.lineTo(D.x1, fy); c.lineTo(D.x1 + dw * 0.2, fy + fh * 0.075); c.lineTo(D.x0 - dw * 0.1, fy + fh * 0.075); c.fill();
-  { const h = L.signH; c.fillStyle = BRAND; rr(c, D.x0 - dw * 0.03, D.y0 - h * 1.1, dw * 1.06, h, h * 0.16); c.fill(); fit(c, '입구', (D.x0 + D.x1) / 2, D.y0 - h * 0.56, dw * 0.9, h * 0.62, '#fff'); }
+  { const h = L.signH; c.fillStyle = T.brand; rr(c, D.x0 - dw * 0.03, D.y0 - h * 1.1, dw * 1.06, h, h * 0.16); c.fill(); fit(c, '입구', (D.x0 + D.x1) / 2, D.y0 - h * 0.56, dw * 0.9, h * 0.62, '#fff'); }
   // 벽 진열대
+  const FR = [null, ['#94602f', '#fbf0d9', '#ecd6ae'], ['#1f55a8', '#e9edf2', '#c9d2dc'], ['#c3ccd6', '#ffffff', '#eef2f6'], ['#cda24a', '#fffaf0', '#f4e9d8']][lv];   // 틀, 안쪽
   L.units.forEach((U, u) => {
     const G = SHOP_UNITS[u], w = U.x1 - U.x0, h = U.y1 - U.y0, rh = h / 4, p = Math.max(2, W * 0.003), cold = G.kind === 'fridge';
-    c.save(); c.shadowColor = 'rgba(25,40,60,0.35)'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = cold ? '#39424e' : '#8d97a3'; c.fillRect(U.x0 - p, U.y0 - p, w + p * 2, h + p + (u + L.per < L.units.length ? 0 : fy - L.shelfBot)); c.restore();
-    c.fillStyle = cold ? lg(c, 0, U.y0, 0, U.y1, [[0, '#f3fbff'], [1, '#c3dff0']]) : lg(c, 0, U.y0, 0, U.y1, [[0, '#f7f3ea'], [1, '#e4dccd']]); c.fillRect(U.x0, U.y0, w, h);
+    if (lv === 4) { mallShop(c, L, U, G, u, cold); return; }
+    c.save(); c.shadowColor = 'rgba(25,40,60,0.35)'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = cold ? '#39424e' : FR[0]; c.fillRect(U.x0 - p, U.y0 - p, w + p * 2, h + p + (!L.big && u + L.per < L.units.length ? 0 : fy - L.shelfBot)); c.restore();
+    c.fillStyle = cold ? lg(c, 0, U.y0, 0, U.y1, [[0, '#f3fbff'], [1, '#c3dff0']]) : lg(c, 0, U.y0, 0, U.y1, [[0, FR[1]], [1, FR[2]]]); c.fillRect(U.x0, U.y0, w, h);
     if (cold) { c.save(); c.shadowColor = '#e0f6ff'; c.shadowBlur = 10; c.fillStyle = '#fff'; c.fillRect(U.x0 + 2, U.y0 + 1, w - 4, 3); c.restore(); }
-    for (let r = 0; r < 4; r++) { const y = U.y0 + rh * (r + 1) - rh * 0.2; c.fillStyle = lg(c, 0, y - rh * 0.75, 0, y - rh * 0.45, [[0, 'rgba(40,50,60,0.24)'], [1, 'rgba(40,50,60,0)']]); c.fillRect(U.x0, y - rh * 0.75, w, rh * 0.3); c.fillStyle = '#fdfdfd'; c.fillRect(U.x0, y - rh * 0.03, w, rh * 0.05); c.fillStyle = G.color; c.fillRect(U.x0, y + rh * 0.02, w, rh * 0.18); c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(U.x0, y + rh * 0.165, w, rh * 0.035); }
-    hang(c, (U.x0 + U.x1) / 2, U.y0 - L.signH * (L.phone ? 0.58 : 0.66), w * (L.phone ? 0.94 : 0.86), L.signH, G.color, G.name);
+    for (let r = 0; r < 4; r++) { const y = U.y0 + rh * (r + 1) - rh * 0.2; c.fillStyle = lg(c, 0, y - rh * 0.75, 0, y - rh * 0.45, [[0, 'rgba(40,50,60,0.24)'], [1, 'rgba(40,50,60,0)']]); c.fillRect(U.x0, y - rh * 0.75, w, rh * 0.3); c.fillStyle = '#fdfdfd'; c.fillRect(U.x0, y - rh * 0.03, w, rh * 0.05); c.fillStyle = cold || lv > 2 ? G.color : lv === 1 ? '#c08a52' : '#ee7a1f'; c.fillRect(U.x0, y + rh * 0.02, w, rh * 0.18); c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(U.x0, y + rh * 0.165, w, rh * 0.035); }
+    if (lv === 2 && !cold) { c.fillStyle = '#1f55a8'; c.fillRect((U.x0 + U.x1) / 2 - p * 0.7, U.y0, p * 1.4, h); }   // 창고 선반 기둥
+    if (lv === 3) { c.fillStyle = G.color; c.fillRect(U.x0 - 2, U.y0 - L.signH, w + 4, L.signH); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(U.x0 - 2, U.y0 - L.signH, w + 4, L.signH * 0.1); fit(c, G.name, (U.x0 + U.x1) / 2, U.y0 - L.signH * 0.46, w * 0.92, L.signH * 0.64, '#fff'); return; }
+    hangSign(c, (U.x0 + U.x1) / 2, U.y0 - L.signH * (L.phone ? 0.58 : 0.66), w * (L.phone ? 0.94 : 0.86), L.signH, G.color, G.name, lv);
   });
+  if (lv === 3) L.zones.forEach(z => { const h = L.signH * 1.05; zoneSign(c, (z.x0 + z.x1) / 2, L.shelfTop - L.signH * 2.45, Math.min((z.x1 - z.x0) * 0.8, L.W0 * 0.34), h, z.n, z.name, z.col, L.fasc * 0.6); });
+  if (lv === 4) plaza(c, L);
+  if (lv === 4) [L.lib[0] + H * 0.03, L.lib[1] - H * 0.03, L.units[0].x0 - H * 0.02].forEach(x => plant(c, x, L.wallBot + H * 0.02, H * 0.11));
   // 과일·채소 매대: 나무 진열장
   SHOP_ISLANDS.forEach((G, u) => {
     const x0 = L.islX[u][0] * W, x1 = L.islX[u][1] * W, { y0, y1, y2 } = L.isl, w = x1 - x0, s = (y1 - y0) * 0.16;
     c.fillStyle = 'rgba(30,40,55,0.2)'; c.beginPath(); c.ellipse((x0 + x1) / 2, y2, w * 0.52, H * 0.012, 0, 0, TAU); c.fill();
-    c.fillStyle = '#7c5534'; c.beginPath(); c.moveTo(x0 + s * 1.5, y0 - s); c.lineTo(x1 - s * 1.5, y0 - s); c.lineTo(x1, y1 + s); c.lineTo(x0, y1 + s); c.fill(); c.fillStyle = G.ice ? '#dff1fa' : '#4a3320'; c.beginPath(); c.moveTo(x0 + s * 2, y0 - s * 0.4); c.lineTo(x1 - s * 2, y0 - s * 0.4); c.lineTo(x1 - s * 0.7, y1); c.lineTo(x0 + s * 0.7, y1); c.fill();
-    c.fillStyle = lg(c, 0, y1, 0, y2, [[0, '#c89a63'], [1, '#9b6d3e']]); c.fillRect(x0, y1 + s * 0.4, w, y2 - y1 - s * 0.4); c.strokeStyle = 'rgba(80,45,15,0.35)'; c.lineWidth = 1.2; for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(x0 + w * i / 8, y1 + s); c.lineTo(x0 + w * i / 8, y2); c.stroke(); } c.fillStyle = '#e3bb84'; c.fillRect(x0 - 2, y1 + s * 0.2, w + 4, s * 0.7);
+    if (lv > 2) { if (lv === 3) cratesU(c, x0, x1, y0, y1, y2, 4, G.color); else marblePod(c, x0, x1, y0, y1, y2, G.color); const ph = (y2 - y1) * 0.62; c.fillStyle = lv === 3 ? G.color : LOOK[4].dark; rr(c, (x0 + x1) / 2 - ph * 3.2, y1 + (y2 - y1) * 0.3, ph * 6.4, ph, lv === 3 ? ph * 0.15 : ph / 2); c.fill(); fit(c, G.name, (x0 + x1) / 2, y1 + (y2 - y1) * 0.3 + ph * 0.54, ph * 5.6, ph * 0.7, lv === 3 ? '#fff' : '#ffe9b0'); return; }
+    c.fillStyle = ['', '#7c5534', '#1f55a8', '#c3ccd6', '#cda24a'][lv]; c.beginPath(); c.moveTo(x0 + s * 1.5, y0 - s); c.lineTo(x1 - s * 1.5, y0 - s); c.lineTo(x1, y1 + s); c.lineTo(x0, y1 + s); c.fill(); c.fillStyle = ['', '#4a3320', '#173f7d', '#35513c', '#3b3357'][lv]; c.beginPath(); c.moveTo(x0 + s * 2, y0 - s * 0.4); c.lineTo(x1 - s * 2, y0 - s * 0.4); c.lineTo(x1 - s * 0.7, y1); c.lineTo(x0 + s * 0.7, y1); c.fill();
+    const fh2 = y2 - y1 - s * 0.4;
+    if (lv === 1) planks(c, x0, y1 + s * 0.4, w, fh2, 8);
+    else if (lv === 2) { c.fillStyle = lg(c, 0, y1, 0, y2, [[0, '#3f7ed6'], [1, '#1f55a8']]); c.fillRect(x0, y1 + s * 0.4, w, fh2 * 0.72); c.fillStyle = 'rgba(10,35,80,0.35)'; for (let i = 0; i < 16; i++) c.fillRect(x0 + w * (i + 0.2) / 16, y1 + s + fh2 * 0.12, w * 0.6 / 16, fh2 * 0.4); c.fillStyle = '#b98146'; c.fillRect(x0, y1 + s * 0.4 + fh2 * 0.76, w, fh2 * 0.1); for (let i = 0; i < 6; i++) c.fillRect(x0 + w * i / 5.4, y1 + s * 0.4 + fh2 * 0.84, w * 0.07, fh2 * 0.16); }   // 파란 상자 + 나무 깔판
+    else { c.fillStyle = lg(c, 0, y1, 0, y2, [[0, '#ffffff'], [1, '#d5dce4']]); c.fillRect(x0, y1 + s * 0.4, w, fh2); c.fillStyle = G.color; c.fillRect(x0, y2 - fh2 * 0.16, w, fh2 * 0.16); }
+    c.fillStyle = ['', '#e3bb84', '#ffd02e', '#eef2f6', '#e7c983'][lv]; c.fillRect(x0 - 2, y1 + s * 0.2, w + 4, s * 0.7);
     const ph = (y2 - y1) * 0.66; c.fillStyle = G.color; rr(c, (x0 + x1) / 2 - ph * 3, y1 + (y2 - y1) * 0.28, ph * 6, ph, ph * 0.2); c.fill(); fit(c, G.name, (x0 + x1) / 2, y1 + (y2 - y1) * 0.28 + ph * 0.54, ph * 5.6, ph * 0.72, '#fff');
   });
+}
+// 어스필드 상점: 두 단 선반에 네 개씩
+function mallShop(c, L, U, G, u, cold) {
+  const w = U.x1 - U.x0, rh = (U.y1 - U.y0) / 2; shopFront(c, U, L.H * 0.042, G.name, G.color, u + (U.f2 ? 1 : 0), cold);
+  for (let r = 0; r < 2; r++) { const y = U.y0 + rh * (r + 1) - rh * 0.2; c.fillStyle = 'rgba(70,45,20,0.12)'; c.fillRect(U.x0, y - rh * 0.06, w, rh * 0.06); c.fillStyle = lg(c, 0, y, 0, y + rh * 0.2, [[0, '#fffdf6'], [0.12, cold ? '#8fb7cf' : '#e2bd7c'], [1, cold ? '#6f9cb8' : '#c0914a']]); c.fillRect(U.x0, y, w, rh * 0.2); }
 }
 const tag = (c, x, y, h, cell) => { const wait = cell.n <= 0 && isPremium(cell.id), out = cell.n <= 0 && !wait, t = out ? '품절' : PRICE[cell.id].sell.toLocaleString('ko-KR'); c.font = `${h * 0.86}px ${JUA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; let w = c.measureText(t).width + h * 0.6; if (w > cell.w * 0.98) { c.font = `${h * 0.86 * cell.w * 0.98 / w}px ${JUA}`; w = cell.w * 0.98; } c.fillStyle = out ? '#e5484d' : wait ? '#dfe4ea' : '#fff'; rr(c, x - w / 2, y - h / 2, w, h, h * 0.18); c.fill(); c.fillStyle = out ? '#fff' : wait ? '#6b7688' : '#1e2b4a'; c.fillText(t, x, y + h * 0.05); };
 function paintCell(c, cell, drawGood) {
@@ -236,10 +248,10 @@ function paintCell(c, cell, drawGood) {
 }
 let cache = null;
 export function drawMart(ctx, L, cells, drawGood) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${L.lv}|${font}`, sig = cells.map(k => k.n).join(',');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(7e6 / (L.W * L.H))), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${L.lv}|${font}`, sig = cells.map(k => k.n).join(',');
   const mkCv = () => { const cv = document.createElement('canvas'); cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); return cv; };
   if (!cache || cache.key !== key) { const bg = mkCv(), c = bg.getContext('2d'); c.scale(dpr, dpr); paintStore(c, L); cache = { key, bg, full: mkCv(), sig: null }; }
-  if (cache.sig !== sig) { const c = cache.full.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cache.bg, 0, 0); c.scale(dpr, dpr); cells.forEach(k => paintCell(c, k, drawGood)); L.units.forEach((U, u) => SHOP_UNITS[u].kind === 'fridge' && glassDoor(c, U)); cache.sig = sig; }
+  if (cache.sig !== sig) { const c = cache.full.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cache.bg, 0, 0); c.scale(dpr, dpr); cells.forEach(k => paintCell(c, k, drawGood)); L.units.forEach((U, u) => { if (SHOP_UNITS[u].kind === 'fridge') glassDoor(c, U); else if (L.lv === 4 && u % 3 === 0) awning(c, U, SHOP_UNITS[u].color, L.H * 0.016); }); cache.sig = sig; }
   ctx.drawImage(cache.full, 0, 0, L.W, L.H);
 }
 function glassDoor(c, U) {
@@ -248,20 +260,24 @@ function glassDoor(c, U) {
 
 // ── 계산대 앞판 (손님보다 앞): 벨트 계산대 + 셀프계산대 몸통 ──
 export function paintCounter(c, L) {
-  const { W, H } = L, x0 = L.counterX, y0 = L.counterY, d = L.d, p = y0 + d + 8;
-  c.save(); c.shadowColor = 'rgba(25,35,50,0.35)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = lg(c, 0, y0, 0, y0 + d, [[0, '#f1f4f7'], [1, '#cfd6de']]); rr(c, x0, y0, W - x0 + 20, d, [d * 0.2, 0, 0, 0]); c.fill(); c.restore();
+  const { W, H, lv } = L, T = LOOK[lv], x0 = L.counterX, y0 = L.counterY, d = L.d, p = y0 + d + 8;
+  c.save(); c.shadowColor = 'rgba(25,35,50,0.35)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = lg(c, 0, y0, 0, y0 + d, lv === 1 ? [[0, '#f0d3a2'], [1, '#d3a76c']] : lv === 2 ? [[0, '#dfe5eb'], [1, '#a7b2be']] : [[0, '#ffffff'], [1, '#dbe1e8']]); rr(c, x0, y0, W - x0 + 20, d, [d * 0.2, 0, 0, 0]); c.fill(); c.restore();
   const bx1 = L.bx + L.br * 1.15; c.fillStyle = '#8b95a1'; rr(c, x0 + d * 0.22, y0 + d * 0.1, bx1 - x0 - d * 0.2, d * 0.8, d * 0.1); c.fill(); c.fillStyle = lg(c, 0, y0, 0, y0 + d, [[0, '#2a3038'], [0.5, '#414954'], [1, '#262c33']]); rr(c, x0 + d * 0.32, y0 + d * 0.18, bx1 - x0 - d * 0.4, d * 0.64, d * 0.07); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 1.5; for (let x = x0 + d * 0.7; x < bx1 - d * 0.3; x += d * 0.4) { c.beginPath(); c.moveTo(x, y0 + d * 0.18); c.lineTo(x - d * 0.12, y0 + d * 0.82); c.stroke(); }
-  c.fillStyle = '#aeb7c1'; c.fillRect(x0, y0 + d, W - x0, 8); c.fillStyle = lg(c, 0, p, 0, H, [[0, '#fbfcfd'], [1, '#d9dfe6']]); c.fillRect(x0 + 4, p, W - x0, H - p); c.fillStyle = BRAND; c.fillRect(x0 + 4, p, W - x0, (H - p) * 0.13); c.fillStyle = SUN; c.fillRect(x0 + 4, p + (H - p) * 0.13, W - x0, Math.max(2, (H - p) * 0.02));
+  c.fillStyle = '#aeb7c1'; c.fillRect(x0, y0 + d, W - x0, 8); const ph = H - p;
+  if (lv === 1) { planks(c, x0 + 4, p, W - x0, ph, 14); c.fillStyle = '#8a5a30'; c.fillRect(x0 + 4, p, W - x0, ph * 0.09); c.fillRect(x0 + 4, H - ph * 0.07, W - x0, ph * 0.07); }
+  else if (lv === 2) { c.fillStyle = lg(c, 0, p, 0, H, [[0, '#dbe1e8'], [1, '#b3bdc8']]); c.fillRect(x0 + 4, p, W - x0, ph); c.fillStyle = 'rgba(70,85,105,0.16)'; for (let x = x0 + 10; x < W; x += 14) c.fillRect(x, p, 4, ph); hazard(c, x0 + 4, p, W - x0, ph * 0.14); }
+  else if (lv === 4) { c.fillStyle = lg(c, 0, p, 0, H, [[0, '#3d2f7d'], [1, '#241a52']]); c.fillRect(x0 + 4, p, W - x0, ph); c.strokeStyle = '#d9b25f'; c.lineWidth = 2; c.strokeRect(x0 + 14, p + ph * 0.16, W - x0, ph * 0.72); c.fillStyle = lg(c, x0, 0, W, 0, [[0, '#b08537'], [0.5, '#f6dd9f'], [1, '#b08537']]); c.fillRect(x0 + 4, p, W - x0, ph * 0.06); }
+  else { c.fillStyle = lg(c, 0, p, 0, H, [[0, lv === 4 ? '#6250b3' : '#ee5662'], [1, T.brand]]); c.fillRect(x0 + 4, p, W - x0, ph); c.fillStyle = '#fff'; c.fillRect(x0 + 4, p + ph * 0.08, W - x0, ph * 0.05); c.fillStyle = T.sun; c.fillRect(x0 + 4, p + ph * 0.13, W - x0, ph * 0.07); }
   // 계산대 번호등
-  { const s = L.S * 0.3, x = x0 + s * 0.75, y = y0 - L.S * 0.78; c.fillStyle = '#9aa5b1'; c.fillRect(x - s * 0.06, y, s * 0.12, y0 - y + d * 0.2); c.save(); c.shadowColor = 'rgba(80,220,140,0.8)'; c.shadowBlur = 10; c.fillStyle = BRAND; rr(c, x - s * 0.62, y - s * 0.5, s * 1.24, s, s * 0.2); c.fill(); c.restore(); fit(c, '계산대', x, y + s * 0.02, s * 1.05, s * 0.42, '#fff'); }
-  { const h = H - p; fit(c, '유나마트', (x0 + W) / 2, p + h * 0.56, (W - x0) * 0.6, h * 0.42, BRAND); }
+  { const s = L.S * 0.3, x = x0 + s * 0.75, y = y0 - L.S * 0.78; c.fillStyle = '#9aa5b1'; c.fillRect(x - s * 0.06, y, s * 0.12, y0 - y + d * 0.2); c.save(); c.shadowColor = 'rgba(80,220,140,0.8)'; c.shadowBlur = 10; c.fillStyle = T.brand; rr(c, x - s * 0.62, y - s * 0.5, s * 1.24, s, s * 0.2); c.fill(); c.restore(); fit(c, '계산대', x, y + s * 0.02, s * 1.05, s * 0.42, '#fff'); }
+  { const h = H - p; drawLogo(c, lv, (x0 + W) / 2, p + h * (lv === 4 ? 0.56 : 0.58), Math.min(h * 0.5, 64), { on: lv !== 2, max: (W - x0) * 0.6 }); }
   // 셀프계산대 몸통
-  L.kx.forEach((k, i) => { const x = k * W, w = L.kw, y = L.ky, h = Math.min(H * 0.985, y + (L.land ? H : w * 1.5)) - y; c.fillStyle = 'rgba(30,40,55,0.22)'; c.beginPath(); c.ellipse(x, y + h, w * 0.52, H * 0.012, 0, 0, TAU); c.fill(); c.fillStyle = lg(c, x - w / 2, 0, x + w / 2, 0, [[0, '#e8ecf0'], [0.5, '#fff'], [1, '#d2d9e1']]); rr(c, x - w * 0.46, y + h * 0.1, w * 0.92, h * 0.9, [0, 0, 6, 6]); c.fill(); c.fillStyle = BRAND; c.fillRect(x - w * 0.46, y + h * 0.36, w * 0.92, h * 0.34); fit(c, `셀프계산 ${i + 1}`, x, y + h * 0.54, w * 0.8, Math.min(h * 0.2, w * 0.15), '#fff'); c.fillStyle = lg(c, 0, y, 0, y + h * 0.2, [[0, '#dfe5ea'], [1, '#a9b3be']]); rr(c, x - w / 2, y, w, h * 0.2, 5); c.fill(); c.fillStyle = '#2a3038'; rr(c, x - w * 0.09, y + h * 0.045, w * 0.18, h * 0.09, 2); c.fill(); });
+  L.kx.forEach((k, i) => { const x = k * W, w = L.kw, y = L.ky, h = Math.min(H * 0.985, y + (L.land ? H : w * 1.5)) - y; c.fillStyle = 'rgba(30,40,55,0.22)'; c.beginPath(); c.ellipse(x, y + h, w * 0.52, H * 0.012, 0, 0, TAU); c.fill(); c.fillStyle = lg(c, x - w / 2, 0, x + w / 2, 0, lv === 1 ? [[0, '#d9b27c'], [0.5, '#f0d3a2'], [1, '#c79a5f']] : lv === 2 ? [[0, '#b7c1cc'], [0.5, '#e3e8ed'], [1, '#9fabb8']] : [[0, '#e8ecf0'], [0.5, '#fff'], [1, '#d2d9e1']]); rr(c, x - w * 0.46, y + h * 0.1, w * 0.92, h * 0.9, [0, 0, 6, 6]); c.fill(); c.fillStyle = T.brand; c.fillRect(x - w * 0.46, y + h * 0.36, w * 0.92, h * 0.34); if (lv === 2) hazard(c, x - w * 0.46, y + h * 0.7, w * 0.92, h * 0.07); fit(c, `셀프계산 ${i + 1}`, x, y + h * 0.54, w * 0.8, Math.min(h * 0.2, w * 0.15), '#fff'); c.fillStyle = lg(c, 0, y, 0, y + h * 0.2, [[0, '#dfe5ea'], [1, '#a9b3be']]); rr(c, x - w / 2, y, w, h * 0.2, 5); c.fill(); c.fillStyle = '#2a3038'; rr(c, x - w * 0.09, y + h * 0.045, w * 0.18, h * 0.09, 2); c.fill(); });
 }
 // 셀프계산대 화면·안내등 (매 프레임)
 export function drawKioskTop(ctx, L, i, st, t) {
   const w = L.kw, x = L.kx[i] * L.W + w * 0.33, y = L.ky, sw = w * 0.44, sh = sw * 0.68, top = y - sh * 1.75; ctx.fillStyle = '#77828e'; ctx.fillRect(x - w * 0.02, top + sh * 0.9, w * 0.04, y - top - sh * 0.8);
-  ctx.fillStyle = '#28303a'; rr(ctx, x - sw / 2, top, sw, sh, sw * 0.07); ctx.fill(); ctx.fillStyle = st.ok ? '#1f9d63' : st.on ? '#eaf6ff' : '#cfe9dc'; rr(ctx, x - sw * 0.45, top + sh * 0.08, sw * 0.9, sh * 0.84, sw * 0.04); ctx.fill();
-  if (st.on) { fit(ctx, st.a, x, top + sh * 0.33, sw * 0.8, sh * 0.26, st.ok ? '#fff' : '#51617a'); fit(ctx, st.b, x, top + sh * 0.66, sw * 0.84, sh * 0.34, st.ok ? '#fff' : '#1e2b4a'); } else fit(ctx, '어서 오세요', x, top + sh * 0.52, sw * 0.8, sh * 0.3, BRAND_D);
+  ctx.fillStyle = '#28303a'; rr(ctx, x - sw / 2, top, sw, sh, sw * 0.07); ctx.fill(); ctx.fillStyle = st.ok ? '#1f9d63' : st.on ? '#eaf6ff' : '#eef3f2'; rr(ctx, x - sw * 0.45, top + sh * 0.08, sw * 0.9, sh * 0.84, sw * 0.04); ctx.fill();
+  if (st.on) { fit(ctx, st.a, x, top + sh * 0.33, sw * 0.8, sh * 0.26, st.ok ? '#fff' : '#51617a'); fit(ctx, st.b, x, top + sh * 0.66, sw * 0.84, sh * 0.34, st.ok ? '#fff' : '#1e2b4a'); } else fit(ctx, '어서 오세요', x, top + sh * 0.52, sw * 0.8, sh * 0.3, LOOK[L.lv].dark);
   ctx.fillStyle = '#77828e'; ctx.fillRect(x + sw * 0.36, top - sh * 0.4, sw * 0.04, sh * 0.42); ctx.fillStyle = st.on ? (st.ok || Math.sin(t * 5) > -0.6 ? '#ffb020' : '#b97a10') : '#35c878'; ctx.beginPath(); ctx.arc(x + sw * 0.38, top - sh * 0.42, sw * 0.085, 0, TAU); ctx.fill();
 }

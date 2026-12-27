@@ -4,7 +4,7 @@ import { TRAIN_STATIONS, PASSENGERS, CARGO_COLORS } from './trainData.js';
 import { KITCHEN_GUESTS, KITCHEN_MENUS, INGREDIENTS } from './kitchenData.js';
 import { HOSPITAL_PATIENTS, HOSPITAL_SYMPTOMS, HOSPITAL_TEMPS } from './hospitalData.js';
 import { ADV_FLOORS, ADV_DONGS, ADV_HOME_DONG } from './adventureData.js';
-import { PROMOS, SHOP_COUNT_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX } from './shopData.js';
+import { PROMOS, SHOP_COUNT_MAX, COUNTER_GOODS, ASK_MAX_N, SHOP_GOODS, BILLS, wonText, TOTAL_MAX, MART_LV } from './shopData.js';
 import { busSpoken, lineName } from './townWords.js';   // townData.js 는 커서 여기서 부르지 않는다 (목록을 만들 때만 towns 로 받음)
 import { RADISH_HELPERS, RADISH_SIZES, FIELD_NORMAL } from './radishData.js';
 import { FIND_INFO, FLOWERS, NEIGHBORS } from './adventureWalkData.js';
@@ -13,7 +13,7 @@ import { TOYS, TOY_BY_ID } from './toyData.js';
 import { HANGUL } from './hangulData.js';
 import { HOMES, ROOM_ITEMS } from './roomData.js';
 import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, PETS } from './friendsData.js';
-import { REGIONS, TOWN_BY_ID, BRANCH_LV } from './branchData.js';
+import { REGIONS, TOWN_BY_ID, STORE_LV } from './branchData.js';
 import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
@@ -234,11 +234,13 @@ export const VOICE = {
   shopCount: (n) => `${['', '열', '스물'][Math.floor(n / 10)] || ''}${['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10]}!`,
   shopBig: (g) => `딩동! ${g.name} 손님이 카트를 끌고 왔어요! 많이 살 건가 봐요!`,
   shopPromoAsk: () => '무슨 행사를 열어 볼까요?',
-  shopPromo: (p) => p.id === 'balloon' ? `${p.name} 시작! 손님들이 많이 올 거예요!` : `${p.name} 시작! 엄마 아빠가 맛보기를 나눠 주러 왔어요!`,
+  shopPromo: (p) => p.id === 'taste' ? `${p.name} 시작! 엄마 아빠가 맛있게 구워서 나눠 줘요!` : p.id === 'gift' ? `${p.name} 시작! 행운의 돌림판이 빙글빙글 돌아요!` : `${p.name} 시작! 손님들이 많이 올 거예요!`,
+  shopGiveUp: () => '음식은 괜찮아요! 셀프계산대에서 계산할게요!',
+  shopGiveUpPay: () => '셀프계산대에서 계산할게요!',
   shopPromoEnd: () => '행사가 끝났어요! 손님이 정말 많이 왔어요!',
   shopPromoRest: () => '다음 행사를 준비하고 있어요! 조금만 기다려 주세요!',
   shopWide: () => '마트를 더 넓혀 볼까요?',
-  shopWideOk: () => '우와! 유나마트가 넓어졌어요! 새로운 물건도 들어왔어요!',
+  shopWideOk: (l) => `우와! ${attachJosa(l.say, '이/가')} 됐어요! 새로운 물건도 들어왔어요!`,
   roomAsk: () => '이거 살까요?',
   shopFind: (want) => `${attachJosa(want.name, '이/가')} 어디 있을까요? 반짝반짝 빛나는 걸 눌러 보세요!`,
   shopPay: () => '와! 고맙습니다! 여기 돈이요! 지폐를 콕 눌러서 받아 주세요!',
@@ -263,15 +265,16 @@ export const VOICE = {
   shopMarket: () => '시장이에요! 가게에 놓을 물건을 사 볼까요?',
   shopBuy: (a) => `${attachJosa(a.name, '을/를')} 사 왔어요! 매대에 놓을게요!`,
   shopNoMoney: () => '돈이 모자라요! 손님에게 물건을 팔아서 돈을 모아요!',
-  branchMap: () => '우리나라 지도예요! 어느 동네에 유나마트를 열어 볼까요?',
+  branchMap: () => '우리나라 지도예요! 마트와 백화점을 열어 볼까요?',
   branchHome: () => '여기는 유나가 일하는 본점이에요!',
   branchTap: (r) => `${attachJosa(r.full, '이에요/예요')}!`,
-  branchSpot: (t) => `유나마트 ${t.name}점이에요!`,
-  branchOpen: (t) => `축하해요! 유나마트 ${t.name}점이 생겼어요! 누가 일하면 좋을까요?`,
+  branchSpot: (t) => `${t.name}점이에요!`,
+  branchOpen: (t) => t.kind === 'dept' ? '축하해요! 와이엔 백화점이 생겼어요! 누가 일하면 좋을까요?' : `축하해요! 유나마트 ${t.name}점이 생겼어요! 누가 일하면 좋을까요?`,
+  deptPrice: () => '백화점은 같은 물건도 마트보다 더 비싸게 팔아요!',
   branchGrowAsk: () => '매장을 더 크게 넓혀 볼까요?',
-  branchGrow: (l) => `우와! ${l.name}로 커졌어요! 손님이 더 많이 올 거예요!`,
+  branchGrow: (l) => `우와! ${attachJosa(l.say, '이/가')} 됐어요! 손님이 더 많이 올 거예요!`,
   branchHire: (g) => `${attachJosa(g.name, '이/가')} 직원이 됐어요! 열심히 일할게요!`,
-  branchAway: () => '쉬는 동안 다른 동네 유나마트에서 돈을 벌어 왔어요!',
+  branchAway: () => '쉬는 동안 다른 동네 가게에서 돈을 벌어 왔어요!',
   roomMoveMode: () => '손으로 끌어서 옮겨 봐요!',
   shopShelfFull: () => '매대가 꽉 찼어요! 다른 물건을 사 볼까요?',
   // 🏠 유나의 방
@@ -819,9 +822,9 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
-  lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), VOICE.shopWideOk(), VOICE.shopPromoAsk(), VOICE.shopPromoEnd(), VOICE.shopPromoRest(), ...PROMOS.map(p => VOICE.shopPromo(p)));
+  lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), ...MART_LV.slice(2).map(l => VOICE.shopWideOk(l)), VOICE.shopPromoAsk(), VOICE.shopPromoEnd(), VOICE.shopPromoRest(), VOICE.shopGiveUp(), VOICE.shopGiveUpPay(), ...PROMOS.map(p => VOICE.shopPromo(p)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.shopBig(g)));
-  lines.push(VOICE.branchGrowAsk(), ...BRANCH_LV.slice(2).map(l => VOICE.branchGrow(l)), VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
+  lines.push(VOICE.deptPrice(), VOICE.branchGrowAsk(), ...Object.values(STORE_LV).flatMap(k => k.slice(2)).map(l => VOICE.branchGrow(l)), VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
   REGIONS.forEach(r => lines.push(VOICE.branchTap(r)));
   Object.values(TOWN_BY_ID).forEach(t => lines.push(VOICE.branchSpot(t), VOICE.branchOpen(t)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.branchHire(g)));
