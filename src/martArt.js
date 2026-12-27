@@ -218,7 +218,7 @@ function paintStore(c, L) {
     const ph = (y2 - y1) * 0.66; c.fillStyle = G.color; rr(c, (x0 + x1) / 2 - ph * 3, y1 + (y2 - y1) * 0.28, ph * 6, ph, ph * 0.2); c.fill(); fit(c, G.name, (x0 + x1) / 2, y1 + (y2 - y1) * 0.28 + ph * 0.54, ph * 5.6, ph * 0.72, '#fff');
   });
 }
-const tag = (c, x, y, h, cell) => { const wait = cell.n <= 0 && isPremium(cell.id), out = cell.n <= 0 && !wait, t = out ? '품절' : PRICE[cell.id].sell.toLocaleString('ko-KR'); c.font = `${h * 0.86}px ${JUA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(t).width + h * 0.6; c.fillStyle = out ? '#e5484d' : wait ? '#dfe4ea' : '#fff'; rr(c, x - w / 2, y - h / 2, w, h, h * 0.18); c.fill(); c.fillStyle = out ? '#fff' : wait ? '#6b7688' : '#1e2b4a'; c.fillText(t, x, y + h * 0.05); };
+const tag = (c, x, y, h, cell) => { const wait = cell.n <= 0 && isPremium(cell.id), out = cell.n <= 0 && !wait, t = out ? '품절' : PRICE[cell.id].sell.toLocaleString('ko-KR'); c.font = `${h * 0.86}px ${JUA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; let w = c.measureText(t).width + h * 0.6; if (w > cell.w * 0.98) { c.font = `${h * 0.86 * cell.w * 0.98 / w}px ${JUA}`; w = cell.w * 0.98; } c.fillStyle = out ? '#e5484d' : wait ? '#dfe4ea' : '#fff'; rr(c, x - w / 2, y - h / 2, w, h, h * 0.18); c.fill(); c.fillStyle = out ? '#fff' : wait ? '#6b7688' : '#1e2b4a'; c.fillText(t, x, y + h * 0.05); };
 function paintCell(c, cell, drawGood) {
   const { x, base, w, h, n, id, row } = cell;
   if (cell.isl) {   // 수북이 쌓인 과일

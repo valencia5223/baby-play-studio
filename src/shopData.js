@@ -70,8 +70,8 @@ const PRICE_TABLE = {
   dogfood: [6000, 12000], catfood: [6000, 12000], dogsnack: [2000, 5000], catcan: [1000, 3000], fishfood: [2000, 4000], petball: [2000, 4000], petshampoo: [4000, 9000], birdfood: [2000, 5000],
   picturebook: [5000, 10000], colorpaper: [1000, 3000], glue: [1000, 2000], pencil: [1000, 3000], paints: [4000, 8000], notebook: [1000, 3000], stickers: [1000, 3000], puzzlebox: [6000, 12000],
   // 비싼 물건 (손님이 셀프계산대에서 하나씩 산다)
-  fan: [40000, 80000], toaster: [30000, 60000], ricecooker: [80000, 150000], blender: [40000, 80000], dryer: [30000, 60000], microwave: [70000, 130000], vacuum: [150000, 280000], robotvac: [250000, 450000],
-  tricycle: [60000, 120000], kickboard: [50000, 100000], dollhouse: [70000, 130000], toykitchen: [80000, 150000], beefset: [100000, 190000], fruitbasket: [40000, 80000], wholecake: [20000, 40000], bouquet: [20000, 40000]
+  fan: [90000, 149000], toaster: [95000, 159000], ricecooker: [240000, 389000], blender: [115000, 189000], dryer: [150000, 249000], microwave: [135000, 219000], vacuum: [560000, 890000], robotvac: [950000, 1490000],
+  tricycle: [180000, 289000], kickboard: [115000, 189000], dollhouse: [220000, 349000], toykitchen: [160000, 259000], beefset: [250000, 390000], fruitbasket: [80000, 129000], wholecake: [35000, 59000], bouquet: [48000, 79000]
 };
 // 요리 놀이 음식 값 (직접 만들어서 사는 값이 없다). 여기 없는 새 메뉴는 8천 원
 const COOK_PRICE = {
@@ -131,7 +131,7 @@ export const PREMIUM_IDS = SHOP_UNITS.filter(u => u.premium).flatMap(u => u.item
 export const isPremium = (id) => PREMIUM_IDS.includes(id);
 export const stockMax = (id) => (isPremium(id) ? PREMIUM_MAX : STOCK_MAX);
 // 본점 넓히기: 한 단계마다 건물이 옆으로 길어지고 진열대 2칸·셀프계산대가 늘어난다
-export const MART_LV = [null, { name: '동네 마트', price: 0 }, { name: '큰 마트', price: 5000000 }, { name: '대형 마트', price: 15000000 }];
+export const MART_LV = [null, { name: '동네 마트', price: 0 }, { name: '식자재마트', price: 5000000 }, { name: '대형마트', price: 15000000 }];
 // 판촉 행사: 돈을 내면 sec 초 동안 손님이 몰려온다. 값은 본점 크기만큼 곱한다 (promoPrice)
 // rate = 손님이 오는 간격(작을수록 자주) · more = 한꺼번에 더 들어오는 손님 수 · big = 카트로 많이 사는 손님 비율
 export const PROMOS = [
@@ -152,7 +152,6 @@ export const SHOP_ISLANDS = [
 // 시장 진열 묶음 (간식은 직접 만들어서 없다)
 export const MARKET_GROUPS = [...SHOP_ISLANDS, ...SHOP_UNITS].map(u => ({ id: u.id, label: u.name, color: u.color, lv: u.lv || 1, premium: !!u.premium, items: u.items }));
 export const groupsAt = (lv) => MARKET_GROUPS.filter(g => g.lv <= lv);
-// 카운터 진열장에 보이는 음식 6가지 (want = 손님이 시킨 것은 꼭 들어간다)
 
 // 유나 계산대에는 음식을 함께 시키는 손님만 온다. 나머지는 모두 셀프계산대로 간다
 export const COUNTER_EVERY = [50, 80];   // 음식 시키는 손님이 오는 간격(초)

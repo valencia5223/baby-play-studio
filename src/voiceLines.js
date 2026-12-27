@@ -13,7 +13,7 @@ import { TOYS, TOY_BY_ID } from './toyData.js';
 import { HANGUL } from './hangulData.js';
 import { HOMES, ROOM_ITEMS } from './roomData.js';
 import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, PETS } from './friendsData.js';
-import { REGIONS, TOWN_BY_ID } from './branchData.js';
+import { REGIONS, TOWN_BY_ID, BRANCH_LV } from './branchData.js';
 import { COUNT_THINGS, COUNT_MAX, NUM_WORDS, NUM_ADJ, LEARN_COLORS } from './learnData.js';
 const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
 const KOR_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
@@ -268,6 +268,8 @@ export const VOICE = {
   branchTap: (r) => `${attachJosa(r.full, '이에요/예요')}!`,
   branchSpot: (t) => `유나마트 ${t.name}점이에요!`,
   branchOpen: (t) => `축하해요! 유나마트 ${t.name}점이 생겼어요! 누가 일하면 좋을까요?`,
+  branchGrowAsk: () => '매장을 더 크게 넓혀 볼까요?',
+  branchGrow: (l) => `우와! ${l.name}로 커졌어요! 손님이 더 많이 올 거예요!`,
   branchHire: (g) => `${attachJosa(g.name, '이/가')} 직원이 됐어요! 열심히 일할게요!`,
   branchAway: () => '쉬는 동안 다른 동네 유나마트에서 돈을 벌어 왔어요!',
   roomMoveMode: () => '손으로 끌어서 옮겨 봐요!',
@@ -819,7 +821,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
   lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), VOICE.shopWideOk(), VOICE.shopPromoAsk(), VOICE.shopPromoEnd(), VOICE.shopPromoRest(), ...PROMOS.map(p => VOICE.shopPromo(p)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.shopBig(g)));
-  lines.push(VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
+  lines.push(VOICE.branchGrowAsk(), ...BRANCH_LV.slice(2).map(l => VOICE.branchGrow(l)), VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
   REGIONS.forEach(r => lines.push(VOICE.branchTap(r)));
   Object.values(TOWN_BY_ID).forEach(t => lines.push(VOICE.branchSpot(t), VOICE.branchOpen(t)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.branchHire(g)));

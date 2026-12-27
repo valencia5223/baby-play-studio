@@ -1,5 +1,5 @@
 // 🗺️ 유나마트 지점: 시·도마다 지점을 여러 개 열고(지명은 TOWNS 순서대로 저절로) 직원을 두면 알아서 돈을 번다. 화면은 BranchMap.jsx, 지도 그림은 koreaMap.json
-// 저장: bps_branch_v1 { version: 2, last: 마지막으로 셈한 시각, stores: { '시도:지명': { staff: [직원 동물 id], earned, acc: 아직 천 원이 안 된 돈 } } }
+// 저장: bps_branch_v1 { version: 2, last: 마지막으로 셈한 시각, stores: { '시도:지명': { staff: [직원 동물 id], lv: 매장 크기 1~4, earned, acc: 아직 천 원이 안 된 돈 } } }
 //       (version 1 은 시·도마다 한 곳이라 열쇠가 시도 → 그 시·도의 첫 지명으로 옮긴다)
 import { loadShop, saveShop } from './shopData.js';
 
@@ -55,7 +55,11 @@ export const storesIn = (s, region) => TOWNS[region].filter(t => s.stores[t.id])
 export const nextTown = (s, region) => TOWNS[region].find(t => !s.stores[t.id]);   // 다음에 생길 지점 (모두 열었으면 undefined)
 export const STAFF_MAX = 3;
 export const hireCost = (r, n) => Math.round(r.price * [0.1, 0.15, 0.2][n] / 10000) * 10000;   // n = 지금 있는 직원 수
-export const staffRate = (r) => Math.round(r.price / 500 / 100) * 100;                            // 직원 한 명이 1분에 버는 돈
+// 매장 크기: mul = 버는 돈 배수, cost = 넓히는 값 (여는 값의 몇 배)
+export const BRANCH_LV = [null, { name: '동네마트', mul: 1, cost: 0 }, { name: '식자재마트', mul: 2.5, cost: 3 }, { name: '대형마트', mul: 6, cost: 8 }, { name: '복합쇼핑몰', mul: 15, cost: 20 }];
+export const BRANCH_MAX = BRANCH_LV.length - 1;
+export const growCost = (r, lv) => r.price * BRANCH_LV[lv + 1].cost;                               // lv = 지금 크기
+export const staffRate = (r, lv = 1) => Math.round(r.price / 125 * BRANCH_LV[lv].mul / 100) * 100;   // 직원 한 명이 1분에 버는 돈
 export const AWAY_MAX = 60 * 60 * 1000;   // 앱을 꺼 둔 동안은 1시간어치까지만
 
 const KEY = 'bps_branch_v1';
@@ -65,13 +69,14 @@ export function loadBranches() {
   const stores = {};
   if (s && (s.version === 1 || s.version === 2)) Object.entries(s.stores || {}).forEach(([key, v]) => {
     const id = s.version === 1 && TOWNS[key] ? TOWNS[key][0].id : key;
-    if (TOWN_BY_ID[id]) stores[id] = { staff: (Array.isArray(v.staff) ? v.staff : []).slice(0, STAFF_MAX), earned: +v.earned || 0, acc: +v.acc || 0 };
+    if (TOWN_BY_ID[id]) stores[id] = { staff: (Array.isArray(v.staff) ? v.staff : []).slice(0, STAFF_MAX), lv: Math.max(1, Math.min(BRANCH_MAX, Math.round(+v.lv) || 1)), earned: +v.earned || 0, acc: +v.acc || 0 };
   });
   return { version: 2, last: (s && +s.last) || Date.now(), stores };
 }
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } };
-export const minuteIncome = (s) => Object.entries(s.stores).reduce((a, [id, v]) => a + staffRate(regionOf(id)) * v.staff.length, 0);
-export function openBranch(region) { const s = loadBranches(), t = nextTown(s, region); if (!t) return null; s.stores[t.id] = { staff: [], earned: 0, acc: 0 }; save(s); return t; }   // 다음 지명으로 지점을 연다
+export const minuteIncome = (s) => Object.entries(s.stores).reduce((a, [id, v]) => a + staffRate(regionOf(id), v.lv) * v.staff.length, 0);
+export function openBranch(region) { const s = loadBranches(), t = nextTown(s, region); if (!t) return null; s.stores[t.id] = { staff: [], lv: 1, earned: 0, acc: 0 }; save(s); return t; }   // 다음 지명으로 지점을 연다
+export function growBranch(id) { settleBranches(); const s = loadBranches(), v = s.stores[id]; if (v && v.lv < BRANCH_MAX) { v.lv += 1; save(s); } return s; }
 export function hireStaff(id, guest) { settleBranches(); const s = loadBranches(), v = s.stores[id]; if (!v || v.staff.length >= STAFF_MAX || v.staff.includes(guest)) return s; v.staff.push(guest); save(s); return s; }
 
 // 마지막 셈 뒤로 번 돈을 천 원 단위로 마트 돈에 넣는다. App 이 몇 초마다 부르고, 앱을 다시 켜면 그동안 번 돈이 한꺼번에 들어온다
@@ -80,7 +85,7 @@ export const takeAway = () => { const a = away; away = 0; return a; };   // 자�
 export function settleBranches(now = Date.now()) {
   const s = loadBranches(), gap = Math.max(0, now - s.last), min = Math.min(gap, AWAY_MAX) / 60000, paid = {}; let sum = 0;
   Object.entries(s.stores).forEach(([id, v]) => {
-    v.acc += staffRate(regionOf(id)) * v.staff.length * min;
+    v.acc += staffRate(regionOf(id), v.lv) * v.staff.length * min;
     const won = Math.floor(v.acc / 1000) * 1000; if (won > 0) { v.acc -= won; v.earned += won; paid[id] = won; sum += won; }
   });
   s.last = now; save(s);
