@@ -56,10 +56,10 @@ const regionOf = (t) => REGION_BY_ID[t.region];
 export const storesIn = (s, region) => [...TOWNS[region], ...DEPTS[region]].filter(t => s.stores[t.id]);
 export const nextTown = (s, region, kind) => (kind === 'dept' ? DEPTS : TOWNS)[region].find(t => !s.stores[t.id]);   // 다음에 생길 지점 (모두 열었으면 undefined)
 export const STAFF_MAX = 3;
-// 가게 종류와 크기: look 생김새(martLook.js) · mul 버는 돈 배수 · cost 여는 값·넓히는 값 (시·도 값의 몇 배)
+// 가게 종류와 크기: look 생김새(martLook.js) · mul 버는 돈 배수 · cost 여는 값·넓히는 값 (시·도 값의 몇 배). 어느 단계든 두 시간쯤 벌어야 본전이 되게 맞춰 둔다
 export const STORE_LV = {
   mart: [null, ...MART_LV.slice(1).map((l, i) => ({ ...l, look: i + 1, mul: [1.3, 3.5, 9, 24][i], cost: [1.5, 6, 16, 45][i] }))],
-  dept: [null, { name: 'YN백화점', type: '백화점', say: '와이엔 백화점', look: 5, mul: 28, cost: 60, mark: 1.5 }, { name: 'YN 팰리스', type: '고급 백화점', say: '와이엔 팰리스', look: 6, mul: 85, cost: 160, mark: 2 }]
+  dept: [null, { name: 'YN백화점', type: '백화점', say: '와이엔 백화점', look: 5, mul: 28, cost: 130, mark: 1.5 }, { name: 'YN 팰리스', type: '고급 백화점', say: '와이엔 팰리스', look: 6, mul: 85, cost: 450, mark: 2 }]
 };
 // 백화점은 같은 물건도 더 비싸게 판다 (mark 배, 버는 돈도 그만큼). DEPT_SHOW = 매장 창에서 마트 값과 견주어 보여 줄 물건
 export const DEPT_SHOW = ['sneakers', 'dressk', 'perfume'];

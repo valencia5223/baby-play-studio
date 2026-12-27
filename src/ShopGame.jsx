@@ -17,8 +17,12 @@ import { loadParents, drawParent, drawClerk } from './martPeople.js';
 import LvPic from './LvPic.jsx';
 import { drawBooth, drawTaste, drawPromoStand, drawStage, tasteFood } from './promoArt.js';
 import { drawMallFront } from './martBig.js';
+import { seasonOf } from './season.js';
+import { propSprite, drift } from './seasonArt.js';
+import OpeningShow from './OpeningShow.jsx';
+import { beltGeo, beltSpeed, drawBelt, drawArch, REG } from './checkoutArt.js';
 import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
-import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WAIT_MAX, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
+import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WAIT_MAX, ASK_WAIT, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
 import { takeAway } from './branchData.js';
 import BranchMap from './BranchMap.jsx';
@@ -150,6 +154,23 @@ function drawDoor(ctx, L, k) {
   ctx.restore();
 }
 
+// 계절 장식: 셀프계산대와 계산대 사이 앞쪽에 세워 둔다 (누르면 말해 준다)
+const propAt = (L) => ({ x: L.W - L.W0 + L.W0 * (L.land ? 0.462 : 0.396), y: L.H * 0.985, h: L.H * (L.land ? 0.21 : L.phone ? 0.13 : 0.15) });
+// 벨트 위 물건 하나 (여러 개 산 것은 겹쳐서 + 개수)
+function beltGood(ctx, c, id, x, y, r) {
+  const n = qtyIn(c, id); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ell(ctx, x, y + r * 0.92, r * 0.75, r * 0.14); ctx.fill();
+  if (n > 1) drawGood(ctx, id, x + r * 0.3, y - r * 0.14, r * 0.92, 0.12); drawGood(ctx, id, x, y, r, 0); drawQty(ctx, x + r * 0.9, y + r * 0.5, r * 0.8, n);
+}
+// 벨트: 손님이 바구니에서 하나씩 올려놓으면 스캐너 앞까지 옮긴다. 앞에 물건이 있으면 뒤에 줄을 선다
+function stepBelt(ctx, g, L, B, c, t, dt, flash) {
+  const b = g.belt; let run = 0;
+  if (b && c) {
+    const v = beltSpeed(L) * Math.min(dt, 0.05), n = c.basket.length, last = b.items[b.items.length - 1];
+    if (b.n < n && t > b.nextT && (!last || last.x > B.s + B.gap)) { b.items.push({ j: n - 1 - b.n, x: B.s, t0: t, ready: false }); b.n += 1; b.nextT = t + 0.45; }
+    b.items.forEach((f, i) => { if (t - f.t0 < 0.4) return; const to = B.stop - i * B.gap, m = Math.min(v, to - f.x); if (m > 0) { f.x += m; run = Math.max(run, m); } f.ready = i === 0 && f.x >= to - 0.5; });
+  }
+  g.beltOff = (g.beltOff || 0) + run; drawBelt(ctx, L, g.beltOff, t, flash);
+}
 // ── 계산대 (앞쪽, 손님보다 나중에 그린다) + 바구니 더미
 let fgCache = null;
 function drawCounterFg(ctx, W, H, L) {
@@ -330,7 +351,7 @@ function drawTerminal(ctx, x, base, T, t, st, k) {
 const regScanPos = (x, base, R) => [x - R * 0.45, base - R * 0.72];
 const regDrawerPos = (x, base, R, k) => [x, base - R * 0.3 + k * R * 0.1];
 function drawRegister(ctx, x, base, R, t, o) {
-  ctx.save(); ctx.translate(x, base - (o.hop || 0) * R * 0.12);
+  const K = REG[o.lv || 1]; ctx.save(); ctx.translate(x, base - (o.hop || 0) * R * 0.12);
   ctx.fillStyle = 'rgba(60,30,10,0.22)'; ell(ctx, 0, R * 0.02, R * 1.05, R * 0.1); ctx.fill();
   // 영수증 (뒤 왼쪽 틈에서 위로)
   if (o.receipt > 0) {
@@ -353,23 +374,25 @@ function drawRegister(ctx, x, base, R, t, o) {
   ctx.fillText(o.screen || '', R * 0.475, -R * 1.41);
   // 몸통 앞면
   shadowOn(ctx, R * 0.12, R * 0.05);
-  ctx.fillStyle = lg(ctx, 0, -R * 0.66, 0, 0, [[0, '#fbf7ef'], [1, '#d8cfbf']]);
+  ctx.fillStyle = lg(ctx, 0, -R * 0.66, 0, 0, [[0, K[0]], [1, K[1]]]);
   ctx.beginPath(); ctx.moveTo(-R * 0.9, -R * 0.64); ctx.lineTo(R * 0.9, -R * 0.64); ctx.lineTo(R, 0); ctx.lineTo(-R, 0); ctx.closePath(); ctx.fill(); shadowOff(ctx);
   // 윗면
-  ctx.fillStyle = lg(ctx, 0, -R * 0.82, 0, -R * 0.64, [[0, '#ffffff'], [1, '#ece5d8']]);
+  ctx.fillStyle = lg(ctx, 0, -R * 0.82, 0, -R * 0.64, [[0, K[2]], [1, K[3]]]);
   ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 0.82); ctx.lineTo(R * 0.82, -R * 0.82); ctx.lineTo(R * 0.9, -R * 0.64); ctx.lineTo(-R * 0.9, -R * 0.64); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#4b5563'; ctx.fillRect(-R * 0.74, -R * 0.815, R * 0.38, R * 0.025);   // 영수증 틈
-  // 스캐너 유리 + 빨간 빛
+  // 스캐너 유리 + 빨간 빛 (벨트 계산대는 스캐너가 벨트 끝에 있다)
+  if (!(o.lv > 1)) {
   ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.moveTo(-R * 0.74, -R * 0.77); ctx.lineTo(-R * 0.1, -R * 0.77); ctx.lineTo(-R * 0.08, -R * 0.67); ctx.lineTo(-R * 0.8, -R * 0.67); ctx.closePath(); ctx.fill();
   const fl = o.flash || 0, pulse = 0.5 + 0.5 * Math.sin(t * 8);
   ctx.strokeStyle = `rgba(255,${Math.round(40 + 120 * fl)},${Math.round(40 + 120 * fl)},${0.55 + 0.25 * pulse + 0.2 * fl})`; ctx.lineWidth = R * (0.025 + 0.03 * fl);
   ctx.beginPath(); ctx.moveTo(-R * 0.74, -R * 0.72); ctx.lineTo(-R * 0.12, -R * 0.72); ctx.stroke();
   if (fl > 0) { ctx.save(); ctx.globalAlpha = fl * 0.6; ctx.fillStyle = rg(ctx, -R * 0.45, -R * 0.75, 0, -R * 0.45, -R * 0.75, R * 0.7, [[0, 'rgba(255,60,60,0.9)'], [1, 'rgba(255,60,60,0)']]); ell(ctx, -R * 0.45, -R * 0.75, R * 0.7, R * 0.45); ctx.fill(); ctx.restore(); }
+  }
   // 버튼
   const cols = ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#a78bfa', '#f472b6'];
   for (let i = 0; i < 6; i++) { const bx = R * (0.06 + (i % 3) * 0.25), by = -R * (0.795 - Math.floor(i / 3) * 0.075); ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.roundRect(bx, by, R * 0.2, R * 0.055, R * 0.02); ctx.fill(); }
   // 앞면 장식 줄
-  ctx.fillStyle = '#ef4444'; ctx.fillRect(-R * 0.91, -R * 0.52, R * 1.82, R * 0.05);
+  ctx.fillStyle = K[4]; ctx.fillRect(-R * 0.91, -R * 0.52, R * 1.82, R * 0.05);
   // 돈 서랍 (열리면 앞으로 나오며 칸과 동전이 보인다)
   const k = o.drawer || 0, dy = k * R * 0.22, ds = 1 + k * 0.08;
   ctx.fillStyle = 'rgba(40,30,20,0.55)'; ctx.fillRect(-R * 0.82, -R * 0.38, R * 1.64, R * 0.32);
@@ -388,7 +411,7 @@ function drawRegister(ctx, x, base, R, t, o) {
       ctx.fillStyle = st.base[1]; ctx.fillRect(cx - R * 0.16, cy - R * 0.045, R * 0.32, R * 0.07);
     });
   }
-  ctx.fillStyle = lg(ctx, 0, -R * 0.36, 0, -R * 0.06, [[0, '#ece6da'], [1, '#bfb5a2']]); ctx.beginPath(); ctx.roundRect(-R * 0.8, -R * 0.36, R * 1.6, R * 0.3, R * 0.04); ctx.fill();
+  ctx.fillStyle = lg(ctx, 0, -R * 0.36, 0, -R * 0.06, [[0, K[5]], [1, K[6]]]); ctx.beginPath(); ctx.roundRect(-R * 0.8, -R * 0.36, R * 1.6, R * 0.3, R * 0.04); ctx.fill();
   ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.roundRect(-R * 0.18, -R * 0.24, R * 0.36, R * 0.06, R * 0.03); ctx.fill();
   ctx.restore();
   ctx.restore();
@@ -745,7 +768,7 @@ function Mart({ audio, speak, active, act }) {
   const startCounter = (c) => {
     const g = G.current;
     g.task = { kind: 'counter', c }; c.state = 'counter'; c.bkOn = true; c.bkBack = false; c.bkT = g.t;
-    g.scanned = 0; g.scanFly = null; g.receiptT = null; g.card = null; g.coinsOut = []; g.coinsIn = 0; g.payIn = 0; g.total = 0; g.payBy = c.payBy;
+    g.belt = null; g.scanned = 0; g.scanFly = null; g.receiptT = null; g.card = null; g.coinsOut = []; g.coinsIn = 0; g.payIn = 0; g.total = 0; g.payBy = c.payBy;
     g.help = false; g.lastAct = g.t;
     if (g.drawerOpen) { g.drawerOpen = false; g.drawerT = g.t; }
     audio.playNoise(0.08, 0.2, 600);
@@ -763,6 +786,7 @@ function Mart({ audio, speak, active, act }) {
       say(VOICE.shopNothing()); talk(c, 1.8);
       later(() => walkTo(c, g.L.stackX - g.L.S * 0.6 * 0.55, 'drop', 0.1), 900); sync(); return;
     }
+    g.belt = beltGeo(g.L) ? { n: 0, items: [], nextT: g.t + 0.5, want: false } : null;
     g.phase = 'scan'; g.phaseT = g.t; g.scanned = 0; g.lastAct = g.t; g.help = false;
     say(g.served < 3 ? VOICE.shopScan() : VOICE.shopScanShort()); talk(c, g.served < 3 ? 2.6 : 1.2);
     sync();
@@ -770,7 +794,7 @@ function Mart({ audio, speak, active, act }) {
   // 기다리다 지친 손님: 음식은 포기하고, 고른 물건만 셀프계산대에서 계산한다
   const giveUp = (c) => {
     const g = G.current, mine = g.task && g.task.c === c, hadFood = c.askGot.length > 0; c.want = null; c.self = true;
-    if (mine) { g.task = null; g.phase = 'none'; g.help = false; g.scanned = 0; c.bkOn = false; c.bkBack = true; c.bkT = g.t; g.nextSpawnT = Math.max(g.nextSpawnT, g.t + 12); }
+    if (mine) { g.belt = null; g.task = null; g.phase = 'none'; g.help = false; g.scanned = 0; c.bkOn = false; c.bkBack = true; c.bkT = g.t; g.nextSpawnT = Math.max(g.nextSpawnT, g.t + 12); }
     if (mine || g.phase === 'none') { say(hadFood ? VOICE.shopGiveUpPay() : VOICE.shopGiveUp()); talk(c, 2.6); }
     audio.playFreq(392, 'triangle', 0.16, 0.25);
     if (c.basket.length) toKiosk(c); else leaveEmpty(c); sync();
@@ -780,7 +804,9 @@ function Mart({ audio, speak, active, act }) {
     const g = G.current, c = counterCust();
     if (!c || g.phase !== 'scan' || g.scanFly || g.scanned >= c.basket.length || g.t - c.bkT < 0.45) return;
     g.lastAct = g.t;
-    g.scanFly = { idx: c.basket.length - 1 - g.scanned, t0: g.t, beeped: false };
+    const b = g.belt, f = b && b.items[0]; if (b && !(f && f.ready)) { b.want = true; return; }   // 벨트: 물건이 아직 오는 중이면 도착하자마자 찍는다
+    if (b) { b.items.shift(); b.want = false; }
+    g.scanFly = { idx: c.basket.length - 1 - g.scanned, t0: g.t, beeped: false, x: f && f.x };
     audio.playPopSound();
   };
   const beep = () => {
@@ -788,7 +814,7 @@ function Mart({ audio, speak, active, act }) {
     g.scanned += 1; g.beepT = g.t;
     audio.playFreq(1760, 'square', 0.11, 0.18);
     { const c = counterCust(); say(VOICE.shopCount(c ? countOf(c, c.basket.slice(c.basket.length - g.scanned)) : g.scanned)); }   // 여러 개 산 물건은 한꺼번에 센다
-    const [sx, sy] = regScanPos(L.px, L.counterY + L.d * 0.55, L.pr); sparkle(sx, sy, 5);
+    const B = beltGeo(L), [sx, sy] = B ? [B.gx, B.y - B.r] : regScanPos(L.px, L.counterY + L.d * 0.55, L.pr); sparkle(sx, sy, 5);
     sync();
   };
   const checkout = () => {
@@ -884,19 +910,20 @@ function Mart({ audio, speak, active, act }) {
   const endCounter = (c, wait) => {
     const g = G.current;
     later(() => {
+      if (g.belt) { c.hasBk = false; c.bag = true; g.stackN = Math.min(8, g.stackN + 1); g.belt = null; }   // 벨트 계산대: 봉투에 담아 준 것을 들고 바로 나간다
       g.phase = 'bye'; g.phaseT = g.t; c.happyUntil = g.t + 2; c.bkOn = false; c.bkBack = true; c.bkT = g.t;
       say(VOICE.shopBye()); talk(c, 1.5); sync();
-      later(() => { g.task = null; g.phase = 'none'; g.card = null; g.coinsOut = []; walkTo(c, g.L.stackX - g.L.S * 0.6 * 0.55, 'drop', 0.1); sync(); }, 1300);
+      later(() => { g.task = null; g.phase = 'none'; g.card = null; g.coinsOut = []; if (c.bag) walkTo(c, g.L.doorX, 'door', 0); else walkTo(c, g.L.stackX - g.L.S * 0.6 * 0.55, 'drop', 0.1); sync(); }, 1300);
     }, wait);
   };
 
   // 바구니 위치: 손에 든 모습 ↔ 계산대 위 (옮기는 중엔 사이)
   const handBk = (c) => { const L = G.current.L, S = L.S * c.sc; return { x: c.px + c.dir * S * 0.4, y: c.py - S * 0.2, r: S * 0.26 }; };
-  const counterBk = () => { const L = G.current.L; return { x: L.bx, y: L.counterY + L.d * 0.45 - L.br * 0.55, r: L.br }; };
+  const counterBk = (c) => { const L = G.current.L, B = beltGeo(L); if (B) return c.bag ? { x: B.bag, y: L.counterY + L.d * 0.3, r: L.br * 0.72 } : { x: B.bk, y: L.counterY + L.d * 0.45 - L.br * 0.47, r: L.br * 0.86 }; return { x: L.bx, y: L.counterY + L.d * 0.45 - L.br * 0.55, r: L.br }; };
   const basketPos = (c) => {
     const g = G.current, k = easeOut((g.t - c.bkT) / 0.45);
     if (!c.bkOn && !c.bkBack) return handBk(c);
-    const a = c.bkOn ? handBk(c) : counterBk(), b = c.bkOn ? counterBk() : handBk(c);
+    const a = c.bkOn ? handBk(c) : counterBk(c), b = c.bkOn ? counterBk(c) : handBk(c);
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * a.r * 0.8, r: a.r + (b.r - a.r) * k };
   };
 
@@ -941,8 +968,9 @@ function Mart({ audio, speak, active, act }) {
     const g = G.current; if (!g || g.lv >= LV_MAX) return; const p = MART_LV[g.lv + 1].price;
     if (!canPay(p, g.money) || !pay(p)) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.shopNoMoney()); return; }
     saveShop({ ...loadShop(), lv: g.lv + 1 }); resetAll();   // 배치가 바뀌므로 손님은 새로 받는다
-    audio.playFanfare(); say(VOICE.shopWideOk(MART_LV[G.current.lv]));
+    G.current.market = 'open'; sync();   // 개업식이 끝나면 다시 연다
   };
+  const endShow = () => { const g = G.current; if (!g) return; g.market = false; g.lastAct = g.t; g.nextSelfT = g.t + 0.3; sync(); say(VOICE.shopWideOk(MART_LV[g.lv])); };
   // 판촉 행사
   const openPromo = () => {
     const g = G.current; if (!g || g.cook || g.promo) return;
@@ -999,6 +1027,7 @@ function Mart({ audio, speak, active, act }) {
     if (g.phase === 'scan') {
       const c = counterCust(), bk = c && basketPos(c), rb = L.counterY + L.d * 0.55;
       const inBasket = bk && Math.abs(x - bk.x) < L.br * 1.25 && y > bk.y - L.br * 1.5 && y < bk.y + L.br * 0.8;
+      if (g.belt) { const B = beltGeo(L); if (x > L.counterX && y > B.y - L.br * 1.7 && y < L.counterY + L.d * 1.3) { scanOne(); return; } }
       const inReg = x > L.yx - L.yS * 0.2 && y > rb - L.yS * 0.9 && y < rb + L.pr * 0.2;
       if (inBasket || inReg) { scanOne(); return; }
     } else if (g.phase === 'card') {
@@ -1010,6 +1039,7 @@ function Mart({ audio, speak, active, act }) {
       if (!best) g.coinsOut.forEach(c => { if (c.state !== 'wait') return; const dd = Math.hypot(x - c.x, y - c.y); if (dd < Math.max(c.bw * 0.7, 46) && dd < bd) { bd = dd; best = c; } });
       if (best) { takeCoin(best); return; }
     }
+    { const p = propAt(L); if (Math.abs(x - p.x) < p.h * 0.36 && y > p.y - p.h) { g.propT = g.t; audio.playXylophone(1318.5, 0.4); setTimeout(() => audio.playXylophone(1567.98, 0.4), 120); if (g.phase === 'none') say(VOICE.season(seasonOf())); return; } }
     const cust = custAt(x, y), cell = !cust && g.cells.find(k => Math.abs(x - k.x) < k.w / 2 && y > k.base - k.h && y < k.base + k.h * 0.28);
     if (cell) { g.tip = { cell, t0: g.t }; audio.playFreq(520 + cell.i * 25, 'sine', 0.08, 0.25); return; }
     const b = g.bubble;
@@ -1045,10 +1075,10 @@ function Mart({ audio, speak, active, act }) {
         } else if (c.state === 'taste') { if (t - c.tT > 2.2) c.state = 'walk'; }
         else if (c.state === 'kiosk') kioskStep(c);
         else if (c.state === 'selfq') { if (L.kx.some((_, k) => !g.kiosk[k])) toKiosk(c); }
-        else if (c.state === 'queue' && g.task) { if (!hold) { c.wq = (c.wq || 0) + dt; if (c.wq > WAIT_MAX * 1.6) giveUp(c); } }
+        else if (c.state === 'queue' && g.task) { if (!hold) { c.wq = (c.wq || 0) + dt; if (c.wq > WAIT_MAX * 1.2) giveUp(c); } }
         else if (c.state === 'counter' && g.task && g.task.c === c && (g.phase === 'ask' || g.phase === 'scan')) {   // 계산이 멈춰 있으면 기다리다 간다
           if (c.la !== g.lastAct) { c.la = g.lastAct; c.wq = 0; } else if (!hold) c.wq += dt;
-          if (c.wq > WAIT_MAX && !g.scanFly && !g.fly.some(f => f.c === c) && !(g.phase === 'scan' && g.scanned >= c.basket.length)) giveUp(c);
+          if (c.wq > (g.phase === 'ask' ? ASK_WAIT : WAIT_MAX) && !g.scanFly && !g.fly.some(f => f.c === c) && !(g.phase === 'scan' && g.scanned >= c.basket.length)) giveUp(c);
         }
         else if (c.state === 'queue' && !g.task) { g.task = { kind: 'counter', c }; walkTo(c, L.gx, 'counter'); }
       });
@@ -1150,6 +1180,7 @@ function Mart({ audio, speak, active, act }) {
         }
         drawCounterFg(ctx, W, H, L); if (g.promo) { drawPromoTop(ctx, g, L, t); const b = promoBar.current; if (b) b.style.width = `${clamp01((g.promo.until - t) / PROMO_BY_ID[g.promo.id].sec) * 100}%`; }
         L.kx.forEach((_, i) => drawKiosk(ctx, g, L, i, t));
+        { const s = seasonOf(), p = propAt(L), k = t - (g.propT || -9); propSprite(ctx, s, p.x, p.y, p.h, k < 1 ? Math.sin(k * 18) * 0.12 * (1 - k) : 0); if (!g.promo) drift(ctx, s, g.cam || 0, L.W0, L.fasc, H * 0.5, L.S * 0.05, t, 14); }
         const cc = g.task && g.task.kind === 'counter' ? g.task.c : null, atC = cc && (cc.state === 'counter') ? cc : null;
         const pBase = L.counterY + L.d * 0.55;
         const pk = (t - g.regT) / 0.45, phop = pk > 0 && pk < 1 ? Math.sin(pk * Math.PI) : 0;
@@ -1157,15 +1188,19 @@ function Mart({ audio, speak, active, act }) {
         const cst = g.card ? g.card.state : null;
         const scannedSum = atC ? wonOf(atC, atC.basket.slice(atC.basket.length - g.scanned)) : 0;   // 찍을 때마다 값이 더해진다
         const screen = g.phase === 'scan' ? (g.scanned ? fmtWon(scannedSum) : '삑!') : g.phase === 'pay' ? fmtWon(g.payIn) : g.phase === 'card' ? (cst === 'proc' ? '결제 중' : cst === 'ok' || cst === 'ready' || cst === 'return' || cst === 'gone' ? fmtWon(g.total) : '💳 카드') : fmtWon(g.money);
-        drawRegister(ctx, L.px, pBase, L.pr, t, { flash: clamp01(1 - (t - g.beepT) / 0.35), drawer: drawerK, receipt: g.receiptT == null || !atC ? 0 : easeOut((t - g.receiptT) / 0.9), screen, hop: phop, bills: g.coinsOut.filter(b => b.state === 'done').map(b => b.v) });
+        drawRegister(ctx, L.px, pBase, L.pr, t, { lv: L.lv, flash: clamp01(1 - (t - g.beepT) / 0.35), drawer: drawerK, receipt: g.receiptT == null || !atC ? 0 : easeOut((t - g.receiptT) / 0.9), screen, hop: phop, bills: g.coinsOut.filter(b => b.state === 'done').map(b => b.v) });
 
+        const BG = beltGeo(L), flashK = clamp01(1 - (t - g.beepT) / 0.35);
+        if (BG) stepBelt(ctx, g, L, BG, atC, t, dt, flashK);
         // 계산대 위 바구니 (올려놓는 중·돌려받는 중 포함)
         g.custs.forEach(c => {
           if (!c.bkOn && !c.bkBack) return;
           const bk = basketPos(c), sf = c === atC ? g.scanFly : null;
-          drawBasket(ctx, bk.x, bk.y, bk.r, c.basket, sf ? sf.idx : -1, c.qty);
+          if (c.bag) drawBag(ctx, bk.x, bk.y, bk.r, c.basket);
+          else if (BG && c === atC && g.belt) { const n = c.basket.length; drawBasket(ctx, bk.x, bk.y, bk.r, c.basket.map((id, j) => (j >= n - g.belt.n ? null : id)), -1, c.qty); }
+          else drawBasket(ctx, bk.x, bk.y, bk.r, c.basket, sf ? sf.idx : -1, c.qty);
           if (c.bkBack && t - c.bkT >= 0.45) c.bkBack = false;
-          if (c !== atC) return;
+          if (c !== atC || BG) return;
           if (sf) {
             const e = t - sf.t0, [dx, dy] = BASKET_SLOT[sf.idx], hx = bk.x + dx * bk.r, hy = bk.y + dy * bk.r;
             const [sx, sy] = regScanPos(L.px, pBase, L.pr), tx = sx, ty = sy - L.br * 0.35;
@@ -1181,6 +1216,20 @@ function Mart({ audio, speak, active, act }) {
             ctx.fillText('👆', bk.x + L.br * 0.35, bk.y - L.br * 0.95 + Math.sin(t * 6) * L.br * 0.08); ctx.restore();
           }
         });
+
+        if (BG && atC && g.belt) {
+          const c = atC, sf = g.scanFly, n = c.basket.length, side = { x: BG.bag, y: L.counterY + L.d * 0.3, r: L.br * 0.72 }; if (g.scanned || sf) drawBag(ctx, side.x, side.y, side.r, c.basket.slice(n - g.scanned + (sf && sf.beeped ? 1 : 0)));
+          g.belt.items.forEach(f => { const k = clamp01((t - f.t0) / 0.4), id = c.basket[f.j], x = f.x, y = BG.y - BG.r * 0.9, X = k < 1 ? BG.bk + (x - BG.bk) * easeOut(k) : x, Y = k < 1 ? y - Math.sin(k * Math.PI) * L.br * 1.1 : y; beltGood(ctx, c, id, X, Y, BG.r); });
+          if (sf) {
+            const e = t - sf.t0, id = c.basket[sf.idx], y = BG.y - BG.r * 0.9; if (e >= 0.32 && !sf.beeped) { sf.beeped = true; beep(); }
+            const k = clamp01((e - 0.45) / 0.4), x = e < 0.45 ? sf.x + (BG.gx - sf.x) * easeOut(e / 0.32) : BG.gx + (side.x - BG.gx) * easeOut(k); ctx.save(); ctx.globalAlpha = 1 - clamp01((k - 0.8) / 0.2); beltGood(ctx, c, id, x, y - Math.sin(k * Math.PI) * L.br * 0.9 - k * side.r * 0.3, BG.r); ctx.restore();
+            if (e >= 0.88) { g.scanFly = null; if (g.scanned >= n) later(checkout, 300); }
+          } else if (g.phase === 'scan' && g.belt.items[0] && g.belt.items[0].ready) {
+            if (g.belt.want) scanOne();
+            else { ctx.save(); ctx.font = `${Math.round(L.br * 0.55)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👆', BG.stop + L.br * 0.3, BG.y + L.br * 0.18 + Math.sin(t * 6) * L.br * 0.08); ctx.restore(); }
+          }
+        }
+        drawArch(ctx, L, t, BG ? flashK : 0);
 
         // 💵 지폐 (손님이 카운터에 내려놓음 → 콕 → 서랍으로)
         const bw = L.br * 1.7, bh = bw * 0.48, bfl = 0.66, nb = g.coinsOut.length, per = nb > 8 ? 6 : 4;   // 한 줄에 4장, 많으면 6장
@@ -1213,9 +1262,9 @@ function Mart({ audio, speak, active, act }) {
 
         // 💳 카드 단말기 + 카드
         {
-          const T = L.br * 0.8, tX = L.bx + L.br * 0.36, tBase = L.counterY + L.d * 0.8, slotY = termSlotY(tBase, T), cw = L.br * 1.0;
+          const T = L.br * 0.8, tX = L.bx + L.br * (BG ? -0.3 : 0.36), tBase = L.counterY + L.d * 0.8, slotY = termSlotY(tBase, T), cw = L.br * 1.0;
           const termK = g.phase === 'card' ? easeOut((t - g.termT) / 0.35) : g.phase === 'bye' && g.payBy === 'card' ? 1 - easeOut((t - g.phaseT) / 0.3) : 0;
-          const cd = g.card, restX = L.bx - L.br * 0.65, restY = L.counterY + L.d * 0.55;
+          const cd = g.card, restX = L.bx - L.br * (BG ? 1.35 : 0.65), restY = L.counterY + L.d * 0.55;
           const hx = L.gx + L.S * 0.2, hy = L.counterY - L.S * 0.3;
           const inPos = (vis) => [tX, slotY - vis * cw + cw / 2];
           let front = null, behind = null;
@@ -1268,7 +1317,7 @@ function Mart({ audio, speak, active, act }) {
         g.custs.forEach(c => {
           const S = L.S * c.sc;
           if (c.state === 'taste') { const e = t - c.tT; if (e > 0.6 && e < 1.7) drawTaste(ctx, c.food, c.px + S * 0.2 * (1 - clamp01((e - 0.6) / 0.4)), c.py - S * (0.5 + 0.12 * (1 - clamp01((e - 0.6) / 0.4))), S * 0.1 * (1 - clamp01((e - 1.1) / 0.6)), true); }
-          const k = c.state === 'counter' && c === atC && (g.phase === 'ask' || g.phase === 'scan') ? (c.wq || 0) / WAIT_MAX : 0; if (k < 0.4) return;   // 얼마나 더 기다려 줄지
+          const k = c.state === 'counter' && c === atC && (g.phase === 'ask' || g.phase === 'scan') ? (c.wq || 0) / (g.phase === 'ask' ? ASK_WAIT : WAIT_MAX) : 0; if (k < 0.4) return;   // 얼마나 더 기다려 줄지
           const r = S * 0.15, x = c.px - S * 0.42, y = c.py - S * 1.02, q = (k - 0.4) / 0.6; ctx.fillStyle = '#fff'; ell(ctx, x, y, r * 1.2, r * 1.2); ctx.fill(); ctx.strokeStyle = '#5a6782'; ctx.lineWidth = r * 0.14; ctx.stroke(); ctx.fillStyle = q > 0.6 ? '#e5484d' : '#f5a90f'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r * 0.95, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - clamp01(q))); ctx.fill();
         });
         // 다 팔려서 시무룩한 손님
@@ -1303,7 +1352,7 @@ function Mart({ audio, speak, active, act }) {
   const btn = (bg, color = '#ffffff') => ({ border: 'none', borderRadius: '24px', minHeight: '52px', padding: '0 20px', background: bg, color, fontFamily: JUA, fontSize: '1.15rem', cursor: 'pointer', touchAction: 'manipulation', boxShadow: '0 8px 18px -10px rgba(120,60,20,0.6)', whiteSpace: 'nowrap' });
   const hint = ui.phase === 'ask' && lines.length ? `👩‍🍳 ${GOOD_BY_ID[lines[0][0]].name} 주문! 콕 눌러 만들어 줘요`
     : ui.phase === 'thanks' ? '😊 고마워요!'
-    : ui.phase === 'scan' ? '🧺 바구니를 콕! 계산대에서 삑~ 찍어요'
+    : ui.phase === 'scan' ? (ui.lv > 1 ? '🧺 스캐너 앞에 온 물건을 콕! 삑~' : '🧺 바구니를 콕! 계산대에서 삑~ 찍어요')
     : ui.phase === 'pay' ? '💵 지폐를 콕! 계산대 서랍에 넣어요'
     : ui.phase === 'card' ? (ui.cardSt === 'insert' || ui.cardSt === 'proc' ? '💳 결제하고 있어요...' : ui.cardSt === 'ok' ? '✅ 결제 완료!' : ui.cardSt === 'ready' || ui.cardSt === 'return' || ui.cardSt === 'gone' ? '💳 카드를 콕! 손님에게 돌려줘요' : '💳 카드를 콕! 단말기에 꽂아요')
     : ui.phase === 'bye' ? '👋 안녕히 가세요~'
@@ -1332,6 +1381,7 @@ function Mart({ audio, speak, active, act }) {
         {!ui.market && ui.edge.includes('r') && <button className="mx-arrow is-r" aria-label="오른쪽 매장 보기" onClick={() => pan(1)}><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg></button>}
         {ui.market === 'promo' && <PromoPanel lv={ui.lv} money={ui.money} onOk={doPromo} onClose={closeMarket} />}
         {ui.market === 'wide' && ui.lv < LV_MAX && <WidePanel lv={ui.lv} money={ui.money} onOk={doWide} onClose={closeMarket} />}
+        {ui.market === 'open' && <OpeningShow lv={ui.lv} audio={audio} say={say} drawGood={drawGood} onDone={endShow} />}
         {ui.market === 'map' && <BranchMap audio={audio} say={say} money={ui.money} onClose={closeMarket} drawGood={drawGood} lv={ui.lv} onWide={openWide} />}
         {awayWon > 0 && <div role="status" style={{ position: 'absolute', left: 0, right: 0, top: '16px', margin: '0 auto', width: 'max-content', maxWidth: '90%', zIndex: 4, background: '#1e2b4a', color: '#fff', borderRadius: '20px', padding: '14px 22px', fontFamily: JUA, fontSize: '1.2rem', pointerEvents: 'none' }}>쉬는 동안 전국 매장에서 {fmtWon(awayWon)} 벌었어요</div>}
       </div>

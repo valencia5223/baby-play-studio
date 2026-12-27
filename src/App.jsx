@@ -47,6 +47,8 @@ const BathGame = openPage(() => import('./BathGame.jsx'));   // 3D 목욕 놀이
 const ShopGame = openPage(() => import('./ShopGame.jsx'));
 import { settleBranches } from './branchData.js';
 import { settleRent } from './rentData.js';
+import { loadShop, MART_LV } from './shopData.js';
+import MartMark, { MART_HUE } from './MartMark.jsx';
 const RoomGame = openPage(() => import('./RoomGame.jsx'), '집으로 가는 중이에요');   // 유나의 방(3D)도 열 때만 불러온다
 const TownGame = openPage(() => import('./TownGame.jsx'));
 const RadishGame = openPage(() => import('./RadishGame.jsx'));
@@ -3670,6 +3672,7 @@ export default function App() {
   // 놀이터 ↔ 배움터를 오가면 각 페이지에서 마지막으로 보던 탭으로 돌아간다 (동요 · 그림책은 두 페이지가 같이 씀)
   const lastTabRef = useRef({ learn: 'cards', play: PLAY_FIRST_TAB });
   useEffect(() => { const settle = () => { settleBranches(); settleRent(); }; settle(); const id = setInterval(settle, 5000); return () => clearInterval(id); }, []);   // 전국 유나마트 지점이 버는 돈 + 세준 집의 월세
+  const [martLv, setMartLv] = useState(() => loadShop().lv); useEffect(() => { const on = () => setMartLv(loadShop().lv); window.addEventListener('bps-shop', on); return () => window.removeEventListener('bps-shop', on); }, []);   // 본점을 넓히면 메뉴 이름과 마크도 바뀐다
   const shopOpened = useRef(false); if (activeTab === 'shop') shopOpened.current = true;   // 유나마트는 한 번 열면 계속 켜 둔다
   useEffect(() => { if (activeTab === 'song' || activeTab === 'story' || activeTab === 'dance') return; lastTabRef.current[LEARN_TAB_IDS.includes(activeTab) ? 'learn' : 'play'] = activeTab; }, [activeTab]);
   const switchPage = () => {
@@ -4534,7 +4537,7 @@ export default function App() {
             { id: 'kitchen', icon: '🍳', label: '요리 놀이', sub: '동물 친구 식당', hue: 'var(--tomato)', shape: 'circle' },
             { id: 'hospital', icon: '🏥', label: '병원 놀이', sub: '아픈 친구 치료해요', hue: 'var(--lagoon)', shape: 'square' },
             { id: 'ocean', icon: '🐠', label: '내 어항', sub: '물고기 키우기', hue: 'var(--sky)', shape: 'arch' },
-            { id: 'shop', icon: '🛒', label: '유나마트', sub: '삑! 계산해 주세요', hue: 'var(--leaf)', shape: 'quarter' },
+            { id: 'shop', icon: '🛒', label: MART_LV[martLv].name, sub: '삑! 계산해 주세요', hue: MART_HUE[martLv], shape: 'quarter' },
             // 🚗 우리 동네는 맨 위 헤더 버튼으로 옮겼다
             // 🐮 내 목장·🌱 텃밭 가꾸기는 메뉴에서만 뺐다 (FarmGame.jsx·GardenGame.jsx·저장 데이터는 그대로, 기차 마을이 목장 동물 그림을 빌려 쓰므로 파일은 지우지 말 것. 아래 줄을 되살리면 다시 보인다)
             // { id: 'farm', icon: '🐮', label: '내 목장', sub: '동물 키우기', pastel: '#c8ebc0', soft: '#e8f7e4', ink: '#2f6b25' },
@@ -4553,7 +4556,7 @@ export default function App() {
           ]).map(tab => {
             const isActive = activeTab === tab.id || (tab.id === 'cards' && isCardTab);
             return (
-              <button key={tab.id} onClick={() => {
+              <button key={tab.id} data-tab={tab.id} onClick={() => {
                 // 이전 화면의 음성과 예약된 음성(다음 문제 안내 등)을 모두 끊는다
                 audioEngine.interruptVoice();
                 if ((tab.id === 'phone' || tab.id === 'birthday') && songPlayerOn) stopSongPlayer();   // 통화할 땐 동요를 끈다 (마이크에 섞이지 않게)
@@ -4570,9 +4573,9 @@ export default function App() {
                 <span className={`bps-nav-icon shape-${tab.shape}`} style={{
                   width: '44px', height: '44px', flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.7rem', lineHeight: 1
-                }}>{tab.id === 'hangul' ? '가' : <img src={`/icons/${tab.id}.png`} alt="" />}</span>
+                }}>{tab.id === 'hangul' ? '가' : tab.id === 'shop' && martLv > 1 ? <MartMark lv={martLv} /> : <img src={`/icons/${tab.id}.png`} alt="" />}</span>
                 <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 }}>
-                  <span style={{ fontFamily: "'Paperlogy', sans-serif", fontSize: '1.02rem', lineHeight: 1.15, whiteSpace: 'nowrap' }}>{tab.label}</span>
+                  <span style={{ fontFamily: "'Paperlogy', sans-serif", fontSize: '1.02rem', letterSpacing: /^[A-Z]/.test(tab.label) ? '-0.05em' : undefined, lineHeight: 1.15, whiteSpace: 'nowrap' }}>{tab.label}</span>
                   <span className="bps-nav-sub" style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '2px', whiteSpace: 'nowrap' }}>{tab.sub}</span>
                 </span>
               </button>

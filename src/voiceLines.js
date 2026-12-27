@@ -1,3 +1,4 @@
+import { SEASONS } from './season.js';
 import { FISH_SPECIES, STAGE_NAMES, breedOf } from './aquariumData.js';
 import { FARM_SPECIES, FARM_STAGE_NAMES, farmSpeciesAt, farmBreedOf, FARM_BY_ID, CROPS } from './farmData.js';
 import { TRAIN_STATIONS, PASSENGERS, CARGO_COLORS } from './trainData.js';
@@ -246,7 +247,7 @@ export const VOICE = {
   shopPay: () => '와! 고맙습니다! 여기 돈이요! 지폐를 콕 눌러서 받아 주세요!',
   shopPayShort: () => '고맙습니다! 여기 돈이요!',
   shopBye: () => '안녕히 가세요! 또 오세요!',
-  shopScan: () => '계산해 주세요! 바구니를 콕 눌러서 삑 찍어 주세요!',
+  shopScan: () => '계산해 주세요! 물건을 콕 눌러서 삑 찍어 주세요!',
   shopScanShort: () => '계산해 주세요!',
   shopCard: () => '카드로 할게요! 카드를 콕 눌러서 꽂아 주세요!',
   shopCardShort: () => '카드로 할게요!',
@@ -270,6 +271,9 @@ export const VOICE = {
   branchTap: (r) => `${attachJosa(r.full, '이에요/예요')}!`,
   branchSpot: (t) => `${t.name}점이에요!`,
   branchOpen: (t) => t.kind === 'dept' ? '축하해요! 와이엔 백화점이 생겼어요! 누가 일하면 좋을까요?' : `축하해요! 유나마트 ${t.name}점이 생겼어요! 누가 일하면 좋을까요?`,
+  season: (id) => ({ seollal: '설날이에요! 새해 복 많이 받으세요!', chuseok: '추석이에요! 커다란 보름달이 떴어요!', kids: '어린이날이에요! 풍선이 가득해요!', halloween: '귀여운 호박 친구가 놀러 왔어요!', xmas: '크리스마스 트리가 반짝반짝 빛나요!', spring: '봄이에요! 벚꽃이 활짝 피었어요!', summer: '여름이에요! 시원한 물놀이가 생각나요!', autumn: '가을이에요! 단풍잎이 알록달록해요!', winter: '겨울이에요! 눈사람 친구가 놀러 왔어요!' })[id],
+  openCut: () => '가위로 빨간 리본을 싹둑 잘라 주세요!',
+  openDone: () => '와! 문이 활짝 열렸어요! 모두 축하해요!',
   deptPrice: () => '백화점은 같은 물건도 마트보다 더 비싸게 팔아요!',
   branchGrowAsk: () => '매장을 더 크게 넓혀 볼까요?',
   branchGrow: (l) => `우와! ${attachJosa(l.say, '이/가')} 됐어요! 손님이 더 많이 올 거예요!`,
@@ -824,7 +828,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
   lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), ...MART_LV.slice(2).map(l => VOICE.shopWideOk(l)), VOICE.shopPromoAsk(), VOICE.shopPromoEnd(), VOICE.shopPromoRest(), VOICE.shopGiveUp(), VOICE.shopGiveUpPay(), ...PROMOS.map(p => VOICE.shopPromo(p)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.shopBig(g)));
-  lines.push(VOICE.deptPrice(), VOICE.branchGrowAsk(), ...Object.values(STORE_LV).flatMap(k => k.slice(2)).map(l => VOICE.branchGrow(l)), VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
+  lines.push(...SEASONS.map(s => VOICE.season(s)), VOICE.openCut(), VOICE.openDone(), VOICE.deptPrice(), VOICE.branchGrowAsk(), ...Object.values(STORE_LV).flatMap(k => k.slice(2)).map(l => VOICE.branchGrow(l)), VOICE.branchMap(), VOICE.branchHome(), VOICE.branchAway(), VOICE.roomMoveMode());
   REGIONS.forEach(r => lines.push(VOICE.branchTap(r)));
   Object.values(TOWN_BY_ID).forEach(t => lines.push(VOICE.branchSpot(t), VOICE.branchOpen(t)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.branchHire(g)));

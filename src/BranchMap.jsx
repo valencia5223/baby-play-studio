@@ -11,6 +11,9 @@ import { VOICE } from './voiceLines.js';
 import LvPic, { LvShop } from './LvPic.jsx';
 import { paintBranchBig, paintDept, branchFront } from './martBig.js';
 import { LOOK, paintShell, hazard, planks } from './martLook.js';
+import OpeningShow from './OpeningShow.jsx';
+import { seasonOf } from './season.js';
+import { garland, propSprite, drift } from './seasonArt.js';
 import './branch.css';
 
 const JUA = "'Paperlogy', sans-serif";
@@ -69,7 +72,7 @@ function StoreScene({ region, title, name, home, lv, staff, open, drawGood }) {
       const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
       if (open) {   // 안 움직이는 것은 한 번 그려 두고 복사한다
         const key = `${W}x${H}x${d}|${document.fonts ? document.fonts.check("20px 'Paperlogy'") : 1}`;
-        if (!still || still.key !== key) { const s = document.createElement('canvas'); s.width = cv.width; s.height = cv.height; const k = s.getContext('2d'); k.scale(d, d); paintInside(k, W, H, lv, name, region.best, drawGood); still = { key, cv: s }; }
+        if (!still || still.key !== key) { const s = document.createElement('canvas'); s.width = cv.width; s.height = cv.height; const k = s.getContext('2d'); k.scale(d, d); paintInside(k, W, H, lv, name, region.best, drawGood); garland(k, seasonOf(), 0, W, H * 0.012, H * 0.017, [[W / 2, W * 0.27]]); still = { key, cv: s }; }
         c.drawImage(still.cv, 0, 0, W, H);
       } else { box(c, 0, 0, W, H, 0, '#dfe5ec'); box(c, 0, H * 0.72, W, H * 0.28, 0, '#cbd3dc'); box(c, 0, 0, W, H * 0.17, 0, '#8a96a8'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `${H * 0.105}px ${JUA}`; c.fillText(`유나마트 ${name}`, W / 2, H * 0.09); }
       if (!open) {   // 아직 닫힌 가게: 셔터
@@ -80,8 +83,8 @@ function StoreScene({ region, title, name, home, lv, staff, open, drawGood }) {
       const busy = staff.length || home;
       if (lv === 2) { const T = 16, k = (t % T) / T, back = k > 0.5, x = back ? 1.15 - (k - 0.5) * 2.6 : -0.15 + k * 2.6; if (busy) forklift(c, W * x, H * 0.8, H * 0.2, back ? -1 : 1); }
       if (lv > 3) branchFront(c, W, H, lv, t, busy ? walker : () => {}, LOOK[lv]);
-      if (busy) for (let i = 0; i < [0, 1, 3, 5, 6, 5, 7][lv]; i++) walker(i, H * (0.8 + (i > 1 ? 0.03 : 0)), H * (lv > 3 ? 0.2 : lv > 2 ? 0.25 : 0.3), 9 + i * 2.5);
-      const n = home ? 1 : STAFF_MAX, big = [0, 1, 0.8, 0.66, 0.6, 0.62, 0.58][lv];   // 매장이 클수록 직원이 작아 보인다
+      if (busy) for (let i = 0; i < [0, 1, 3, 5, 6, 3, 4][lv]; i++) walker(i, H * ((lv > 4 ? 0.82 : 0.8) + (i > 1 ? 0.03 : 0)), H * (lv > 4 ? 0.165 : lv > 3 ? 0.2 : lv > 2 ? 0.25 : 0.3), 9 + i * 2.5);
+      const n = home ? 1 : STAFF_MAX, big = [0, 1, 0.8, 0.66, 0.6, 0.5, 0.5][lv];   // 매장이 클수록 직원이 작아 보인다
       for (let i = 0; i < n; i++) {
         const x = W * (home ? 0.5 : 0.2 + i * 0.3), id = staff[i];
         c.save(); c.translate(x, H * 0.97);
@@ -91,6 +94,7 @@ function StoreScene({ region, title, name, home, lv, staff, open, drawGood }) {
         c.restore();
         const cw = W * 0.26 * (home ? 1 : big), ct = H * (0.97 - 0.11 * (home ? 1 : big)); deskOf(c, x - cw / 2, ct, cw, H - ct, id || home ? lv : 0);
       }
+      const se = seasonOf(); propSprite(c, se, W * 0.05, H * 0.995, H * 0.26); drift(c, se, 0, W, H * 0.19, H * 0.5, H * 0.013, t, 9);
     };
     raf = requestAnimationFrame(paint); return () => cancelAnimationFrame(raf);
   }, [region, title, name, lv, sig, open]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -125,6 +129,7 @@ export default function BranchMap({ audio, say, money, onClose, drawGood, lv, on
   const [spot, setSpot] = useState(HOME_TOWN.id);   // 보고 있는 지점 (null = 아직 하나도 없는 시·도)
   const [zoom, setZoom] = useState(false);          // 고른 시·도를 크게 보는 중
   const [picking, setPicking] = useState(false);
+  const [show, setShow] = useState(null);           // 개업식 { lv, tail, then }
   const growRef = useRef(null);
   const [grow, setGrow] = useState(false);          // 매장을 넓힐지 묻는 중
   const [paid, setPaid] = useState({ n: 0, by: {} });
@@ -158,12 +163,12 @@ export default function BranchMap({ audio, say, money, onClose, drawGood, lv, on
   const wholeMap = () => { audio.playPopSound(); setZoom(false); };
   const doOpen = (t0) => {
     const p = openCost(t0); if (!canPay(p)) { poor(p); return; } if (!pay(p)) return;
-    const t = openBranch(sel, t0.kind); setSt(loadBranches()); setZoom(true); goSpot(t.id); audio.playFanfare(); say(VOICE.branchOpen(t)); setPicking(true);
+    const t = openBranch(sel, t0.kind); setSt(loadBranches()); setZoom(true); goSpot(t.id); setPicking(true); setShow({ lv: levelsOf(t)[1].look, tail: `${t.name}점`, then: () => say(VOICE.branchOpen(t)) });
   };
   useEffect(() => { if (grow && growRef.current) growRef.current.scrollIntoView({ block: 'nearest' }); }, [grow]);   // 버튼까지 보이게
   const askGrow = () => { const p = growCost(town, slv); if (!canPay(p)) { poor(p); return; } audio.playPopSound(); say(VOICE.branchGrowAsk()); setPicking(false); setGrow(true); };
   const doGrow = () => { if (!store || !big) return; const p = growCost(town, slv); if (!canPay(p)) { poor(p); return; } if (!pay(p)) return; setSt(growBranch(spot)); setGrow(false); if (growRef.current) growRef.current.closest('.br-side').scrollTo({ top: 0, behavior: 'smooth' });   // 새로 커진 매장을 보여 준다
-    audio.playFanfare(); say(VOICE.branchGrow(big)); };
+    setShow({ lv: big.look, tail: label(town), then: () => say(VOICE.branchGrow(big)) }); };
   const startPick = () => { if (!canPay(cost)) { poor(cost); return; } audio.playPopSound(); setPicking(true); };
   const doHire = (id) => { if (!store || staff.length >= STAFF_MAX || staff.includes(id)) return; if (!canPay(cost)) { poor(cost); return; } if (!pay(cost)) return; setSt(hireStaff(spot, id)); audio.playYum(); say(VOICE.branchHire(GUEST_BY_ID[id])); setPicking(false); };
   const opened = Object.keys(st.stores), income = minuteIncome(st);
@@ -174,6 +179,7 @@ export default function BranchMap({ audio, say, money, onClose, drawGood, lv, on
   const k = pins.length > 9 ? 0.82 : 1, adds = zoom ? [next, nextD].filter(Boolean) : [], off = zoom ? spread([...pins, ...adds], px, k) : {}, depts = opened.filter(id => TOWN_BY_ID[id].kind).length;
   return (
     <div className="br">
+      {show && <OpeningShow key={`${show.tail}${show.lv}`} lv={show.lv} tail={show.tail} audio={audio} say={say} drawGood={drawGood} onDone={() => { const f = show.then; setShow(null); f(); }} />}
       <div className="br-head">
         <h3>전국 매장</h3>
         <p>마트 {opened.length - depts + 1}곳{depts ? `, 백화점 ${depts}곳` : ''}{income ? <>, 1분에 <b>{fmtBig(income)}</b>씩 벌어요</> : ''}</p>

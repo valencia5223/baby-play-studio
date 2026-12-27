@@ -153,7 +153,7 @@ export const PROMOS = [
   { id: 'fest', name: '할인 대축제', at: { 3: 600000, 4: 800000 }, sec: 75, rate: 0.28, more: 5, big: 0.4, buy: 1, icon: '🎉', stars: 3 }
 ];
 export const promosAt = (lv) => PROMOS.filter(p => p.at[lv]);
-export const WAIT_MAX = 30;     // 계산이 이만큼(초) 멈춰 있으면 손님이 음식을 포기하고 셀프계산대로 간다
+export const WAIT_MAX = 30, ASK_WAIT = 15;     // 이만큼(초) 멈춰 있으면 손님이 음식을 포기하고 셀프계산대로 간다: 계산이 멈춤 · 시킨 음식을 안 만들어 줌
 export const PROMO_BY_ID = Object.fromEntries(PROMOS.map(p => [p.id, p]));
 export const PROMO_REST = 90;   // 행사가 끝나고 다음 행사까지 쉬는 시간(초)
 export const promoPrice = (p, lv) => p.at[lv];

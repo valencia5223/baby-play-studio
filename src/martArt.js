@@ -5,6 +5,9 @@ import { SHOP_UNITS, SHOP_ISLANDS, PRICE, unitsAt, UNITS_PER_SCREEN, isPremium, 
 import { PREMIUM_FN } from './martPremium.js';
 import { FASHION_FN } from './martFashion.js';
 import { drawLogo } from './martLogo.js';
+import { seasonOf } from './season.js';
+import { garland } from './seasonArt.js';
+import { paintDesk } from './checkoutArt.js';
 import { layoutBig, paintMall, aisle, zoneSign, cratesU, plaza, shopFront, awning, marblePod, plant, tint } from './martBig.js';
 import { LOOK, paintShell, hangSign, hazard, planks } from './martLook.js';
 
@@ -191,6 +194,7 @@ function paintStore(c, L) {
   paintShell(c, { W, H, ceil: L.ceil, fasc: L.fasc, fy, unit: L.W0, mids: W > L.W0 && W < L.W0 * 1.7 && lv === 2 ? [W - L.W0 / 2] : W > L.W0 ? [L.W0 / 2, W - L.W0 / 2] : [W / 2], say: !L.phone, tw: L.W0 * (L.phone ? 0.96 : 0.46), logoH: L.big ? Math.min(L.fasc * (lv === 3 ? 0.46 : 0.8), L.W0 * 0.14) : 0, logoY: L.big ? L.fasc * (lv === 3 ? 0.27 : 0.47) : 0 }, lv);
   if (lv === 3) L.aisles.forEach(([a, b], i) => aisle(c, a, b, L.shelfTop - L.signH, fy, i * 3));
   if (lv === 4) paintMall(c, L);
+  { const mids = lv === 2 && W > L.W0 ? [W - L.W0 / 2] : W > L.W0 ? [L.W0 / 2, W - L.W0 / 2] : [W / 2], hw = Math.max(L.W0 * (L.land ? 0.1 : 0.17), (L.fasc - L.ceil) * (lv < 3 ? 2.6 : 1)); garland(c, seasonOf(), 0, W, L.ceil + H * 0.004, H * (lv < 3 ? 0.011 : 0.014), [...mids.map(m => [m, hw]), ...(lv < 3 && !L.phone ? [[0, L.W0 * 0.09], [W, L.W0 * 0.09]] : [])]); }
   // 자동문 밖 풍경
   const D = L.door, dw = D.x1 - D.x0, dh = fy - D.y0; c.fillStyle = lg(c, 0, D.y0, 0, fy, [[0, '#8fcdf2'], [0.7, '#e6f5fd']]); c.fillRect(D.x0, D.y0, dw, dh); c.fillStyle = '#b9c6d3'; [[0.05, 0.3, 0.3], [0.38, 0.45, 0.24], [0.66, 0.24, 0.3]].forEach(([x, y, w]) => { c.fillRect(D.x0 + dw * x, D.y0 + dh * y, dw * w, dh * (0.8 - y)); }); c.fillStyle = '#5fae69'; [0.1, 0.5, 0.92].forEach(x => { c.beginPath(); c.arc(D.x0 + dw * x, fy - dh * 0.24, dw * 0.2, 0, TAU); c.fill(); }); c.fillStyle = '#aab4bf'; c.fillRect(D.x0, fy - dh * 0.18, dw, dh * 0.18);
   c.strokeStyle = '#4b5a6b'; c.lineWidth = Math.max(3, dw * 0.06); c.strokeRect(D.x0, D.y0, dw, dh); c.fillStyle = '#3e4a58'; c.beginPath(); c.moveTo(D.x0, fy); c.lineTo(D.x1, fy); c.lineTo(D.x1 + dw * 0.2, fy + fh * 0.075); c.lineTo(D.x0 - dw * 0.1, fy + fh * 0.075); c.fill();
@@ -248,7 +252,7 @@ function paintCell(c, cell, drawGood) {
 }
 let cache = null;
 export function drawMart(ctx, L, cells, drawGood) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(7e6 / (L.W * L.H))), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${L.lv}|${font}`, sig = cells.map(k => k.n).join(',');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(7e6 / (L.W * L.H))), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${L.lv}|${font}|${seasonOf()}`, sig = cells.map(k => k.n).join(',');
   const mkCv = () => { const cv = document.createElement('canvas'); cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); return cv; };
   if (!cache || cache.key !== key) { const bg = mkCv(), c = bg.getContext('2d'); c.scale(dpr, dpr); paintStore(c, L); cache = { key, bg, full: mkCv(), sig: null }; }
   if (cache.sig !== sig) { const c = cache.full.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cache.bg, 0, 0); c.scale(dpr, dpr); cells.forEach(k => paintCell(c, k, drawGood)); L.units.forEach((U, u) => { if (SHOP_UNITS[u].kind === 'fridge') glassDoor(c, U); else if (L.lv === 4 && u % 3 === 0) awning(c, U, SHOP_UNITS[u].color, L.H * 0.016); }); cache.sig = sig; }
@@ -262,7 +266,7 @@ function glassDoor(c, U) {
 export function paintCounter(c, L) {
   const { W, H, lv } = L, T = LOOK[lv], x0 = L.counterX, y0 = L.counterY, d = L.d, p = y0 + d + 8;
   c.save(); c.shadowColor = 'rgba(25,35,50,0.35)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = lg(c, 0, y0, 0, y0 + d, lv === 1 ? [[0, '#f0d3a2'], [1, '#d3a76c']] : lv === 2 ? [[0, '#dfe5eb'], [1, '#a7b2be']] : [[0, '#ffffff'], [1, '#dbe1e8']]); rr(c, x0, y0, W - x0 + 20, d, [d * 0.2, 0, 0, 0]); c.fill(); c.restore();
-  const bx1 = L.bx + L.br * 1.15; c.fillStyle = '#8b95a1'; rr(c, x0 + d * 0.22, y0 + d * 0.1, bx1 - x0 - d * 0.2, d * 0.8, d * 0.1); c.fill(); c.fillStyle = lg(c, 0, y0, 0, y0 + d, [[0, '#2a3038'], [0.5, '#414954'], [1, '#262c33']]); rr(c, x0 + d * 0.32, y0 + d * 0.18, bx1 - x0 - d * 0.4, d * 0.64, d * 0.07); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 1.5; for (let x = x0 + d * 0.7; x < bx1 - d * 0.3; x += d * 0.4) { c.beginPath(); c.moveTo(x, y0 + d * 0.18); c.lineTo(x - d * 0.12, y0 + d * 0.82); c.stroke(); }
+  paintDesk(c, L);
   c.fillStyle = '#aeb7c1'; c.fillRect(x0, y0 + d, W - x0, 8); const ph = H - p;
   if (lv === 1) { planks(c, x0 + 4, p, W - x0, ph, 14); c.fillStyle = '#8a5a30'; c.fillRect(x0 + 4, p, W - x0, ph * 0.09); c.fillRect(x0 + 4, H - ph * 0.07, W - x0, ph * 0.07); }
   else if (lv === 2) { c.fillStyle = lg(c, 0, p, 0, H, [[0, '#dbe1e8'], [1, '#b3bdc8']]); c.fillRect(x0 + 4, p, W - x0, ph); c.fillStyle = 'rgba(70,85,105,0.16)'; for (let x = x0 + 10; x < W; x += 14) c.fillRect(x, p, 4, ph); hazard(c, x0 + 4, p, W - x0, ph * 0.14); }
