@@ -146,11 +146,11 @@ export const PROMOS = [
   { id: 'balloon', name: '풍선 잔치', at: { 1: 100000 }, sec: 60, rate: 0.46, more: 2, big: 0.3, buy: 0.4, icon: '🎈', stars: 1 },
   { id: 'onemore', name: '하나 더 잔치', at: { 1: 150000 }, sec: 60, rate: 0.46, more: 2, big: 0.3, buy: 1, icon: '🛍️', stars: 2 },
   { id: 'harvest', name: '산지 직송 장터', at: { 2: 200000 }, sec: 60, rate: 0.44, more: 3, big: 0.4, buy: 0.5, icon: '🥕', stars: 1 },
-  { id: 'box', name: '박스째 할인', at: { 2: 300000 }, sec: 60, rate: 0.42, more: 3, big: 0.8, buy: 1, icon: '📦', stars: 2 },
-  { id: 'taste', name: '시식 행사', at: { 1: 150000, 2: 250000, 3: 300000, 4: 400000 }, sec: 60, rate: 0.42, more: 3, big: 0.45, buy: 0.5, icon: '🍳', stars: 2 },
-  { id: 'gift', name: '경품 대잔치', at: { 3: 400000 }, sec: 70, rate: 0.34, more: 4, big: 0.4, buy: 1, icon: '🎁', stars: 2 },
-  { id: 'show', name: '동물 친구 공연', at: { 4: 500000 }, sec: 70, rate: 0.34, more: 4, big: 0.4, buy: 0.7, icon: '🎤', stars: 2 },
-  { id: 'fest', name: '할인 대축제', at: { 3: 600000, 4: 800000 }, sec: 75, rate: 0.28, more: 5, big: 0.4, buy: 1, icon: '🎉', stars: 3 }
+  { id: 'box', name: '박스째 할인', at: { 2: 450000 }, sec: 60, rate: 0.42, more: 3, big: 0.8, buy: 1, icon: '📦', stars: 2 },
+  { id: 'taste', name: '시식 행사', at: { 1: 150000, 2: 250000, 3: 400000, 4: 600000 }, sec: 60, rate: 0.42, more: 3, big: 0.45, buy: 0.5, icon: '🍳', stars: 2 },
+  { id: 'gift', name: '경품 대잔치', at: { 3: 550000 }, sec: 70, rate: 0.34, more: 4, big: 0.4, buy: 1, icon: '🎁', stars: 2 },
+  { id: 'show', name: '동물 친구 공연', at: { 4: 750000 }, sec: 70, rate: 0.34, more: 4, big: 0.4, buy: 0.7, icon: '🎤', stars: 2 },
+  { id: 'fest', name: '할인 대축제', at: { 3: 700000, 4: 1300000 }, sec: 75, rate: 0.28, more: 5, big: 0.4, buy: 1, icon: '🎉', stars: 3 }
 ];
 export const promosAt = (lv) => PROMOS.filter(p => p.at[lv]);
 export const WAIT_MAX = 30, ASK_WAIT = 15;     // 이만큼(초) 멈춰 있으면 손님이 음식을 포기하고 셀프계산대로 간다: 계산이 멈춤 · 시킨 음식을 안 만들어 줌
@@ -174,12 +174,12 @@ export const COUNTER_EVERY = [50, 80];   // 음식 시키는 손님이 오는 �
 const pickPremium = (l) => { const w = l.map(id => 1 / PRICE[id].sell); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) <= 0) return l[i]; return l[0]; };
 export const PREMIUM_RATE = 0.06;        // 셀프계산대 손님이 비싼 물건을 하나 사는 비율 (매대에 있을 때만). 비쌀수록 드물다
 export const BASKET_MIN = 3, BASKET_MAX = 6;   // 유나 계산대 손님 바구니에 담기는 물건 수 (간식 포함)
-export const SELF_MIN = 5, SELF_MAX = 10;      // 셀프계산대 손님은 더 많이 산다
+export const SELF_N = [null, [5, 10], [5, 9], [4, 9], [3, 6]];   // 셀프계산대 손님이 사는 물건 가짓수 [적게, 많이]. 큰 마트는 손님이 많은 대신 구경하러 온 손님도 많아 조금씩 산다 (매출이 한 단계에 1.25배쯤만 늘게)
 
 export const BIG_RATE = 0.2;     // 카트를 끌고 와서 잔뜩 사는 손님 비율
-export const bigRate = (lv) => [0, 0.2, 0.25, 0.3, 0.35][lv];   // 큰 마트일수록 카트 손님이 많다
-// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수 · 셀프계산대 수보다 더 들어오는 손님 수
-export const COME_RATE = [0, 1, 0.72, 0.5, 0.34], COME_MORE = [0, 0, 1, 3, 10];
+export const bigRate = (lv) => [0, 0.2, 0.22, 0.25, 0.28][lv];   // 큰 마트일수록 카트 손님이 많다
+// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1단계는 자리가 차서 덜 오므로 2단계 값이 더 커도 실제로는 더 온다: 1분에 5.5·6.5·8.5·10.5명쯤) · 셀프계산대 수보다 더 들어오는 손님 수
+export const COME_RATE = [0, 1, 1.5, 1.22, 0.92], COME_MORE = [0, 0, 1, 2, 6];
 export const QTY_MAX = 4;        // 유나 계산대 손님이 같은 물건을 사는 최대 개수
 export const SHOP_COUNT_MAX = BASKET_MAX * QTY_MAX;   // 음성 '하나! 둘!' 만들 범위
 const pickOf = (a) => a[Math.floor(Math.random() * a.length)];
@@ -193,7 +193,7 @@ export function makeCounterOrder() { const item = shuffle(COOK_IDS)[0]; return {
 export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE, inv = {}, buy = 0) {
   const big = Math.random() < bigRate;
   const ask = self ? null : makeCounterOrder();
-  const min = big ? (self ? 8 : 4) : self ? SELF_MIN : BASKET_MIN, max = self ? SELF_MAX : BASKET_MAX - (ask ? ask.n : 0);
+  const [sMin, sMax] = SELF_N[lv], min = big ? (self ? Math.round(sMax * 0.8) : 4) : self ? sMin : BASKET_MIN, max = self ? sMax : BASKET_MAX - (ask ? ask.n : 0);
   const fav = SHOP_FAV[guestId];
   let pool = shuffle(groupsAt(lv).filter(g => !g.premium).flatMap(g => g.items));
   if (fav && Math.random() < 0.5) pool = [fav, ...pool.filter(id => id !== fav)];

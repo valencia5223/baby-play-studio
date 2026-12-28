@@ -24,7 +24,6 @@ import { beltGeo, beltSpeed, drawBelt, drawArch, REG } from './checkoutArt.js';
 import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
 import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WAIT_MAX, ASK_WAIT, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
-import { takeAway } from './branchData.js';
 import BranchMap from './BranchMap.jsx';
 import { VOICE } from './voiceLines.js';
 
@@ -929,13 +928,6 @@ function Mart({ audio, speak, active, act }) {
 
   const openMarket = () => { const g = G.current; if (!g) return; g.market = true; audio.playPopSound(); if (!g.marketSaid) { g.marketSaid = true; say(VOICE.shopMarket()); } sync(); };
   const openMap = () => { const g = G.current; if (!g || g.cook) return; g.market = 'map'; audio.playPopSound(); say(VOICE.branchMap()); sync(); };
-  // 앱을 꺼 둔 동안 지점이 번 돈 알림
-  const [awayWon, setAwayWon] = useState(0);
-  useEffect(() => {
-    if (!active) return undefined; const won = takeAway(); if (!won) return undefined;
-    setAwayWon(won); const a = setTimeout(() => say(VOICE.branchAway()), 1200), b = setTimeout(() => setAwayWon(0), 7000);
-    return () => { clearTimeout(a); clearTimeout(b); };
-  }, [active]);   // eslint-disable-line react-hooks/exhaustive-deps
   const closeMarket = () => { const g = G.current; if (!g) return; g.market = false; audio.playPopSound(); sync(); };
   const buyGood = (id) => {
     const g = G.current; if (!g) return; const p = PRICE[id];
@@ -1383,7 +1375,6 @@ function Mart({ audio, speak, active, act }) {
         {ui.market === 'wide' && ui.lv < LV_MAX && <WidePanel lv={ui.lv} money={ui.money} onOk={doWide} onClose={closeMarket} />}
         {ui.market === 'open' && <OpeningShow lv={ui.lv} audio={audio} say={say} drawGood={drawGood} onDone={endShow} />}
         {ui.market === 'map' && <BranchMap audio={audio} say={say} money={ui.money} onClose={closeMarket} drawGood={drawGood} lv={ui.lv} onWide={openWide} />}
-        {awayWon > 0 && <div role="status" style={{ position: 'absolute', left: 0, right: 0, top: '16px', margin: '0 auto', width: 'max-content', maxWidth: '90%', zIndex: 4, background: '#1e2b4a', color: '#fff', borderRadius: '20px', padding: '14px 22px', fontFamily: JUA, fontSize: '1.2rem', pointerEvents: 'none' }}>쉬는 동안 전국 매장에서 {fmtWon(awayWon)} 벌었어요</div>}
       </div>
     </div>
   );

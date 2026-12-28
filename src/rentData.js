@@ -1,12 +1,13 @@
 // 🔑 유나의 방 세주기: 안 사는 집에 세입자를 들이면 한 달(놀이에서는 5분)마다 월세가 들어온다. 화면은 RoomGame.jsx 의 부동산
 // 저장: bps_rent_v1 { version: 1, last: 마지막으로 셈한 시각, lets: { 집 id: { who: 친구 id, earned, ms: 이번 달 지난 시간 } } }
 import { loadShop, saveShop } from './shopData.js';
+import { awake } from './branchData.js';
 import { HOME_BY_ID } from './roomData.js';
 import { ANIMAL_FRIENDS, FRIEND_BY_ID } from './friendsData.js';
 
 export const MONTH_MS = 5 * 60 * 1000;
 export const RENT = { rooftop: 350000, studio: 550000, officetel: 800000, villa: 900000, apt: 1500000, hanok: 2000000, house: 2500000, town: 3300000, beach: 5000000, pent: 12000000 };
-const AWAY_MAX = 60 * 60 * 1000;   // 앱을 꺼 둔 동안은 1시간어치까지만 (전국 매장과 같게)
+let first = true;   // 앱을 꺼 둔 동안은 월세 달력도 멈춘다 (전국 매장과 같게)
 const KEY = 'bps_rent_v1';
 
 export function loadRent() {
@@ -27,7 +28,7 @@ export function applicants(s) {
 }
 // App 이 몇 초마다 부른다. 한 달이 찬 집의 월세를 마트 돈에 넣는다
 export function settleRent(now = Date.now()) {
-  const s = loadRent(), gap = Math.min(AWAY_MAX, Math.max(0, now - s.last)), paid = {}; let sum = 0;
+  const s = loadRent(), gap = awake(s.last, now, first), paid = {}; let sum = 0; first = false;
   Object.entries(s.lets).forEach(([id, v]) => { v.ms += gap; const n = Math.floor(v.ms / MONTH_MS); if (n > 0) { v.ms -= n * MONTH_MS; const won = n * RENT[id]; v.earned += won; paid[id] = won; sum += won; } });
   s.last = now; save(s);
   if (!sum) return;
