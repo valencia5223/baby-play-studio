@@ -6,7 +6,7 @@ import { HOME_BY_ID } from './roomData.js';
 import { ANIMAL_FRIENDS, FRIEND_BY_ID } from './friendsData.js';
 
 export const MONTH_MS = 5 * 60 * 1000;
-export const RENT = { rooftop: 350000, studio: 550000, officetel: 800000, villa: 900000, apt: 1500000, hanok: 2000000, house: 2500000, town: 3300000, beach: 5000000, pent: 12000000 };
+export const RENT = { rooftop: 350000, studio: 550000, officetel: 800000, villa: 900000, aptcj: 1100000, aptic: 1300000, apt: 1500000, hanok: 2000000, house: 2500000, town: 3300000, beach: 5000000, pent: 12000000 };
 let first = true;   // 앱을 꺼 둔 동안은 월세 달력도 멈춘다 (전국 매장과 같게)
 const KEY = 'bps_rent_v1';
 

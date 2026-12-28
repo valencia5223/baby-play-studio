@@ -5,6 +5,7 @@ import { PET_BY_ID } from './friendsData.js';
 import { tidyCloset } from './closetData.js';
 
 // 값은 2026년 우리나라 시세에 맞춘 것 (집은 deal = 월세 보증금 · 전세 보증금 · 매매, 다달이 내는 월세는 없다)
+// 아파트는 지역 + 실제 건설사 브랜드 이름을 붙이고 값도 그 지역 시세대로 (청주 < 인천 < 수원. 사용자 요청)
 // 집: 부동산에서 위에서부터 차례로만 살 수 있다. 비쌀수록 넓고 방이 많다. w·d·h = 크기(m), view = 창밖 사진(public/room/tex/view_*.jpg)
 // win: 창문 [벽 'b' 뒤 · 'l' 왼쪽, 가운데 위치, 너비, 바닥에서 높이, 창 높이] · size: 부동산에 보이는 넓이·방 · max: 놓을 수 있는 가구 수
 // rooms: 문이 달린 방 [x0, x1, 뒤쪽 벽에서 깊이, 문 가운데 x] (벽은 천장까지, 반투명) · div: 문 없이 나누기만 하는 벽 [x, 뒤쪽 벽에서 나온 길이] · zones: 바닥이 다른 방 [x0, x1, 뒤쪽 벽에서 깊이, 바닥]
@@ -18,7 +19,9 @@ export const HOMES = [
   { id: 'studio', name: '원룸', deal: '월세 보증금', price: 10000000, guests: 2, pets: 1, size: '4평, 방 하나·화장실', desc: '작지만 아늑한 첫 번째 방', w: 4.8, d: 3.2, h: 2.3, see: 1.1, max: 24, floor: 'laminate', wall: 'dot', view: 'urban_street_01', win: [['l', -0.55, 1.05, 0.85, 1.1]], door: ['l', 1.4], rooms: [[1.2, 2.4, 1.55, 1.85]], zones: [[1.2, 2.4, 1.55, 'tile']], wc: 1.2, kitchen: 1.3 },
   { id: 'officetel', name: '오피스텔', deal: '전세 보증금', price: 60000000, guests: 2, pets: 2, size: '7평, 큰 창·부엌·화장실', desc: '높은 건물에 있는 새 집', w: 6.0, d: 4.0, h: 2.6, see: 1.08, max: 28, floor: 'oak', wall: 'cream', view: 'canary_wharf', night: 'shanghai_bund', win: [['b', -1.65, 2.3, 0.12, 2.2], ['l', -0.45, 1.5, 0.12, 2.2]], door: ['l', 1.5], rooms: [[1.7, 3.0, 1.6, 2.35]], zones: [[1.7, 3.0, 1.6, 'tile']], wc: 1.3, kitchen: 1.5, curtain: '#d5e3ee', front: '#7f93b8', doors: ['#ffd98a'] },
   { id: 'villa', name: '투룸 빌라', deal: '매매', price: 150000000, guests: 3, pets: 2, size: '9평, 침실·거실·부엌·화장실', desc: '침실이 따로 있는 집', w: 7.1, d: 4.4, h: 2.4, see: 1.05, max: 32, floor: 'laminate', wall: 'stripe', view: 'stuttgart_suburbs', win: [['b', -2.3, 1.3, 0.85, 1.2], ['b', -0.2, 1.1, 0.85, 1.2], ['l', -0.3, 1.4, 0.85, 1.2]], door: ['l', 1.7], rooms: [[-3.55, -1.05, 2.1, -1.75], [2.25, 3.55, 1.6, 2.9]], zones: [[-3.55, -1.05, 2.1, 'mat'], [2.25, 3.55, 1.6, 'tile']], wc: 1.3, kitchen: 1.4 },
-  { id: 'apt', name: '햇살 아파트', deal: '매매', price: 400000000, guests: 4, pets: 3, size: '16평, 침실 둘·거실·부엌·화장실', desc: '커다란 창으로 호수가 보여요', w: 9.8, d: 5.6, h: 2.6, see: 1.03, max: 40, floor: 'laminate', wall: 'cloud', view: 'binnenalster', win: [['b', -3.8, 1.2, 0.85, 1.3], ['b', -1.45, 1.2, 0.85, 1.3], ['b', 0.85, 1.5, 0.12, 2.15], ['l', -0.5, 1.8, 0.85, 1.3]], door: ['l', 1.9], rooms: [[-4.9, -2.6, 2.3, -3.2], [-2.6, -0.3, 2.3, -0.95], [3.5, 4.9, 1.7, 4.2]], zones: [[-4.9, -2.6, 2.3, 'mat'], [-2.6, -0.3, 2.3, 'oak'], [1.7, 4.9, 1.7, 'tile']], wc: 1.4, kitchen: 1.75 },
+  { id: 'aptcj', name: '청주 푸르지오', deal: '매매', price: 220000000, guests: 3, pets: 2, size: '11평, 큰 침실·거실·부엌·화장실', desc: '창밖으로 초록 공원이 보여요', w: 8.0, d: 4.8, h: 2.45, see: 1.04, max: 34, floor: 'laminate', wall: 'mint', view: 'garden', win: [['b', -2.65, 1.4, 0.85, 1.25], ['b', -0.3, 1.2, 0.85, 1.25], ['l', -0.35, 1.6, 0.85, 1.25]], door: ['l', 1.75], rooms: [[-4.0, -1.2, 2.2, -2.0], [2.65, 4.0, 1.65, 3.35]], zones: [[-4.0, -1.2, 2.2, 'mat'], [2.65, 4.0, 1.65, 'tile']], wc: 1.35, kitchen: 1.55, curtain: '#f4ead8', front: '#7cb98f', doors: ['#ffd98a', '#9cc9ec'] },
+  { id: 'aptic', name: '인천 더샵', deal: '매매', price: 300000000, guests: 3, pets: 3, size: '13평, 침실 둘·거실·부엌·화장실', desc: '높은 층이라 신도시 야경이 멋져요', w: 8.9, d: 5.2, h: 2.5, see: 1.04, max: 37, floor: 'oak', wall: 'sky', view: 'canary_wharf', night: 'shanghai_bund', win: [['b', -3.4, 1.1, 0.85, 1.25], ['b', -1.3, 1.1, 0.85, 1.25], ['b', 0.62, 1.3, 0.12, 2.05], ['l', -0.45, 1.7, 0.85, 1.25]], door: ['l', 1.85], rooms: [[-4.45, -2.35, 2.25, -2.9], [-2.35, -0.25, 2.25, -0.8], [3.1, 4.45, 1.7, 3.8]], zones: [[-4.45, -2.35, 2.25, 'mat'], [-2.35, -0.25, 2.25, 'laminate'], [1.5, 4.45, 1.7, 'tile']], wc: 1.35, kitchen: 1.6, curtain: '#d9cff2', front: '#8f86c9', doors: ['#9ed6c6', '#ffd98a', '#f9b4c3'] },
+  { id: 'apt', name: '수원 래미안', deal: '매매', price: 400000000, guests: 4, pets: 3, size: '16평, 침실 둘·거실·부엌·화장실', desc: '커다란 창으로 호수가 보여요', w: 9.8, d: 5.6, h: 2.6, see: 1.03, max: 40, floor: 'laminate', wall: 'cloud', view: 'binnenalster', win: [['b', -3.8, 1.2, 0.85, 1.3], ['b', -1.45, 1.2, 0.85, 1.3], ['b', 0.85, 1.5, 0.12, 2.15], ['l', -0.5, 1.8, 0.85, 1.3]], door: ['l', 1.9], rooms: [[-4.9, -2.6, 2.3, -3.2], [-2.6, -0.3, 2.3, -0.95], [3.5, 4.9, 1.7, 4.2]], zones: [[-4.9, -2.6, 2.3, 'mat'], [-2.6, -0.3, 2.3, 'oak'], [1.7, 4.9, 1.7, 'tile']], wc: 1.4, kitchen: 1.75 },
   { id: 'hanok', name: '기와 한옥', deal: '매매', price: 600000000, guests: 4, pets: 3, size: '19평, 침실 둘·마루·부엌·화장실', desc: '나무 기둥과 창살이 멋진 우리 집', w: 10.6, d: 6.0, h: 2.7, see: 1.02, max: 44, floor: 'walnut', wall: 'cream', view: 'garden', win: [['b', -4.1, 1.3, 0.75, 1.4], ['b', -1.65, 1.3, 0.75, 1.4], ['b', 0.8, 1.7, 0.12, 2.1], ['l', -0.5, 2.0, 0.12, 2.1]], door: ['l', 2.3], rooms: [[-5.3, -2.9, 2.4, -3.6], [-2.9, -0.4, 2.4, -1.15], [3.9, 5.3, 1.7, 4.6]], zones: [[-5.3, -2.9, 2.4, 'oak'], [-2.9, -0.4, 2.4, 'oak'], [3.9, 5.3, 1.7, 'tile']], wc: 1.4, kitchen: 1.85, lattice: true, front: '#7a4a2b', doors: ['#e8c9a0', '#e8c9a0', '#9ed6c6'] },
   { id: 'house', name: '마당 있는 집', deal: '매매', price: 800000000, guests: 5, pets: 4, size: '20평, 침실 둘·욕실·넓은 거실', desc: '벽난로와 욕조, 초록 마당이 있어요', w: 10.4, d: 6.6, h: 2.8, see: 1, max: 48, floor: 'laminate', wall: 'planks', view: 'studio_garden', win: [['b', -1.55, 1.4, 0.6, 1.7], ['b', 0.95, 1.4, 0.6, 1.7], ['l', -0.2, 2.2, 0.12, 2.3]], door: ['l', 2.1], rooms: [[-5.2, -2.8, 2.5, -3.5], [-2.8, -0.3, 2.5, -1.0], [-0.3, 2.2, 2.5, 0.4]], zones: [[-5.2, -2.8, 2.5, 'tile'], [-2.8, -0.3, 2.5, 'mat'], [-0.3, 2.2, 2.5, 'oak']], bath: 2.3, fireplace: 3.7 },
   { id: 'town', name: '타운하우스', deal: '매매', price: 1100000000, guests: 5, pets: 4, size: '24평, 침실 셋·욕실·큰 부엌', desc: '정원이 보이는 넓은 새 집', w: 11.6, d: 7.2, h: 2.9, see: 1, max: 52, floor: 'herring', wall: 'sky', view: 'garden', win: [['b', -1.9, 1.4, 0.6, 1.8], ['b', 0.7, 1.4, 0.6, 1.8], ['b', 2.72, 0.9, 0.6, 1.8], ['l', -0.3, 2.6, 0.12, 2.4]], door: ['l', 2.9], rooms: [[-5.8, -3.2, 2.6, -4.0], [-3.2, -0.6, 2.6, -1.4], [-0.6, 2.0, 2.6, 0.2]], zones: [[-5.8, -3.2, 2.6, 'tile'], [-3.2, -0.6, 2.6, 'mat'], [-0.6, 2.0, 2.6, 'hearts']], bath: 2.5, kitchen: 2.2, curtain: '#f4ead8', front: '#5f86b5', doors: ['#9ed6c6', '#f9b4c3', '#ffd98a'] },
@@ -171,6 +174,10 @@ export function pay(price) {
 
 // 보관함 물건을 당근에 팔면 산 값의 절반 (천 원 단위)
 export const usedPrice = (it) => Math.max(1000, Math.floor(it.price / 2 / 1000) * 1000);
+// 집 팔기: 보증금은 그대로 돌려받고, 산 집은 산 값에서 중개 수수료(0.5%)를 뺀다
+export const isDeposit = (h) => h.deal !== '매매';
+export const homeFee = (h) => (isDeposit(h) ? 0 : Math.round(h.price * 0.005 / 1e4) * 1e4);
+export const homeBack = (h) => h.price - homeFee(h);
 export function refund(price) { const s = loadShop(); saveShop({ ...s, money: s.money + price, spent: Math.max(0, s.spent - price) }); }
 
 // 반려동물 밥: 유나마트 매대에 있으면 하나 가져오고, 없으면 시장 값으로 산다. 'shelf' | 'buy' | null(돈 없음)
@@ -179,11 +186,11 @@ export function takeFood(id) {
   return pay(PRICE[id].buy) ? 'buy' : null;
 }
 
-// 저장: { version, pets: [{ id, fed(밥 먹은 때), bath(씻은 때), grow(자란 정도 0~1, 성장이 생기기 전에 데려온 동물은 0.5) }], cur: 지금 사는 집, homes: [산 집], skins: [산 벽지·바닥], stash: [보관함 가구 id], layouts: { 집: { wall, floor, items: [{ uid, id, x, z, r, y, on, side }] } } }
+// 저장: { version, pets: [{ id, fed(밥 먹은 때), bath(씻은 때), grow(자란 정도 0~1, 성장이 생기기 전에 데려온 동물은 0.5) }], cur: 지금 사는 집, homes: [산 집], had: [한 번이라도 산 집 (팔아도 다음 집을 살 수 있게)], skins: [산 벽지·바닥], stash: [보관함 가구 id], layouts: { 집: { wall, floor, items: [{ uid, id, x, z, r, y, on, side }] } } }
 const KEY = 'bps_room_v1';
 export const freshLayout = (homeId) => ({ wall: HOME_BY_ID[homeId].wall, floor: HOME_BY_ID[homeId].floor, items: [] });
 export function loadRoom() {
-  const base = { version: 1, wc: 1, cur: null, homes: [], skins: [], stash: [], layouts: {}, pets: [], closet: tidyCloset() };
+  const base = { version: 1, wc: 1, cur: null, homes: [], had: [], skins: [], stash: [], layouts: {}, pets: [], closet: tidyCloset() };
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* 망가진 저장은 새로 */ }
   if (!s || s.version !== 1) return base;
@@ -194,6 +201,7 @@ export function loadRoom() {
     if (!s.wc && HOME_BY_ID[id].wc) l.items = (l.items || []).map(i => (i.side === 'l' ? i : { ...i, x: i.x - HOME_BY_ID[id].wc / 2, ...(i.side === 'b' ? { z: i.z - HOME_BY_ID[id].wc / 2 } : {}) }));
     layouts[id] = { wall: SKIN_BY_ID[l.wall] ? l.wall : HOME_BY_ID[id].wall, floor: SKIN_BY_ID[l.floor] ? l.floor : HOME_BY_ID[id].floor, items: (l.items || []).filter(i => ITEM_BY_ID[i.id] && isFinite(i.x) && isFinite(i.z)) };
   });
-  return { version: 1, wc: 1, homes, layouts, closet: tidyCloset(s.closet), pets: (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PET_BY_ID[p.id]).map(p => ({ id: p.id, fed: +p.fed || 0, bath: +p.bath || 0, grow: p.grow == null ? 0.5 : Math.min(1, Math.max(0, +p.grow || 0)) })), cur: homes.includes(s.cur) ? s.cur : homes[homes.length - 1] || null, skins: (s.skins || []).filter(id => SKIN_BY_ID[id]), stash: (s.stash || []).filter(id => ITEM_BY_ID[id]) };
+  const had = [...new Set([...(Array.isArray(s.had) ? s.had : []).filter(id => HOME_BY_ID[id]), ...homes])];
+  return { version: 1, wc: 1, homes, had, layouts, closet: tidyCloset(s.closet), pets: (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PET_BY_ID[p.id]).map(p => ({ id: p.id, fed: +p.fed || 0, bath: +p.bath || 0, grow: p.grow == null ? 0.5 : Math.min(1, Math.max(0, +p.grow || 0)) })), cur: homes.includes(s.cur) ? s.cur : homes[homes.length - 1] || null, skins: (s.skins || []).filter(id => SKIN_BY_ID[id]), stash: (s.stash || []).filter(id => ITEM_BY_ID[id]) };
 }
 export function saveRoom(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } }
