@@ -27,7 +27,15 @@ export const PETS = [
   { id: 'hamster', name: '햄스터', price: 300000, food: 'corn', icon: '🌽' },
   { id: 'rabbit', name: '아기 토끼', price: 400000, food: 'carrot', icon: '🥕', snd: 'rabbit' },
   { id: 'cat', name: '고양이', price: 700000, food: 'catfood', icon: '🐟', snd: 'cat' },
-  { id: 'dog', name: '강아지', price: 700000, food: 'dogfood', icon: '🍖', snd: 'dog' }
+  { id: 'dog', name: '강아지', price: 700000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  // cage: 이 가구(사육장)가 지금 집에 있어야 데려올 수 있고, 그 안에서만 산다. pace = 사육장 안에서 걷는 빠르기(m/초) · night = 밤에 더 부지런함
+  { id: 'gecko', name: '도마뱀', price: 200000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.13, night: true },
+  { id: 'turtle', name: '거북이', price: 350000, food: 'lettuce', icon: '🥬', cage: 'terrarium', pace: 0.035 },
+  { id: 'hedgehog', name: '고슴도치', price: 250000, food: 'catfood', icon: '🐛', cage: 'hedgeHouse', pace: 0.12, night: true }
 ];
 export const PET_BY_ID = Object.fromEntries(PETS.map(p => [p.id, p]));
+// 반려동물 성장: 유나의 방을 켜 둔 시간 동안만 자란다. 밥 먹고 깨끗하면 1배, 배고프거나 꼬질꼬질하면 GROW_SAD 배
+// 다 크기까지 걸리는 시간(시간 단위). 키워 보면서 조절 (작게 하면 빨리 큼). 아기 때 크기는 다 큰 크기의 GROW_MIN
+export const PET_GROW_HOURS = 30, GROW_SAD = 0.3, GROW_MIN = 0.55;
+export const petStage = (grow) => (grow < 0.35 ? '아기' : grow < 0.8 ? '어린이' : '다 컸어요');
 export const HUNGRY_MS = 8 * 60000, DIRTY_MS = 15 * 60000;   // 밥 먹고 8분 뒤 배고픔 · 씻고 15분 뒤 꼬질꼬질 (더 나빠지지는 않는다)

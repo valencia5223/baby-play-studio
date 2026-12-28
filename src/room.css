@@ -107,3 +107,10 @@
 .room-ask > div.room-paper { background: #fffdf5; box-shadow: inset 0 0 0 8px #fffdf5, inset 0 0 0 10px #d9c9a0; padding: 28px; }
 .room-paper dl { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 1.2rem; color: var(--ink); } .room-paper dt { color: var(--ink-2); } .room-paper dd { margin: 0; text-align: right; font-family: var(--display); } .room-paper dd.is-left { color: #b3261e; }
 .room-ask button.is-stamp { position: relative; overflow: hidden; background: #c9372c; font-size: 1.2rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .room-ask .is-stamp i { position: absolute; inset: 0; width: 0; min-height: 0; aspect-ratio: auto; border-radius: 0; background: #8f1d14; } .is-stamp span { position: relative; } .room-ask .is-stamp.is-on i { width: 100%; transition: width 1.4s linear; }
+/* 사육장이 있어야 데려오는 동물 · 당근에 팔기 */
+.room-goods button.is-lock img { filter: grayscale(0.45); opacity: 0.7; } .room-goods button.is-lock em { color: #b8611e; font-size: 0.98rem; }
+.room-x.is-carrot { display: flex; align-items: center; gap: 6px; background: #fff1e4; color: #c4560f; } .room-x.is-carrot b { font-size: 1.3rem; } .room-x.is-carrot.is-on { background: #ff8a3d; color: #fff; }
+.room-goods.is-sell button { box-shadow: 0 0 0 2px #ffb27a; } .room-goods.is-sell em { color: #c4560f; }
+/* 반려동물 자란 정도 */
+.room-grow { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); } .room-grow i { width: 70px; height: 8px; border-radius: 4px; background: var(--quiet); overflow: hidden; } .room-grow b { display: block; height: 100%; background: #6fcf97; border-radius: 4px; }
+.room-tools span:has(.room-grow) { display: flex; flex-direction: column; line-height: 1.15; }

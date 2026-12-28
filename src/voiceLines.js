@@ -320,6 +320,23 @@ export const VOICE = {
   roomPetClean: () => '와, 반짝반짝 깨끗해졌어요!',
   roomPetBall: () => '공놀이 하자! 잡아 와!',
   roomPetHungry: (p) => `${attachJosa(p.name, '이/가')} 배고프대요!`,
+  roomPetGrow: (p) => `${attachJosa(p.name, '이/가')} 쑥쑥 자랐어요! 벌써 이만큼 컸네!`,
+  roomPetAdult: (p) => `와, ${attachJosa(p.name, '이/가')} 다 컸어요! 잘 키웠어요!`,
+  roomPetPat: () => '살살 쓰담쓰담, 귀여워!',
+  roomPetMist: () => '칙칙, 시원하게 물을 뿌려 줘요!',
+  roomNeedCage: (c) => `먼저 ${attachJosa(c.name, '이/가')} 있어야 해요!`,
+  roomCageEmpty: () => '아직 아무도 안 살아요! 반려동물을 데려와 볼까요?',
+  roomCageSleep: () => '쉿, 쿨쿨 자고 있어요!',
+  roomCageLook: (p) => `${attachJosa(p.name, '이/가')} 유나를 보고 있어요!`,
+  roomWhat: () => '와, 이거 뭐야?',
+  roomWowToy: () => '우와, 새 장난감이다! 같이 놀자!',
+  roomServe: () => '자, 맛있게 먹어! 냠냠, 맛있대요!',
+  roomServed: () => '친구가 유나에게 요리를 만들어 줬어요! 냠냠!',
+  roomDoll: () => '인형아, 맘마 먹자! 쭉쭉, 맛있지?',
+  roomTogether: () => '친구도 같이 하고 싶대요!',
+  roomSellMode: () => '당근에 팔 물건을 골라 주세요!',
+  roomSellAsk: () => '이거 당근에 팔까요?',
+  roomSold: () => '당근에 팔았어요! 돈을 받았어요!',
 
   // 🍳 요리 놀이 (동물 친구 식당, KitchenGame.jsx)
   kitchenArrive: (g) => `딸랑딸랑! ${g.name} 손님이 왔어요! 무엇을 만들어 줄까요?`,
@@ -821,7 +838,9 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   lines.push(VOICE.roomCloset(), VOICE.roomWear(), VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomRefund(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomPotty(), VOICE.roomHands(), VOICE.roomSleep(), VOICE.roomNice());
   lines.push(VOICE.roomInvite(), VOICE.roomGuestHi(), VOICE.roomGuestBye(), VOICE.roomGuestFull(), VOICE.roomParty(), VOICE.roomSnack(), VOICE.roomPets(), VOICE.roomPetFull(), VOICE.roomPetFeed(), VOICE.roomPetWash(), VOICE.roomPetClean(), VOICE.roomPetBall());
   [...DAYCARE_FRIENDS, ...ANIMAL_FRIENDS].forEach(f => lines.push(VOICE.roomGuest(f)));
-  PETS.forEach(p => lines.push(VOICE.roomPetNew(p), VOICE.roomPetHungry(p)));
+  PETS.forEach(p => lines.push(VOICE.roomPetNew(p), VOICE.roomPetHungry(p), VOICE.roomPetGrow(p), VOICE.roomPetAdult(p), ...(p.cage ? [VOICE.roomCageLook(p)] : [])));
+  ROOM_ITEMS.filter(i => i.act === 'cage').forEach(i => lines.push(VOICE.roomNeedCage(i)));
+  lines.push(VOICE.roomPetPat(), VOICE.roomPetMist(), VOICE.roomCageEmpty(), VOICE.roomCageSleep(), VOICE.roomWhat(), VOICE.roomWowToy(), VOICE.roomServe(), VOICE.roomServed(), VOICE.roomDoll(), VOICE.roomTogether(), VOICE.roomSellMode(), VOICE.roomSellAsk(), VOICE.roomSold());
   HOMES.forEach((h, i) => { lines.push(VOICE.roomBuyHome(h)); if (i < HOMES.length - 1) lines.push(VOICE.roomOrder(h)); });
   ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));

@@ -93,9 +93,9 @@ export const ROOM_ITEMS = [
   { id: 'playKitchen', name: '주방 놀이', price: 180000, cat: 'toy', kind: 'floor', act: 'cook' },
   { id: 'tent', name: '놀이 텐트', price: 130000, cat: 'toy', kind: 'floor', act: 'happy', mid: true },
   { id: 'dollHouse', name: '인형의 집', price: 220000, cat: 'toy', kind: 'floor', act: 'happy' },
-  { id: 'bigBear', name: '커다란 곰 인형', price: 120000, cat: 'toy', kind: 'floor', act: 'happy' },
-  { id: 'teddy', name: '곰 인형', price: 40000, cat: 'toy', kind: 'top', act: 'happy' },
-  { id: 'bunny', name: '토끼 인형', price: 40000, cat: 'toy', kind: 'top', act: 'happy' },
+  { id: 'bigBear', name: '커다란 곰 인형', price: 120000, cat: 'toy', kind: 'floor', act: 'doll' },
+  { id: 'teddy', name: '곰 인형', price: 40000, cat: 'toy', kind: 'top', act: 'doll' },
+  { id: 'bunny', name: '토끼 인형', price: 40000, cat: 'toy', kind: 'top', act: 'doll' },
   { id: 'blocks', name: '글자 블록', price: 50000, cat: 'toy', kind: 'top', act: 'happy' },
   { id: 'toyTrain', name: '나무 기차', price: 70000, cat: 'toy', kind: 'top', act: 'happy' },
   { id: 'toyBall', name: '알록달록 공', price: 10000, cat: 'toy', kind: 'top', act: 'happy' },
@@ -106,6 +106,8 @@ export const ROOM_ITEMS = [
   { id: 'rugRect', name: '자동차 길 러그', price: 110000, cat: 'deco', kind: 'rug' },
   { id: 'sunflower', name: '꽃 화분', price: 60000, cat: 'deco', kind: 'floor', act: 'happy' },
   { id: 'aquarium', name: '물고기 어항', price: 320000, cat: 'deco', kind: 'floor', act: 'happy' },
+  { id: 'terrarium', name: '파충류 사육장', price: 280000, cat: 'deco', kind: 'floor', act: 'cage' },   // 도마뱀·거북이가 사는 집 (friendsData.js 의 PETS.cage)
+  { id: 'hedgeHouse', name: '고슴도치 집', price: 150000, cat: 'deco', kind: 'floor', act: 'cage' },
   { id: 'cactus', name: '아기 선인장', price: 20000, cat: 'deco', kind: 'top' },
   { id: 'pillows', name: '별 하트 쿠션', price: 40000, cat: 'deco', kind: 'top' },
   { id: 'globe', name: '지구본', price: 50000, cat: 'deco', kind: 'top' },
@@ -167,6 +169,8 @@ export function pay(price) {
   saveShop({ ...s, money: s.money - price, spent: s.spent + price }); return true;
 }
 
+// 보관함 물건을 당근에 팔면 산 값의 절반 (천 원 단위)
+export const usedPrice = (it) => Math.max(1000, Math.floor(it.price / 2 / 1000) * 1000);
 export function refund(price) { const s = loadShop(); saveShop({ ...s, money: s.money + price, spent: Math.max(0, s.spent - price) }); }
 
 // 반려동물 밥: 유나마트 매대에 있으면 하나 가져오고, 없으면 시장 값으로 산다. 'shelf' | 'buy' | null(돈 없음)
@@ -175,7 +179,7 @@ export function takeFood(id) {
   return pay(PRICE[id].buy) ? 'buy' : null;
 }
 
-// 저장: { version, pets: [{ id, fed(밥 먹은 때), bath(씻은 때) }], cur: 지금 사는 집, homes: [산 집], skins: [산 벽지·바닥], stash: [보관함 가구 id], layouts: { 집: { wall, floor, items: [{ uid, id, x, z, r, y, on, side }] } } }
+// 저장: { version, pets: [{ id, fed(밥 먹은 때), bath(씻은 때), grow(자란 정도 0~1, 성장이 생기기 전에 데려온 동물은 0.5) }], cur: 지금 사는 집, homes: [산 집], skins: [산 벽지·바닥], stash: [보관함 가구 id], layouts: { 집: { wall, floor, items: [{ uid, id, x, z, r, y, on, side }] } } }
 const KEY = 'bps_room_v1';
 export const freshLayout = (homeId) => ({ wall: HOME_BY_ID[homeId].wall, floor: HOME_BY_ID[homeId].floor, items: [] });
 export function loadRoom() {
@@ -190,6 +194,6 @@ export function loadRoom() {
     if (!s.wc && HOME_BY_ID[id].wc) l.items = (l.items || []).map(i => (i.side === 'l' ? i : { ...i, x: i.x - HOME_BY_ID[id].wc / 2, ...(i.side === 'b' ? { z: i.z - HOME_BY_ID[id].wc / 2 } : {}) }));
     layouts[id] = { wall: SKIN_BY_ID[l.wall] ? l.wall : HOME_BY_ID[id].wall, floor: SKIN_BY_ID[l.floor] ? l.floor : HOME_BY_ID[id].floor, items: (l.items || []).filter(i => ITEM_BY_ID[i.id] && isFinite(i.x) && isFinite(i.z)) };
   });
-  return { version: 1, wc: 1, homes, layouts, closet: tidyCloset(s.closet), pets: (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PET_BY_ID[p.id]).map(p => ({ id: p.id, fed: +p.fed || 0, bath: +p.bath || 0 })), cur: homes.includes(s.cur) ? s.cur : homes[homes.length - 1] || null, skins: (s.skins || []).filter(id => SKIN_BY_ID[id]), stash: (s.stash || []).filter(id => ITEM_BY_ID[id]) };
+  return { version: 1, wc: 1, homes, layouts, closet: tidyCloset(s.closet), pets: (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PET_BY_ID[p.id]).map(p => ({ id: p.id, fed: +p.fed || 0, bath: +p.bath || 0, grow: p.grow == null ? 0.5 : Math.min(1, Math.max(0, +p.grow || 0)) })), cur: homes.includes(s.cur) ? s.cur : homes[homes.length - 1] || null, skins: (s.skins || []).filter(id => SKIN_BY_ID[id]), stash: (s.stash || []).filter(id => ITEM_BY_ID[id]) };
 }
 export function saveRoom(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간이 없으면 그냥 넘어감 */ } }
