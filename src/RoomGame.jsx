@@ -701,18 +701,33 @@ export default function RoomGame({ audio, speak, onClose }) {
   // 집 팔기: 살 때처럼 한 번 더 묻고 → 매매 계약서에 도장을 꾹. 가구는 보관함으로, 세입자는 이사, 지금 사는 집이면 다른 집으로 옮긴다
   const nextHome = (h) => { const a = HOMES.filter(x => x.id !== h.id && S.current.homes.includes(x.id)); return a.filter(x => !rent.lets[x.id]).pop() || a.pop() || null; };
   const askSellHome = (h) => {
-    if (!nextHome(h)) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomLastHome()); tell('유나가 살 집이 하나는 있어야 해요. 다른 집을 산 다음에 팔 수 있어요'); return; }
+    if (!nextHome(h)) { audio.playPopSound(); say(VOICE.roomSwapAsk()); setWant({ kind: 'swap', it: h }); return; }   // 한 채뿐이면 갈아타기: 판 돈으로 이사 갈 집을 산다
     audio.playPopSound(); say(isDeposit(h) ? VOICE.roomLeaveAsk() : VOICE.roomHomeSellAsk()); setWant({ kind: 'sellhome', it: h });
   };
   const toSellContract = () => { audio.playPopSound(); say(VOICE.roomSellStamp()); setWant({ kind: 'sellpaper', it: want.it }); };
+  const giveUp = (h) => {   // 판 집 정리: 세입자는 나가고 가구는 보관함으로 (가구 수를 돌려준다)
+    const st = S.current, things = st.cur === h.id ? E.current.g.items.map(P => P.id) : st.layouts[h.id].items.map(i => i.id);
+    if (loadRent().lets[h.id]) setRent(endLet(h.id));
+    st.stash.push(...things); st.homes = st.homes.filter(id => id !== h.id); st.layouts[h.id] = freshLayout(h.id); return things.length;
+  };
   const signSell = () => {
     const h = want && want.it, st = S.current; if (!h || !st.homes.includes(h.id)) return; const go = nextHome(h); setWant(null); if (!go) return;
-    const here = st.cur === h.id, things = here ? E.current.g.items.map(P => P.id) : st.layouts[h.id].items.map(i => i.id), won = homeBack(h);
-    if (loadRent().lets[h.id]) setRent(endLet(h.id));
-    st.stash.push(...things); st.homes = st.homes.filter(id => id !== h.id); st.layouts[h.id] = freshLayout(h.id); if (here) st.cur = go.id; saveRoom(st); refund(won);
+    const here = st.cur === h.id, won = homeBack(h), n = giveUp(h);
+    if (here) st.cur = go.id; saveRoom(st); refund(won);
     audio.playFreq(180, 'triangle', 0.2, 0.5); audio.playFanfare(); say(isDeposit(h) ? VOICE.roomLeft() : VOICE.roomHomeSold());
-    tell(`${h.name}${isDeposit(h) ? ' 보증금' : ' 값으로'} ${fmtBig(won)}을 받았어요${things.length ? `. 가구 ${things.length}개는 보관함에 있어요` : ''}`);
+    tell(`${h.name}${isDeposit(h) ? ' 보증금' : ' 값으로'} ${fmtBig(won)}을 받았어요${n ? `. 가구 ${n}개는 보관함에 있어요` : ''}`);
     if (here) moveIn(go.id); else sync();
+  };
+  // 갈아타기: 지금 집을 판 돈(잔금)에 가진 돈을 보태 새 집을 사고 한 번에 이사 간다. 한 채뿐일 때와, 새 집을 살 돈이 모자랄 때
+  const unlocked = (h) => { const st = S.current, i = HOMES.indexOf(h); return !st.homes.includes(h.id) && (i === 0 || st.had.includes(h.id) || st.had.includes(HOMES[i - 1].id)); };
+  const canSwap = (from, to) => !!from && from.id !== to.id && canPay(to.price, shopMoney() + homeBack(from));
+  const toSwapPaper = (from, to) => { if (!canSwap(from, to)) { poor(to.price - homeBack(from)); return; } audio.playPopSound(); say(VOICE.roomSwapStamp()); setWant({ kind: 'swappaper', it: from, to }); };
+  const signSwap = () => {
+    const { it: h, to } = want || {}, st = S.current; if (!to || !st.homes.includes(h.id) || !unlocked(to) || !canSwap(h, to)) return; setWant(null);
+    const n = giveUp(h); refund(homeBack(h)); pay(to.price);
+    st.homes.push(to.id); if (!st.had.includes(to.id)) st.had.push(to.id); st.layouts[to.id] = freshLayout(to.id); st.cur = to.id; saveRoom(st);
+    audio.playFreq(180, 'triangle', 0.2, 0.5); audio.playFanfare(); say(VOICE.roomBuyHome(to)); moveIn(to.id);
+    tell(`${h.name}에서 ${to.name}, 이사 끝!${n ? ` 가구 ${n}개는 보관함에 있어요` : ''}`);
   };
   // 안 사는 집 세주기: 세입자 고르기 → 다달이 월세
   const askLet = (h) => { audio.playPopSound(); say(VOICE.roomRentAsk()); setWant({ kind: 'let', it: h, who: applicants(rent) }); };
@@ -891,7 +906,18 @@ export default function RoomGame({ audio, speak, onClose }) {
           <dl><dt>집</dt><dd>{want.it.name}</dd><dt>{want.it.deal}</dt><dd>{fmtBig(want.it.price)}</dd>{homeFee(want.it) > 0 && <><dt>중개 수수료</dt><dd className="is-left">{fmtBig(homeFee(want.it))}</dd></>}<dt>받는 돈</dt><dd className="is-get">{fmtBig(homeBack(want.it))}</dd></dl>
           <span className="room-warn">도장을 찍으면 이 집은 이제 유나 집이 아니에요.</span>
           <div><button onClick={noBuy}>더 생각할래요</button><StampButton onStart={() => audio.playFreq(330, 'sine', 0.1, 0.25)} onDone={signSell} /></div></div></div>}
-        {want && !['let', 'out', 'contract', 'sellhome', 'sellpaper'].includes(want.kind) && <div className="room-ask" onClick={noBuy}>
+        {want && want.kind === 'swap' && <div className="room-ask" onClick={noBuy}><div role="dialog" aria-label="이사 갈 집 고르기" className="is-wide" onClick={(e) => e.stopPropagation()}>
+          <h3>어느 집으로 이사 갈까요?</h3>
+          <span className="room-warn">{want.it.name}{isDeposit(want.it) ? ' 보증금' : ' 판 돈'} {fmtBig(homeBack(want.it))}에 가진 돈 {fmtBig(ui.money)}을 보태서 사요.</span>
+          <div className="room-swap">{HOMES.filter(x => x.id !== want.it.id && unlocked(x)).reverse().map(x => { const ok = canSwap(want.it, x); return <button key={x.id} className={ok ? '' : 'is-poor'} onClick={() => toSwapPaper(want.it, x)}><img src={`/room/thumb/home_${x.id}.jpg`} alt="" /><strong>{x.name}</strong><span>{ok ? fmtBig(x.price) : '돈이 모자라요'}</span></button>; })}</div>
+          <div><button onClick={noBuy}>이사 안 갈래요</button></div></div></div>}
+        {want && want.kind === 'swappaper' && (() => { const back = homeBack(want.it), left = ui.money + back - want.to.price; return <div className="room-ask" onClick={noBuy}><div role="dialog" aria-label="갈아타기 계약서" className="room-paper" onClick={(e) => e.stopPropagation()}>
+          <h3>집 팔고 이사 가는 계약서</h3>
+          <div className="room-move"><img src={`/room/thumb/home_${want.it.id}.jpg`} alt="" /><b>➜</b><img src={`/room/thumb/home_${want.to.id}.jpg`} alt="" /></div>
+          <dl><dt>{want.it.name}{isDeposit(want.it) ? ' 보증금' : ' 판 돈'}</dt><dd className="is-get">+{fmtBig(back)}</dd><dt>{want.to.name} {want.to.deal}</dt><dd className="is-left">-{fmtBig(want.to.price)}</dd><dt>이사하고 남는 돈</dt><dd>{fmtBig(left)}</dd></dl>
+          <span className="room-warn">{homeFee(want.it) > 0 ? `판 돈은 중개 수수료 ${fmtBig(homeFee(want.it))}을 뺀 값이에요. ` : ''}가구는 보관함으로 가요.</span>
+          <div><button onClick={noBuy}>더 생각할래요</button><StampButton onStart={() => audio.playFreq(330, 'sine', 0.1, 0.25)} onDone={signSwap} /></div></div></div>; })()}
+        {want && !['let', 'out', 'contract', 'sellhome', 'sellpaper', 'swap', 'swappaper'].includes(want.kind) && <div className="room-ask" onClick={noBuy}>
           <div role="dialog" aria-label={`${want.it.name} 사기`} onClick={(e) => e.stopPropagation()}>
             {want.kind === 'skin' ? <i style={want.it.tex || want.it.art ? { ...skinCss(want.it) } : { background: want.it.color }} />
               : <img src={`/room/thumb/${want.kind === 'home' ? 'home_' : want.kind === 'pet' ? 'p_' : want.kind === 'outfit' ? 'o_' : want.kind === 'hat' ? 'h_' : ''}${want.it.id}.jpg`} alt="" />}
@@ -899,10 +925,11 @@ export default function RoomGame({ audio, speak, onClose }) {
             <p><img src="/room/thumb/ui_money.png" alt="" />{want.it.deal ? `${want.it.deal} ` : ''}{fmtBig(want.kind === 'sell' ? usedPrice(want.it) : want.it.price)}</p>
             {want.why && <span className="room-warn">{want.why.name} 친구가 살 집이에요. 방에 놓으면 데려올 수 있어요.</span>}
             {want.kind === 'sell' && <span className="room-warn">🥕 당근에 올리면 이웃이 사 가요. 산 값 {fmtWon(want.it.price)}의 절반을 받아요.</span>}
-            {want.kind === 'home' && <span className="room-warn">지금 가진 돈 {fmtBig(ui.money)}{canPay(want.it.price, ui.money) ? `, 사면 ${fmtBig(ui.money - want.it.price)}이 남아요` : ''}</span>}
+            {want.kind === 'home' && <span className="room-warn">지금 가진 돈 {fmtBig(ui.money)}{canPay(want.it.price, ui.money) ? `, 사면 ${fmtBig(ui.money - want.it.price)}이 남아요` : canSwap(home, want.it) ? `. ${attachJosa(home.name, '을/를')} ${isDeposit(home) ? '빼면' : '팔면'} 이사 갈 수 있어요!` : ''}</span>}
             <div>
               <button onClick={noBuy}>{want.kind === 'sell' ? '안 팔래요' : '안 살래요'}</button>
               {want.kind === 'sell' ? <button className="is-buy" onClick={doBuy}>팔기</button>
+                : want.kind === 'home' && !canPay(want.it.price, ui.money) && canSwap(home, want.it) ? <button className="is-buy is-swap" onClick={() => toSwapPaper(home, want.it)}>지금 집 {isDeposit(home) ? '빼고' : '팔고'} 이사</button>
                 : <button className={canPay(want.it.price, ui.money) ? 'is-buy' : 'is-poor'} onClick={want.kind === 'home' ? toContract : doBuy}>{canPay(want.it.price, ui.money) ? (want.kind === 'home' ? '계약하기' : '사기') : '돈이 모자라요'}</button>}
             </div>
           </div>

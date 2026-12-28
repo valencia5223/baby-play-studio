@@ -105,6 +105,12 @@
 .room-home p.room-let { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px; border-radius: 16px; background: #e6f4ea; } .room-home p.room-let img { width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; } .room-home p.room-let span { color: #1b5b3b; }
 /* 집 팔기: 사진 오른쪽 위 */
 .room-home { position: relative; } .room-home button.room-sell { position: absolute; top: 10px; right: 10px; margin: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; color: #b3261e; font-size: 1rem; box-shadow: 0 0 0 1px var(--line); }
+/* 갈아타기 */
+.room-ask > div.is-wide { width: min(680px, 100%); }
+.room-ask > div > .room-swap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-height: 46vh; overflow-y: auto; }
+.room-ask .room-swap button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px 12px; min-width: 0; } .room-swap img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin-bottom: 4px; } .room-swap strong { font-family: var(--display); font-weight: 400; font-size: 1.15rem; } .room-swap span { font-size: 1.05rem; color: var(--leaf); } .room-swap .is-poor img { filter: grayscale(1) opacity(0.5); } .room-swap .is-poor span { color: var(--ink-2); }
+.room-ask > div > .room-move { align-items: center; } .room-move img { flex: 1; width: 0; min-width: 0; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; } .room-move b { font-size: 1.6rem; color: var(--leaf); }
+.room-ask button.is-swap { font-size: 1.2rem; }
 .room-paper dd.is-get { color: var(--leaf); }
 .room-home .room-two { display: flex; gap: 8px; margin: 0 12px 12px; } .room-home .room-two button { flex: 1; margin: 0; }
 .room-warn { font-size: 1.08rem; line-height: 1.45; text-align: center; color: var(--ink); word-break: keep-all; }
