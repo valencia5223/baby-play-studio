@@ -3,7 +3,7 @@
 //  - 조작: 가구를 끌면 옮기기, 콕 누르면 고르기(돌리기·넣어 두기) + 유나가 와서 쓴다, 빈 곳을 끌면 둘러보기, 두 손가락은 확대
 //  - 아이패드 프로 1세대 기준 성능: 그림자는 가구가 바뀔 때만 한 번 계산(autoUpdate 끔), 바뀐 것이 없으면 다시 그리지 않고
 //    유나만 움직일 땐 30프레임(한동안 안 만지면 15), 느리면 해상도를 한 단계씩 낮춤, 창을 열면 그리기를 멈춤
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { attachJosa, VOICE } from './voiceLines.js';
@@ -60,6 +60,10 @@ const N = { c: 523.25, d: 587.33, e: 659.25, f: 698.46, g: 783.99, a: 880, b: 98
 const STAR = 'c1 c1 g1 g1 a1 a1 g2 f1 f1 e1 e1 d1 d1 c2'.split(' '), DANCE = 'e1 g1 a1 g1 e1 g1 a2 c1 e1 g1 e1 d1 e1 c2 e1 g1 a1 C1 a1 g1 e2'.split(' ');
 
 // 집 계약 도장: 1.4초 동안 꾹 누르고 있어야 산다 (스쳐서 비싼 집을 사지 않게)
+// 두 집을 같은 거리에서 찍은 사진으로 나란히: 얼마나 넓어지는지 한눈에
+function SizeUp({ from, to }) {
+  return <div className="room-move">{[from, to].map((h, i) => <Fragment key={h.id}>{i > 0 && <b>➜</b>}<figure><img src={`/room/thumb/size_${h.id}.jpg`} alt="" /><figcaption>{h.name} <em>{h.py}평</em></figcaption></figure></Fragment>)}</div>;
+}
 function StampButton({ onDone, onStart }) {
   const [on, setOn] = useState(false), T = useRef(0);
   const stop = () => { clearTimeout(T.current); setOn(false); };
@@ -153,7 +157,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       freeSpot(A);
       if (P && P.fix) {   // 물 내리고 손 씻기
         audio.playNoise(1.3, 0.22, 700); floatAt(P, '💦'); const K = g.H.sink;
-        walkTo(K.x, K.z + 0.5, () => { A.rot = Math.PI; audio.playNoise(0.9, 0.12, 2200); [0, 350, 700].forEach(ms => later(() => float('🫧', 1, A), ms)); if (A === Y) say(VOICE.roomHands()); later(() => happy(1.6, A), 1200); }, A);
+        walkTo(K.x + Math.sin(K.r) * 0.5, K.z + Math.cos(K.r) * 0.5, () => { A.rot = K.r + Math.PI; audio.playNoise(0.9, 0.12, 2200); [0, 350, 700].forEach(ms => later(() => float('🫧', 1, A), ms)); if (A === Y) say(VOICE.roomHands()); later(() => happy(1.6, A), 1200); }, A);
       }
       g.dirty = true;
     };
@@ -413,7 +417,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       }
       const x0 = P.x, z0 = P.z;
       if (P.on) { const T = g.items.find(o => o.uid === P.on); for (let r = 0.05; r < 1.2; r += 0.06) for (let a = 0; a < 16; a++) { const x = x0 + Math.cos(a / 16 * TAU) * r, z = z0 + Math.sin(a / 16 * TAU) * r; if (T && inside(box(T), x, z, 0.05) && fits(P, x, z)) { P.x = x; P.z = z; return true; } } P.on = null; P.y = 0; }
-      for (let r = 0; r < 13; r += 0.12) for (let a = 0; a < 20; a++) { const [x, z] = limit(P, x0 + Math.cos(a / 20 * TAU) * r, z0 + Math.sin(a / 20 * TAU) * r); if (fits(P, x, z)) { P.x = x; P.z = z; return true; } }
+      for (let r = 0; r < 18; r += 0.12) for (let a = 0; a < 20; a++) { const [x, z] = limit(P, x0 + Math.cos(a / 20 * TAU) * r, z0 + Math.sin(a / 20 * TAU) * r); if (fits(P, x, z)) { P.x = x; P.z = z; return true; } }
       return false;
     };
     const holdKids = (P) => { P.rel = kids(P).map(c => { const dx = c.x - P.x, dz = c.z - P.z, cs = Math.cos(P.r), s = Math.sin(P.r); return { c, x: dx * cs - dz * s, z: dx * s + dz * cs, r: c.r - P.r }; }); };
@@ -454,7 +458,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       if (!P.it.mid) for (const tall of P.h > 0.95 ? [1, 0] : [0]) {   // 키 큰 가구는 먼저 창을 가리지 않는 자리로
         const clear = (s, c) => !tall || !g.H.blocks[s].some(q => c - P.w / 2 < q[1] && c + P.w / 2 > q[0] && q[3] > 1.3);
         P.r = 0; for (let x = -h.w / 2 + P.w / 2 + 0.05; x < h.w / 2 - P.w / 2; x += 0.1) { P.x = x; P.z = -h.d / 2 + P.d / 2 + 0.03; if (clear('b', x) && fits(P)) return true; }
-        P.r = Math.PI / 2; for (let z = -h.d / 2 + P.w / 2 + 0.05; z < h.d / 2 - 1.15 - P.w / 2; z += 0.1) { P.z = z; P.x = -h.w / 2 + P.d / 2 + 0.03; if (clear('l', z) && fits(P)) return true; }
+        P.r = Math.PI / 2; for (let z = -h.d / 2 + P.w / 2 + 0.05; z < h.d / 2 - P.w / 2; z += 0.1) { P.z = z; P.x = -h.w / 2 + P.d / 2 + 0.03; if (clear('l', z) && fits(P)) return true; }
         P.r = 0;
       }
       P.x = 0; P.z = 0.2; return settle(P);
@@ -483,9 +487,10 @@ export default function RoomGame({ audio, speak, onClose }) {
       g.items.forEach(P => { if (P.on && !g.items.some(o => o.uid === P.on)) { P.on = null; P.y = 0; if (P.blob) P.blob.visible = true; settle(P); place(P); } });
       // 나중에 생긴 붙박이(변기)와 겹친 가구는 옆으로, 자리가 없으면 보관함으로
       const bump = g.items.filter(P => !P.on && (P.it.kind === 'floor' || P.it.kind === 'top') && [...H.solids, ...H.keeps].some(q => overlap(box(P), q)));
-      bump.forEach(P => { holdKids(P); if (settle(P)) { place(P); moveKids(P); } else { removeItem(P); S.current.stash.push(P.id); } }); if (bump.length) store();
-      const R = Math.max(home.w, home.d); sun.position.set(-7.2, 7.4, -5.6); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -R * 0.85, right: R * 0.85, top: R * 0.8, bottom: -R * 0.8, near: 1, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
-      Y.x = 0.3; Y.z = home.d * 0.28; Y.mode = 'idle'; const f = flood(); if (f) { const p = f.pt(f.q[0]); Y.x = p.x; Y.z = p.z; } visiting = visiting.slice(0, home.guests); visiting.forEach(v => guestIn(v, 0, true)); S.current.pets.slice(0, home.pets).forEach(p => petIn(p.id)); Y.w.visible = Y.blob.visible = true;
+      bump.forEach(P => { holdKids(P); if (settle(P)) { place(P); moveKids(P); } else { removeItem(P); S.current.stash.push(P.id); } }); 
+      const off = g.items.filter(P => P.it.kind === 'wall' && !fits(P)); off.forEach(P => { if (settle(P)) place(P); else { removeItem(P); S.current.stash.push(P.id); } }); if (bump.length || off.length) store();   // 창·문 자리와 겹친 벽 장식도
+      const R = Math.max(home.w, home.d); const far = Math.max(1, R / 12); sun.position.set(-7.2 * far, 7.4 * far, -5.6 * far); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -R * 0.85, right: R * 0.85, top: R * 0.8, bottom: -R * 0.8, near: 1, far: 26 * far }); sun.shadow.camera.updateProjectionMatrix();
+      [Y.x, Y.z] = [[0.3, home.d * 0.28], [0, 0.4], [-1.5, 0], [0, -home.d * 0.2]].find(([x, z]) => !home.rooms.some(({ r: [a, b, c, e] }) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < e + 0.4)) || [0, 0]; Y.mode = 'idle'; const f = flood(); if (f) { const p = f.pt(f.q[0]); Y.x = p.x; Y.z = p.z; } visiting = visiting.slice(0, home.guests); visiting.forEach(v => guestIn(v, 0, true)); S.current.pets.slice(0, home.pets).forEach(p => petIn(p.id)); Y.w.visible = Y.blob.visible = true;
       g.zoom = 1.15; g.near = true; g.ox = g.oz = 0; g.px = Y.x; g.pz = Y.z; g.yaw = 40 * DEG; g.pitch = 42 * DEG; H.setView(g.yaw); fitCam(); applyLight(); reshadow(); setUi(u => ({ ...u, busy: false, near: true }));   // 처음에는 유나 가까이에서 시작한다 (집 전체는 버튼으로)
     };
 
@@ -494,11 +499,11 @@ export default function RoomGame({ audio, speak, onClose }) {
     const aim = (dist) => { const h = g.home; look.set(g.px, (h ? h.h * 0.2 : 1) * (g.near ? 0.7 : 1), g.pz); camera.position.set(look.x + Math.sin(g.yaw) * Math.cos(g.pitch) * dist, look.y + Math.sin(g.pitch) * dist, look.z + Math.cos(g.yaw) * Math.cos(g.pitch) * dist); camera.lookAt(look); camera.updateMatrixWorld(); };
     const fitCam = () => {   // 방 전체가 딱 들어오는 거리
       if (!g.home) return; const cl = !!g.closet; if (cl) camera.clearViewOffset(); const { w, d, h } = g.home, pts = [[-1, -1, 0], [1, -1, 0], [-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]].map(([x, z, y]) => new THREE.Vector3(x * w / 2, y * h, z * d / 2));
-      const { yaw, pitch, px, pz } = g; g.px = g.pz = 0; g.yaw = 40 * DEG; g.pitch = 42 * DEG; let lo = 3, hi = 40;
+      const { yaw, pitch, px, pz } = g; g.px = g.pz = 0; g.yaw = 40 * DEG; g.pitch = 42 * DEG; let lo = 3, hi = 60;
       for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; aim(m); const ok = pts.every(p => { tmp.copy(p).project(camera); return Math.abs(tmp.x) < 0.95 && Math.abs(tmp.y) < 0.9; }); if (ok) hi = m; else lo = m; }
       g.yaw = yaw; g.pitch = pitch; g.dist = hi * (g.home.see || 1); g.px = px; g.pz = pz; if (cl) lift(); g.dirty = true;
     };
-    const nearZoom = () => clamp((g.closet ? 4.3 : 7.4) / g.dist * g.zoom, 0.2, 1);   // 유나 둘레 3m 쯤이 보이는 거리
+    const nearZoom = () => clamp((g.closet ? 4.3 : 7.4) / g.dist * g.zoom, 0.1, 1);   // 유나 둘레 3m 쯤이 보이는 거리
     let dprI = 0;
     const resize = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); };
     const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
@@ -524,7 +529,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const onMove = (e) => {
       if (!ptrs.has(e.pointerId) || !act) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); g.lastTouch = performance.now();
-      if (act.pinch) { if (ptrs.size < 2) return; const [a, b] = [...ptrs.values()]; g.zoom = clamp(act.zoom * act.pinch / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.22, 1.15);
+      if (act.pinch) { if (ptrs.size < 2) return; const [a, b] = [...ptrs.values()]; g.zoom = clamp(act.zoom * act.pinch / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.14, 1.15);
         if (!g.near) {   // 두 손가락으로 끌면 화면이 옆으로 움직인다
           const k = g.dist * g.zz * 2 * Math.tan(camera.fov * DEG / 2) / wrap.clientHeight, mx = ((a.x + b.x) / 2 - act.mx) * k, my = ((a.y + b.y) / 2 - act.my) * k / Math.max(0.35, Math.sin(g.pitch)), cs = Math.cos(g.yaw), sn = Math.sin(g.yaw);
           g.ox = clamp(act.ox - mx * cs - my * sn, -g.home.w / 2, g.home.w / 2); g.oz = clamp(act.oz + mx * sn - my * cs, -g.home.d / 2, g.home.d / 2);
@@ -565,7 +570,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       else if (g.H && g.H.toilet && (aimRay(e), ray.intersectObject(g.H.toilet.g, true).length)) { select(null); audio.playFreq(660, 'sine', 0.07, 0.25); if (!(Y.act && Y.act.fix)) { const T = g.H.toilet; goUse({ ...T, fix: true, uid: 'wc', y: 0, on: null, grp: T.g, h: 0.75, body: T.g, it: { act: 'wc', kind: 'floor' } }, Y); } }
       else { select(null); aimRay(e); const p = floorAt(0), h = g.home; if (p && Math.abs(p.x) < h.w / 2 && Math.abs(p.z) < h.d / 2) { if (Y.mode === 'act') getUp(); walkTo(p.x, p.z); } }
     };
-    const onWheel = (e) => { e.preventDefault(); g.zoom = clamp(g.zoom * (1 + e.deltaY * 0.0009), 0.22, 1.15); g.dirty = true; g.lastTouch = performance.now(); };
+    const onWheel = (e) => { e.preventDefault(); g.zoom = clamp(g.zoom * (1 + e.deltaY * 0.0009), 0.14, 1.15); g.dirty = true; g.lastTouch = performance.now(); };
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp); cv.addEventListener('wheel', onWheel, { passive: false });
 
     // ── 매 프레임 ──
@@ -639,7 +644,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         g.zz = Math.abs(z - g.zz) < 0.002 ? z : g.zz + (z - g.zz) * (act ? 1 : k * 1.6);
       }
       if (g.H.setView(g.yaw)) { g.dirty = true; g.items.forEach(P => { if (P.it.kind === 'wall') P.grp.visible = g.H.sides[P.side || 'b'].see; }); }
-      g.H.doors.forEach(D => { const near = everyone().some(A => A.w.visible && Math.abs(A.x - D.x) < 0.55 && Math.abs(A.z - D.z) < 0.7); D.a += ((near ? 1.75 : 0) - D.a) * Math.min(1, dt * 6); if (near && !D.on) audio.playFreq(300, 'triangle', 0.08, 0.1); D.on = near; D.leaf.rotation.y = D.a; });   // 방문: 가까이 가면 안쪽으로 열린다
+      g.H.doors.forEach(D => { const near = everyone().some(A => A.w.visible && Math.abs(A.x - D.x) < (D.v ? 0.7 : 0.55) && Math.abs(A.z - D.z) < (D.v ? 0.55 : 0.7)); D.a += ((near ? 1.75 : 0) - D.a) * Math.min(1, dt * 6); if (near && !D.on) audio.playFreq(300, 'triangle', 0.08, 0.1); D.on = near; D.leaf.rotation.y = D.a; });   // 방문: 가까이 가면 안쪽으로 열린다
       aim(g.dist * g.zz);
       const lv = g.items.filter(lively), sig = lv.map(P => P.uid).join(), swap = sig !== moving; moving = sig;
       kept = still.draw(camera, [...everyone().flatMap(A => [A.w, A.blob]), ...g.fx, toy, bowl, ring, g.H.fire, waterMesh(), ...lv.map(P => P.grp)], dirty || g.dirty || swap || renderer.shadowMap.needsUpdate); g.dirty = false;
@@ -659,7 +664,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       dress: () => { if (!Y.clothes) return; Y.clothes.set(S.current.closet.wear).then(() => { if (!alive) return; float('✨', 3); Y.happy = 0; Y.rot0 = g.yaw; Y.twirl = 1.3; g.dirty = true; g.lastTouch = performance.now(); }).catch(() => tell('옷을 가져오지 못했어요. 인터넷 연결을 확인해 주세요')); },
       noWho: () => pickWho(null), petIn: (id) => { if (g.home) petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
-      add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; if (g.near) { g.near = false; g.zoom = 1; setUi(u => ({ ...u, near: false })); } popIn(P); place(P); P.isNew = true; select(P, true); reshadow(); store(); happy(1.6); return true; },
+      add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; if (g.near) { g.near = false; g.zoom = 1 / g.home.see; setUi(u => ({ ...u, near: false })); } popIn(P); place(P); P.isNew = true; select(P, true); reshadow(); store(); happy(1.6); return true; },
       turn: () => { const P = g.sel; if (!P) return; clearOff(P); holdKids(P); const from = { x: P.x, z: P.z, r: P.r, on: P.on, y: P.y }; P.r = (P.r + Math.PI / 4) % TAU; const [x, z] = limit(P, P.x, P.z); if (!P.on) { P.x = x; P.z = z; } if (!settle(P)) Object.assign(P, from); if (P.blob) P.blob.visible = !P.on; place(P); moveKids(P); audio.playFreq(740, 'triangle', 0.08, 0.3); if (P.glow) applyLight(); reshadow(); store(); },
       stash: () => { const P = g.sel; if (!P) return; if (P.it.act === 'cage' && g.pets.some(A => cageOf(A) === P)) later(() => tell('사육장을 다시 놓으면 반려동물이 돌아와요'), 3400); removeItem(P); S.current.stash.push(P.id); select(null); applyLight(); reshadow(); store(); saveRoom(S.current); audio.playPopSound(); say(VOICE.roomStash()); sync(); },
       near: () => { g.near = !g.near; g.zoom = 1; g.ox = g.oz = 0; g.dirty = true; g.lastTouch = performance.now(); audio.playPopSound(); setUi(u => ({ ...u, near: g.near })); },
@@ -671,7 +676,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       skin: async (part, id) => { S.current.layouts[g.home.id][part] = id; saveRoom(S.current); if (g.H) await g.H.setSkin(part, id); g.dirty = true; happy(1.6); },
       wake: () => { g.dirty = true; g.lastTouch = performance.now(); }
     };
-    if (import.meta.env.DEV) window.__room = Object.assign(E.current, { makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp, still, stat: () => ({ kept, step, dprI }) });
+    if (import.meta.env.DEV) window.__room = Object.assign(E.current, { flood, blockers, inside, floorMap, makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp, still, stat: () => ({ kept, step, dprI }) });
     if (S.current.cur) openHome(S.current.cur); else { setUi(u => ({ ...u, busy: false })); say(VOICE.roomHello()); }
     const hidden = () => { g.dirty = true; last = performance.now(); }; document.addEventListener('visibilitychange', hidden);
     return () => {
@@ -692,7 +697,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     if (!canPay(h.price)) { poor(h.price); return; } if (!pay(h.price)) return;
     const first = !S.current.homes.length; S.current.homes.push(h.id); if (!S.current.had.includes(h.id)) S.current.had.push(h.id); S.current.layouts[h.id] = freshLayout(h.id);
     if (first) S.current.stash.push(GIFT_ITEM);
-    audio.playFanfare(); say(VOICE.roomBuyHome(h)); moveIn(h.id);
+    audio.playFanfare(); say(VOICE.roomBuyHome(h)); const from = HOME_BY_ID[S.current.cur]; moveIn(h.id); if (from) setWant({ kind: 'moved', it: from, to: h });
     if (first) tell('이사 선물로 구름 침대를 보관함에 넣어 뒀어요');
   };
   // 집은 한 번 더: 남는 돈을 보여 주고 → 계약서에 도장을 꾹
@@ -726,7 +731,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const { it: h, to } = want || {}, st = S.current; if (!to || !st.homes.includes(h.id) || !unlocked(to) || !canSwap(h, to)) return; setWant(null);
     const n = giveUp(h); refund(homeBack(h)); pay(to.price);
     st.homes.push(to.id); if (!st.had.includes(to.id)) st.had.push(to.id); st.layouts[to.id] = freshLayout(to.id); st.cur = to.id; saveRoom(st);
-    audio.playFreq(180, 'triangle', 0.2, 0.5); audio.playFanfare(); say(VOICE.roomBuyHome(to)); moveIn(to.id);
+    audio.playFreq(180, 'triangle', 0.2, 0.5); audio.playFanfare(); say(VOICE.roomBuyHome(to)); moveIn(to.id); setWant({ kind: 'moved', it: h, to });
     tell(`${h.name}에서 ${to.name}, 이사 끝!${n ? ` 가구 ${n}개는 보관함에 있어요` : ''}`);
   };
   // 안 사는 집 세주기: 세입자 고르기 → 다달이 월세
@@ -851,7 +856,7 @@ export default function RoomGame({ audio, speak, onClose }) {
             {HOMES.map((h, i) => {
               const own = s.homes.includes(h.id), let1 = rent.lets[h.id], here = h.id === ui.cur, lock = !own && i > 0 && !s.had.includes(h.id) && !s.had.includes(HOMES[i - 1].id), can = canPay(h.price, ui.money);
               return <div key={h.id} className={`room-home${lock ? ' is-lock' : ''}${here ? ' is-here' : ''}`}>
-                <img src={`/room/thumb/home_${h.id}.jpg`} alt="" />
+                <img src={`/room/thumb/size_${h.id}.jpg`} alt="" />
                 {own && <button className="room-sell" onClick={() => askSellHome(h)}>{isDeposit(h) ? '방 빼기' : '집 팔기'}</button>}
                 <div><strong>{h.name}</strong><em><b>{h.deal}</b>{h.size}</em><span>{h.desc}</span>
                   {own && !here && !let1 && <p className="room-let is-villa"><span>유나 별장이에요. 언제든 놀러 갈 수 있어요.</span></p>}
@@ -906,18 +911,22 @@ export default function RoomGame({ audio, speak, onClose }) {
           <dl><dt>집</dt><dd>{want.it.name}</dd><dt>{want.it.deal}</dt><dd>{fmtBig(want.it.price)}</dd>{homeFee(want.it) > 0 && <><dt>중개 수수료</dt><dd className="is-left">{fmtBig(homeFee(want.it))}</dd></>}<dt>받는 돈</dt><dd className="is-get">{fmtBig(homeBack(want.it))}</dd></dl>
           <span className="room-warn">도장을 찍으면 이 집은 이제 유나 집이 아니에요.</span>
           <div><button onClick={noBuy}>더 생각할래요</button><StampButton onStart={() => audio.playFreq(330, 'sine', 0.1, 0.25)} onDone={signSell} /></div></div></div>}
+        {want && want.kind === 'moved' && (() => { const n = want.to.py - want.it.py, go = () => { audio.playPopSound(); say(n > 2 ? VOICE.roomBigger() : n < -2 ? VOICE.roomSmaller() : VOICE.roomMove()); setWant(null); }; return <div className="room-ask" onClick={go}><div role="dialog" aria-label="이사 왔어요" className="is-wide" onClick={(e) => e.stopPropagation()}>
+          <h3>{n > 2 ? `${n}평 더 넓어졌어요!` : n < -2 ? '아담한 집으로 이사 왔어요!' : '크기는 비슷해도 구조가 달라요!'}</h3>
+          <SizeUp from={want.it} to={want.to} />
+          <div><button className="is-buy" onClick={go}>새 집 구경하기</button></div></div></div>; })()}
         {want && want.kind === 'swap' && <div className="room-ask" onClick={noBuy}><div role="dialog" aria-label="이사 갈 집 고르기" className="is-wide" onClick={(e) => e.stopPropagation()}>
           <h3>어느 집으로 이사 갈까요?</h3>
           <span className="room-warn">{want.it.name}{isDeposit(want.it) ? ' 보증금' : ' 판 돈'} {fmtBig(homeBack(want.it))}에 가진 돈 {fmtBig(ui.money)}을 보태서 사요.</span>
-          <div className="room-swap">{HOMES.filter(x => x.id !== want.it.id && unlocked(x)).reverse().map(x => { const ok = canSwap(want.it, x); return <button key={x.id} className={ok ? '' : 'is-poor'} onClick={() => toSwapPaper(want.it, x)}><img src={`/room/thumb/home_${x.id}.jpg`} alt="" /><strong>{x.name}</strong><span>{ok ? fmtBig(x.price) : '돈이 모자라요'}</span></button>; })}</div>
+          <div className="room-swap">{HOMES.filter(x => x.id !== want.it.id && unlocked(x)).reverse().map(x => { const ok = canSwap(want.it, x); return <button key={x.id} className={ok ? '' : 'is-poor'} onClick={() => toSwapPaper(want.it, x)}><img src={`/room/thumb/size_${x.id}.jpg`} alt="" /><strong>{x.name}</strong><span>{x.py}평, {ok ? fmtBig(x.price) : '돈이 모자라요'}</span></button>; })}</div>
           <div><button onClick={noBuy}>이사 안 갈래요</button></div></div></div>}
         {want && want.kind === 'swappaper' && (() => { const back = homeBack(want.it), left = ui.money + back - want.to.price; return <div className="room-ask" onClick={noBuy}><div role="dialog" aria-label="갈아타기 계약서" className="room-paper" onClick={(e) => e.stopPropagation()}>
           <h3>집 팔고 이사 가는 계약서</h3>
-          <div className="room-move"><img src={`/room/thumb/home_${want.it.id}.jpg`} alt="" /><b>➜</b><img src={`/room/thumb/home_${want.to.id}.jpg`} alt="" /></div>
+          <SizeUp from={want.it} to={want.to} />
           <dl><dt>{want.it.name}{isDeposit(want.it) ? ' 보증금' : ' 판 돈'}</dt><dd className="is-get">+{fmtBig(back)}</dd><dt>{want.to.name} {want.to.deal}</dt><dd className="is-left">-{fmtBig(want.to.price)}</dd><dt>이사하고 남는 돈</dt><dd>{fmtBig(left)}</dd></dl>
           <span className="room-warn">{homeFee(want.it) > 0 ? `판 돈은 중개 수수료 ${fmtBig(homeFee(want.it))}을 뺀 값이에요. ` : ''}가구는 보관함으로 가요.</span>
           <div><button onClick={noBuy}>더 생각할래요</button><StampButton onStart={() => audio.playFreq(330, 'sine', 0.1, 0.25)} onDone={signSwap} /></div></div></div>; })()}
-        {want && !['let', 'out', 'contract', 'sellhome', 'sellpaper', 'swap', 'swappaper'].includes(want.kind) && <div className="room-ask" onClick={noBuy}>
+        {want && !['let', 'out', 'contract', 'sellhome', 'sellpaper', 'swap', 'swappaper', 'moved'].includes(want.kind) && <div className="room-ask" onClick={noBuy}>
           <div role="dialog" aria-label={`${want.it.name} 사기`} onClick={(e) => e.stopPropagation()}>
             {want.kind === 'skin' ? <i style={want.it.tex || want.it.art ? { ...skinCss(want.it) } : { background: want.it.color }} />
               : <img src={`/room/thumb/${want.kind === 'home' ? 'home_' : want.kind === 'pet' ? 'p_' : want.kind === 'outfit' ? 'o_' : want.kind === 'hat' ? 'h_' : ''}${want.it.id}.jpg`} alt="" />}

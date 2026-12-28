@@ -290,6 +290,8 @@ export const VOICE = {
   roomSellStamp: () => '집을 넘겨주려면 도장을 꾹 눌러 주세요!',
   roomHomeSold: () => '집을 팔았어요! 집값을 받았어요!',
   roomLeft: () => '방을 뺐어요! 보증금을 돌려받았어요!',
+  roomBigger: () => '우아! 집이 더 넓어졌어요!',
+  roomSmaller: () => '작지만 아늑한 집이에요!',
   roomSwapAsk: () => '이 집을 팔고 어느 집으로 이사 갈까요?',
   roomSwapStamp: () => '집을 팔고 새 집으로 이사 가요! 도장을 꾹 눌러 주세요!',
   roomRentAsk: () => '이 집에 누가 살면 좋을까요?',
@@ -839,7 +841,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
     VOICE.shopNothing(), VOICE.shopMarket(), VOICE.shopNoMoney(), VOICE.shopShelfFull());
   for (let n = 1000; n <= TOTAL_MAX; n += 1000) lines.push(VOICE.shopTotal(n));
   BILLS.forEach(v => lines.push(VOICE.shopBill(v)));
-  lines.push(VOICE.roomHomeThink(), VOICE.roomStamp(), VOICE.roomHomeSellAsk(), VOICE.roomLeaveAsk(), VOICE.roomSellStamp(), VOICE.roomHomeSold(), VOICE.roomLeft(), VOICE.roomSwapAsk(), VOICE.roomSwapStamp(), VOICE.roomRentAsk(), VOICE.roomRentPaid());
+  lines.push(VOICE.roomHomeThink(), VOICE.roomStamp(), VOICE.roomHomeSellAsk(), VOICE.roomLeaveAsk(), VOICE.roomSellStamp(), VOICE.roomHomeSold(), VOICE.roomLeft(), VOICE.roomSwapAsk(), VOICE.roomBigger(), VOICE.roomSmaller(), VOICE.roomSwapStamp(), VOICE.roomRentAsk(), VOICE.roomRentPaid());
   ANIMAL_FRIENDS.forEach(f => lines.push(VOICE.roomRentIn(f), VOICE.roomRentOut(f)));
   lines.push(VOICE.roomCloset(), VOICE.roomWear(), VOICE.roomHello(), VOICE.roomMove(), VOICE.roomNeedMoney(), VOICE.roomSkin(), VOICE.roomStash(), VOICE.roomRefund(), VOICE.roomNight(), VOICE.roomSit(), VOICE.roomPotty(), VOICE.roomHands(), VOICE.roomSleep(), VOICE.roomNice());
   lines.push(VOICE.roomInvite(), VOICE.roomGuestHi(), VOICE.roomGuestBye(), VOICE.roomGuestFull(), VOICE.roomParty(), VOICE.roomSnack(), VOICE.roomPets(), VOICE.roomPetFull(), VOICE.roomPetFeed(), VOICE.roomPetWash(), VOICE.roomPetClean(), VOICE.roomPetBall());
