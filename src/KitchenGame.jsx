@@ -4796,7 +4796,7 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
   useEffect(() => {
     const cv = canvasRef.current; if (!cv) return undefined;
     let raf = 0, last = performance.now(); const t0 = last;
-    let eatCv = null;
+    let eatCv = null; const lastCv = canvasRef.current;
     if (import.meta.env.DEV) { cv.__k = true; window.__k = { get g() { return G.current; }, finish: () => finishCooking() }; }
     const loop = (now) => {
       const g = G.current;
@@ -5486,7 +5486,7 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); [canvasRef.current || lastCv, eatCv, bgCache && bgCache.cv].forEach(o => { if (o) o.width = o.height = 0; }); bgCache = null; };   // 아이패드는 떠난 화면의 그림 메모리를 늦게 돌려줘서 바로 비운다
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 화면 (캔버스 + 버튼) ──

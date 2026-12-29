@@ -14,6 +14,7 @@ import { KITCHEN_GUESTS, GUEST_BY_ID } from './kitchenData.js';
 import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.jsx';
 import { drawYunaClerk } from './DanceGame.jsx';
 import { loadParents, drawParent, drawClerk, drawFriend, FR } from './martPeople.js';
+import { sprite, stampAt, refOf, freeCanvas } from './spriteBank.js';
 import { FRIEND_BY_ID } from './friendsData.js';
 import { drawThief, drawSanta, pickEvent, EV_FIRST, EV_EVERY, THIEF_HITS, THIEF_WAIT, THIEF_KINDS, THIEF_N, SANTA_WAIT, SANTA_KINDS, SANTA_N } from './martEvents.js';
 import LvPic from './LvPic.jsx';
@@ -115,19 +116,14 @@ function gdKiwi(c, u) {
 // 간식은 요리 놀이의 완성 그림, 포장 상품은 martArt.js
 const dish = (id) => (c, u) => { c.save(); c.scale(u * 2.3 / 150, u * 2.3 / 150); c.translate(-75, -60); drawMenuDish(c, id); c.restore(); };
 const OWN_FN = { tomato: gdTomato, apple: gdApple, egg: gdEgg, ...MART_FN, ...Object.fromEntries(COOK_IDS.map(id => [id, dish(menuOf(id))])) };
-const ownCache = new Map();
+const slow = { ms: 17, t: 0, cap: 2 };   // 한 화면 그리는 데 걸리는 시간(평균)과 지금 화질 (2 → 1.6 → 1.3배)
 let martName = '유나마트';   // 봉투에 쓰는 이름 (가게 크기마다 다르다)
 function drawGood(ctx, id, x, y, r, rot = 0, alpha = 1) {
   if (!OWN_FN[id]) {
     if (!rot && alpha === 1) { drawWhole(ctx, id, x, y, r); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= alpha; drawWhole(ctx, id, 0, 0, r); ctx.restore(); return;
   }
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), ref = Math.max(16, Math.min(240, Math.ceil(r * dpr / 8) * 8)), key = `${id}|${ref}`;
-  let cv = ownCache.get(key);
-  if (!cv) {
-    if (ownCache.size > 160) ownCache.clear();
-    cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(ref * 2.4); const c = cv.getContext('2d'); c.translate(cv.width / 2, cv.height / 2); OWN_FN[id](c, ref); ownCache.set(key, cv);
-  }
+  const ref = refOf(r), cv = sprite(`${id}|${ref}`, ref * 2.4, ref * 2.4, (c, v) => { c.translate(v.width / 2, v.height / 2); OWN_FN[id](c, ref); });
   const sc = r / ref;
   ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (alpha < 1) ctx.globalAlpha *= alpha;
   ctx.drawImage(cv, -cv.width / 2 * sc, -cv.height / 2 * sc, cv.width * sc, cv.height * sc); ctx.restore();
@@ -177,15 +173,18 @@ let fgCache = null;
 function drawCounterFg(ctx, W, H, L) {
   const key = `${W}x${H}|${L.lv}|${document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : 1}`;
   if (!fgCache || fgCache.key !== key) {
-    const cv = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const c = cv.getContext('2d'); c.scale(dpr, dpr); paintCounter(c, L);
-    fgCache = { key, cv };
+    if (fgCache) freeCanvas(fgCache.cv);
+    const top = Math.max(0, Math.floor(Math.min(L.ky, L.counterY) - L.S * 1.2)), cv = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5e6 / (W * (H - top))));   // 빈 위쪽은 그림판에서 뺀다
+    cv.width = Math.round(W * dpr); cv.height = Math.round((H - top) * dpr);
+    const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(0, -top); paintCounter(c, L);
+    fgCache = { key, cv, top };
   }
-  ctx.drawImage(fgCache.cv, 0, 0, W, H);
+  ctx.drawImage(fgCache.cv, 0, fgCache.top, W, H - fgCache.top);
 }
 // 빨간 플라스틱 장바구니: 손잡이·안쪽(뒤) → 물건 → 앞면(앞). 윗테두리 y - 0.3r, 바닥 y + 0.55r
-function basketBack(ctx, x, y, r, handle = true) {
+const basketBack = (ctx, x, y, r, handle = true) => stampAt(ctx, handle ? 'bkBack' : 'bkBack0', x, y, r, 2.8, (c, u) => paintBasketBack(c, 0, 0, u, handle));
+const basketFront = (ctx, x, y, r) => stampAt(ctx, 'bkFront', x, y, r, 2.8, (c, u) => paintBasketFront(c, 0, 0, u));
+function paintBasketBack(ctx, x, y, r, handle) {
   ctx.save(); ctx.lineCap = 'round';
   if (handle) {
     ctx.strokeStyle = '#991b1b'; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.ellipse(x, y - r * 0.3, r * 0.62, r * 0.85, 0, Math.PI * 1.02, Math.PI * 1.98); ctx.stroke();
@@ -195,7 +194,7 @@ function basketBack(ctx, x, y, r, handle = true) {
   ctx.fillStyle = lg(ctx, 0, y - r * 0.56, 0, y - r * 0.04, [[0, '#7f1d1d'], [1, '#b91c1c']]); ell(ctx, x, y - r * 0.3, r, r * 0.26); ctx.fill();
   ctx.restore();
 }
-function basketFront(ctx, x, y, r) {
+function paintBasketFront(ctx, x, y, r) {
   const top = y - r * 0.3, bot = y + r * 0.55;
   const shape = () => { ctx.beginPath(); ctx.moveTo(x - r, top); ctx.lineTo(x - r * 0.82, bot - r * 0.06); ctx.quadraticCurveTo(x - r * 0.8, bot, x - r * 0.72, bot); ctx.lineTo(x + r * 0.72, bot); ctx.quadraticCurveTo(x + r * 0.8, bot, x + r * 0.82, bot - r * 0.06); ctx.lineTo(x + r, top); ctx.ellipse(x, top, r, r * 0.26, 0, 0, Math.PI); ctx.closePath(); };
   ctx.save(); shadowOn(ctx, r * 0.15, r * 0.06); shape();
@@ -228,6 +227,10 @@ function drawBasket(ctx, x, y, r, items, hide = -1, qty = {}) {
 function drawCart(ctx, x, y, r, items, qty) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   items.forEach((id, i) => { const [dx, dy] = BASKET_SLOT[Math.min(i, 9)]; if (qty[id] > 1) drawGood(ctx, id, x + (dx + 0.16) * r, y + (dy - 0.24) * r, r * 0.36, 0.2); drawGood(ctx, id, x + dx * r, y + (dy - 0.1) * r, r * 0.38, dx * 0.4); });
+  ctx.restore(); stampAt(ctx, 'cart', x, y, r, 2.9, (c, u) => paintCart(c, 0, 0, u));
+}
+function paintCart(ctx, x, y, r) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const top = y - r * 0.42, bot = y + r * 0.36;
   const body = () => { ctx.beginPath(); ctx.moveTo(x - r * 1.12, top); ctx.lineTo(x + r * 1.12, top); ctx.lineTo(x + r * 0.86, bot); ctx.lineTo(x - r * 0.86, bot); ctx.closePath(); };
   body(); ctx.fillStyle = 'rgba(214,226,238,0.72)'; ctx.fill(); ctx.strokeStyle = '#7d8ea3'; ctx.lineWidth = r * 0.045;
@@ -256,6 +259,10 @@ function drawBag(ctx, x, y, r, items) {
   ctx.strokeStyle = 'rgba(203,213,225,0.95)'; ctx.lineWidth = r * 0.08;
   [-1, 1].forEach(k => { ctx.beginPath(); ctx.ellipse(x + k * r * 0.3, y - r * 0.45, r * 0.18, r * 0.42, 0, Math.PI, 0); ctx.stroke(); });
   items.slice(0, 3).forEach((id, i) => drawGood(ctx, id, x + (i - (Math.min(items.length, 3) - 1) / 2) * r * 0.42, y - r * 0.42, r * 0.34, (i - 1) * 0.3));
+  ctx.restore(); stampAt(ctx, `bag|${martName}|${document.fonts ? document.fonts.check(`20px ${JUA}`) : 1}`, x, y, r, 2, (c, u) => paintBag(c, 0, 0, u));
+}
+function paintBag(ctx, x, y, r) {
+  ctx.save(); ctx.lineCap = 'round';
   const body = () => { ctx.beginPath(); ctx.moveTo(x - r * 0.62, y - r * 0.4); ctx.quadraticCurveTo(x, y - r * 0.28, x + r * 0.62, y - r * 0.4); ctx.lineTo(x + r * 0.72, y + r * 0.5); ctx.quadraticCurveTo(x, y + r * 0.66, x - r * 0.72, y + r * 0.5); ctx.closePath(); };
   shadowOn(ctx, r * 0.12, r * 0.05); body(); ctx.fillStyle = lg(ctx, x - r, 0, x + r, 0, [[0, '#e2e8f0'], [0.4, '#ffffff'], [1, '#dbe1e8']]); ctx.fill(); shadowOff(ctx);
   ctx.strokeStyle = 'rgba(148,163,184,0.7)'; ctx.lineWidth = r * 0.03; body(); ctx.stroke();
@@ -451,7 +458,7 @@ function drawBubble(ctx, L, x, y, icons, label, heart, popK, t) {
 function drawSprite(ctx, g, key, x, y, w, h, t, every, paint) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.ceil(w * 1.15 * dpr), ch = Math.ceil(h * 1.12 * dpr); let s = g.spr.get(key);
   if (!s) { s = { cv: document.createElement('canvas'), t: -9, sz: 0 }; g.spr.set(key, s); }
-  if (t - s.t >= every || t < s.t || Math.abs(s.sz - w) > w * 0.04) { if (Math.abs(s.cv.width - cw) > 2 || Math.abs(s.cv.height - ch) > 2) { s.cv.width = cw; s.cv.height = ch; } const c = s.cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.cv.width, s.cv.height); c.setTransform(dpr, 0, 0, dpr, s.cv.width / 2, s.cv.height - h * 0.08 * dpr); paint(c); s.t = t; s.sz = w; }
+  if (t - s.t >= every || t < s.t || Math.abs(s.sz - w) > w * 0.04) { if (s.cv.width < cw || s.cv.height < ch) { s.cv.width = Math.ceil(cw * 1.15); s.cv.height = Math.ceil(ch * 1.15); } const c = s.cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.cv.width, s.cv.height); c.setTransform(dpr, 0, 0, dpr, s.cv.width / 2, s.cv.height - h * 0.08 * dpr); paint(c); s.t = t; s.sz = w; }
   const k = w / s.sz / dpr; ctx.drawImage(s.cv, x - s.cv.width * k / 2, y - (s.cv.height - h * 0.08 * dpr) * k, s.cv.width * k, s.cv.height * k);
 }
 const drawGuest = (ctx, g, c, S, t, happy, mouth) => c.cls ? drawFriend(ctx, c.id, S, t, { walk: c.state === 'walk' ? c.wt : c.state === 'enter' || c.state === 'exit' ? t : null, dir: c.dir, happy }) : drawSprite(ctx, g, c.uid, 0, 0, S * 1.5, S * 1.55, t, mouth || happy ? 0.05 : 0.11, (p) => GUEST_FN[c.id](p, S, t, happy, mouth));
@@ -1127,7 +1134,7 @@ function Mart({ audio, speak, active, act }) {
 
   // ── 그림 루프 ──
   useEffect(() => {
-    let raf = 0, away = 0, last = performance.now(); const t0 = last;
+    let raf = 0, away = 0, shown = null, last = performance.now(); const t0 = last;
     // 손님 움직이기. hold = 시장 보는 동안은 가게가 잠깐 멈춤
     const moveCusts = (g, L, t, dt, hold) => {
       if (hold) { g.nextSpawnT = Math.max(g.nextSpawnT, t + 2); g.nextSelfT = Math.max(g.nextSelfT, t + 1); g.custs.forEach(c => { if (c.state === 'kiosk') c.kT += dt; }); }
@@ -1180,9 +1187,10 @@ function Mart({ audio, speak, active, act }) {
         away = setTimeout(() => loop(performance.now()), 250); return;
       }
       if (!g || !cv) { raf = requestAnimationFrame(loop); return; }
-      cv.__g = g;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; g.t = (now - t0) / 1000; const t = g.t;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2), W0 = cv.clientWidth, H = cv.clientHeight;
+      if (shown !== cv) { freeCanvas(shown); shown = cv; } cv.__g = g;   // 요리하고 돌아오면 화면이 새로 생긴다: 예전 것은 비운다
+      const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now; g.t = (now - t0) / 1000; const t = g.t;
+      if (gap < 250 && gap > 0) { slow.ms += (gap - slow.ms) * 0.03; if (slow.ms < 27) slow.t = now; else if (now - slow.t > 2500 && slow.cap > 1.3) { slow.cap = slow.cap > 1.6 ? 1.6 : 1.3; slow.t = now; slow.ms = 17; } }   // 계속 버벅이면 화질을 한 단계 낮춘다
+      const dpr = Math.min(window.devicePixelRatio || 1, slow.cap), W0 = cv.clientWidth, H = cv.clientHeight;
       if (W0 > 0 && H > 0 && !g.cook) {
         if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H * dpr); }
         const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1208,6 +1216,7 @@ function Mart({ audio, speak, active, act }) {
           c.px = c.xf * W; c.py = y; c.sc = (0.6 + 0.4 * Math.max(0, c.yk)) * (0.97 + c.dep * 0.06 * c.yk);
         });
 
+        if (g.spr.size > g.custs.length + 1) g.spr.forEach((s, k) => { if (k !== 'yuna' && !g.custs.some(c => c.uid === k)) { freeCanvas(s.cv); g.spr.delete(k); } });   // 나간 손님의 그림판은 비운다
         drawMart(ctx, L, g.cells, drawGood);
         const dk = t < g.doorUntil ? easeOut((t - g.doorT) / 0.35) : 1 - easeOut((t - g.doorUntil) / 0.45);
         drawDoor(ctx, L, clamp01(dk));

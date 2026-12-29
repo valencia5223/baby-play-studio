@@ -1,6 +1,7 @@
 // 🛒 유나마트 그림: 포장 상품(병·캔·상자·봉지…)·매장(벽 진열대·과일 매대·셀프계산대)·배치. ShopGame.jsx 가 쓴다
 //  - 상품은 u = 반지름쯤 되는 크기로 원점 가운데에 그린다 (ShopGame 의 drawGood 이 한 번 그려 두고 복사)
 //  - 매장과 물건은 화면 크기·재고가 바뀔 때만 다시 그려 두고 통째로 복사한다 (아이패드에서 가볍게)
+import { freeCanvas } from './spriteBank.js';
 import { SHOP_UNITS, SHOP_ISLANDS, PRICE, unitsAt, UNITS_PER_SCREEN, isPremium, MART_LV } from './shopData.js';
 import { PREMIUM_FN } from './martPremium.js';
 import { FASHION_FN } from './martFashion.js';
@@ -251,13 +252,26 @@ function paintCell(c, cell, drawGood) {
   if (h > 11 || n <= 0) tag(c, x, base + h * 0.145, Math.max(7.5, h * 0.215), cell);
 }
 let cache = null;
+const cellBox = (k) => { const up = k.isl ? 2.3 : 1.2, dn = k.isl ? 0.5 : 0.35; return [k.x - k.w * 0.68, k.base - k.h * up, k.x + k.w * 0.68, k.base + k.h * dn]; };
+const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 export function drawMart(ctx, L, cells, drawGood) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(7e6 / (L.W * L.H))), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${L.lv}|${font}|${seasonOf()}`, sig = cells.map(k => k.n).join(',');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(7e6 / (L.W * L.H))), font = document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : true, key = `${L.W}x${L.H}|${L.lv}|${font}|${seasonOf()}`, sig = cells.map(k => k.n);
   const mkCv = () => { const cv = document.createElement('canvas'); cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); return cv; };
-  if (!cache || cache.key !== key) { const bg = mkCv(), c = bg.getContext('2d'); c.scale(dpr, dpr); paintStore(c, L); cache = { key, bg, full: mkCv(), sig: null }; }
-  if (cache.sig !== sig) { const c = cache.full.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cache.bg, 0, 0); c.scale(dpr, dpr); cells.forEach(k => paintCell(c, k, drawGood)); L.units.forEach((U, u) => { if (SHOP_UNITS[u].kind === 'fridge') glassDoor(c, U); else if (L.lv === 4 && u % 3 === 0) awning(c, U, SHOP_UNITS[u].color, L.H * 0.016); }); cache.sig = sig; }
+  const paint = (c, list, units) => { list.forEach(k => paintCell(c, k, drawGood)); units.forEach(([U, u]) => { if (SHOP_UNITS[u].kind === 'fridge') glassDoor(c, U); else if (L.lv === 4 && u % 3 === 0) awning(c, U, SHOP_UNITS[u].color, L.H * 0.016); }); };
+  if (!cache || cache.key !== key) { if (cache) { freeCanvas(cache.bg); freeCanvas(cache.full); } const bg = mkCv(), c = bg.getContext('2d'); c.scale(dpr, dpr); paintStore(c, L); cache = { key, bg, full: mkCv(), sig: null }; }
+  const old = cache.sig, diff = old && old.length === sig.length ? cells.filter((k, i) => old[i] !== sig[i]) : null, units = L.units.map((U, u) => [U, u]);
+  if (!diff || diff.length) {
+    const c = cache.full.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (!diff || diff.length > 12) { c.drawImage(cache.bg, 0, 0); c.scale(dpr, dpr); paint(c, cells, units); }
+    else diff.forEach(k => {   // 팔린 칸 둘레만 다시 그린다 (이웃 칸과 겹치는 부분까지)
+      const b = cellBox(k), x = Math.max(0, Math.floor(b[0] * dpr)), y = Math.max(0, Math.floor(b[1] * dpr)), w = Math.min(cache.full.width, Math.ceil(b[2] * dpr)) - x, h = Math.min(cache.full.height, Math.ceil(b[3] * dpr)) - y; if (w <= 0 || h <= 0) return;
+      const q = [x / dpr, y / dpr, (x + w) / dpr, (y + h) / dpr]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(cache.bg, x, y, w, h, x, y, w, h); c.scale(dpr, dpr); paint(c, cells.filter(o => hit(cellBox(o), q)), units.filter(([U]) => hit([U.x0 - 4, U.y0 - L.H * 0.05, U.x1 + 4, U.y1 + 4], q))); c.restore();
+    });
+    cache.sig = sig;
+  }
   ctx.drawImage(cache.full, 0, 0, L.W, L.H);
 }
+export const martCache = () => cache;
 function glassDoor(c, U) {
   const w = (U.x1 - U.x0) / 2, h = U.y1 - U.y0; [0, 1].forEach(k => { const x = U.x0 + k * w; c.save(); c.beginPath(); c.rect(x, U.y0, w, h); c.clip(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.moveTo(x + w * 0.5, U.y0); c.lineTo(x + w * 0.74, U.y0); c.lineTo(x + w * 0.3, U.y1); c.lineTo(x + w * 0.06, U.y1); c.fill(); c.restore(); c.strokeStyle = '#4b5665'; c.lineWidth = Math.max(1.5, w * 0.025); c.strokeRect(x + 1, U.y0 + 1, w - 2, h - 2); c.fillStyle = '#e5e9ee'; rr(c, k ? x + w * 0.05 : x + w * 0.91, U.y0 + h * 0.4, w * 0.04, h * 0.2, 2); c.fill(); });
 }
