@@ -3802,6 +3802,61 @@ function drawSheep(ctx, S, t, happy, mouth = 0) {
 }
 Object.assign(GUEST_FN, { hedgehog: drawHedgehog, octopus: drawOctopus, sheep: drawSheep });
 
+// ── 새 손님: 자전거 타는 펠리컨 (자전거는 옆에서 본 모습, 펠리컨은 앞을 보고 안장에 앉아 손잡이를 잡음) ──
+// move: 0~1 (들어오는 중이면 바퀴·페달이 돈다). 바퀴 아래쪽 절반은 식당에서는 카운터에 가려진다
+function drawPelican(ctx, S, t, happy, mouth = 0, move = 0) {
+  ctx.save();
+  const spin = (move > 0.01 ? t * 14 : happy ? t * 5 : 0), frame = '#2bb3a3', frameD = '#1b8679', R = S * 0.2;
+  const wheel = (x) => {
+    ctx.strokeStyle = '#2d3142'; ctx.lineWidth = S * 0.045; ctx.beginPath(); ctx.arc(x, -R, R, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#c9ced8'; ctx.lineWidth = Math.max(1, S * 0.008); for (let i = 0; i < 6; i++) { const a = spin + i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x, -R); ctx.lineTo(x + Math.cos(a) * R * 0.88, -R + Math.sin(a) * R * 0.88); ctx.stroke(); }
+    ctx.fillStyle = '#8a92a6'; ell(ctx, x, -R, S * 0.025, S * 0.025); ctx.fill();
+  };
+  wheel(-S * 0.36); wheel(S * 0.36);
+  const P = (x, y) => [x * S, y * S], line = (pts, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S))); ctx.stroke(); };
+  line([[-0.36, -0.2], [0, -0.17], [-0.1, -0.44], [0.25, -0.46], [0, -0.17]], S * 0.04, frame); line([[-0.36, -0.2], [-0.1, -0.44]], S * 0.034, frameD); line([[0.36, -0.2], [0.27, -0.56]], S * 0.04, frame);   // 뼈대 · 앞 포크
+  line([[0.22, -0.6], [0.3, -0.58], [0.36, -0.62]], S * 0.032, '#3b4256');   // 손잡이
+  ctx.fillStyle = '#3b4256'; ell(ctx, -S * 0.1, -S * 0.46, S * 0.09, S * 0.03); ctx.fill();   // 안장
+  // 몸 (하얀 깃털, 안장 위)
+  const breathe = 1 + Math.sin(t * 2) * 0.012, by = -S * 0.66;
+  ctx.fillStyle = rg(ctx, -S * 0.08, by - S * 0.1, S * 0.04, 0, by, S * 0.32, [[0, '#ffffff'], [1, '#dfe3ea']]); ell(ctx, 0, by, S * 0.27 * breathe, S * 0.26); ctx.fill(); ctx.strokeStyle = '#b8bfcc'; ctx.lineWidth = lw(S); ctx.stroke();
+  // 다리 → 페달 (페달은 크랭크를 따라 돈다)
+  [0, Math.PI].forEach((o, k) => {
+    const a = spin + o, px = Math.cos(a) * S * 0.07, py = -S * 0.17 + Math.sin(a) * S * 0.07, hx = (px >= 0 ? 0.1 : -0.1) * S, hy = by + S * 0.2; void k;
+    line([[0, -0.17], [px / S, py / S]], S * 0.022, '#8a92a6');
+    ctx.strokeStyle = '#f39a2b'; ctx.lineWidth = S * 0.03; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + px) / 2 + Math.sign(hx) * S * 0.07, (hy + py) / 2, px, py); ctx.stroke();
+    ctx.fillStyle = '#f39a2b'; ctx.beginPath(); ctx.moveTo(px - S * 0.03, py + S * 0.012); ctx.lineTo(px + S * 0.05, py - S * 0.012); ctx.lineTo(px + S * 0.05, py + S * 0.03); ctx.closePath(); ctx.fill();
+  });
+  // 날개: 오른쪽 날개는 손잡이를, 왼쪽 날개는 기쁠 때 흔든다
+  const wing = (k, ang, len) => { ctx.save(); ctx.translate(k * S * 0.22, by - S * 0.08); ctx.rotate(ang); ctx.fillStyle = lg(ctx, 0, 0, 0, len, [[0, '#f3f5f8'], [0.75, '#d5dae3'], [1, '#3b4256']]); ell(ctx, 0, len * 0.5, S * 0.075, len * 0.55); ctx.fill(); ctx.strokeStyle = '#b8bfcc'; ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke(); ctx.restore(); };
+  wing(1, -1.05, S * 0.26); wing(-1, happy ? 2.5 + Math.sin(t * 10) * 0.35 : 0.45, S * 0.24);
+  // 앞 바구니 + 물고기
+  ctx.save(); ctx.translate(...P(0.46, -0.5));
+  const fy = Math.sin(t * 3) * S * 0.012; ctx.save(); ctx.translate(0, -S * 0.08 + fy); ctx.rotate(-0.7);   // 바구니에서 삐죽 나온 물고기
+  ctx.fillStyle = '#4fa8e0'; ctx.beginPath(); ctx.moveTo(S * 0.08, 0); ctx.lineTo(S * 0.15, -S * 0.05); ctx.lineTo(S * 0.15, S * 0.05); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = lg(ctx, 0, -S * 0.05, 0, S * 0.05, [[0, '#7ec8f0'], [1, '#dff2fc']]); ell(ctx, 0, 0, S * 0.1, S * 0.05); ctx.fill(); ctx.strokeStyle = '#3a8cc4'; ctx.lineWidth = Math.max(1, S * 0.007); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ell(ctx, -S * 0.055, -S * 0.01, S * 0.017, S * 0.017); ctx.fill(); ctx.fillStyle = '#1b1b1b'; ell(ctx, -S * 0.058, -S * 0.01, S * 0.009, S * 0.009); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#d99a52'; ctx.beginPath(); ctx.roundRect(-S * 0.1, -S * 0.06, S * 0.2, S * 0.12, S * 0.025); ctx.fill(); ctx.strokeStyle = '#a8692c'; ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke();
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-S * 0.1 + i * S * 0.05, -S * 0.06); ctx.lineTo(-S * 0.1 + i * S * 0.05, S * 0.06); ctx.stroke(); }
+  ctx.restore();
+  // 머리 + 헬멧
+  const hy = -S * 0.98 + Math.sin(t * 1.6) * S * 0.008;
+  ctx.fillStyle = '#ffffff'; ell(ctx, 0, hy + S * 0.13, S * 0.08, S * 0.1); ctx.fill();   // 목
+  ctx.fillStyle = rg(ctx, -S * 0.05, hy - S * 0.06, S * 0.02, 0, hy, S * 0.2, [[0, '#ffffff'], [1, '#e7eaf0']]); ell(ctx, 0, hy, S * 0.19, S * 0.17); ctx.fill(); ctx.strokeStyle = '#b8bfcc'; ctx.lineWidth = lw(S); ctx.stroke();
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(0, hy - S * 0.03, S * 0.195, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e0a93a'; ctx.stroke();
+  ctx.fillStyle = '#ff8fa3'; [-0.08, 0, 0.08].forEach(x => { ctx.beginPath(); ctx.roundRect(x * S - S * 0.018, hy - S * 0.21, S * 0.036, S * 0.07, S * 0.018); ctx.fill(); });   // 헬멧 줄무늬
+  friendlyEyes(ctx, S, hy + S * 0.02, t, 0.075);
+  // 커다란 부리와 목주머니 (앞에서 보면 가슴 위로 길게 늘어짐). 입을 벌리면 위 부리가 들린다
+  const op = mouth > 0.05 ? mouth * S * 0.06 : 0, bt = hy + S * 0.06;
+  ctx.fillStyle = '#ffb27a'; ctx.beginPath(); ctx.moveTo(-S * 0.06, bt + op * 0.3); ctx.quadraticCurveTo(-S * 0.1, bt + S * 0.24, 0, bt + S * 0.34 + op); ctx.quadraticCurveTo(S * 0.1, bt + S * 0.24, S * 0.06, bt + op * 0.3); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e07a3e'; ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke();   // 목주머니
+  if (op) { ctx.fillStyle = '#9b2c40'; ell(ctx, 0, bt + S * 0.06 + op * 0.5, S * 0.035, op * 0.6); ctx.fill(); }
+  ctx.fillStyle = '#ffc94d'; ctx.beginPath(); ctx.moveTo(-S * 0.045, bt - S * 0.02); ctx.quadraticCurveTo(-S * 0.05, bt + S * 0.2 - op, 0, bt + S * 0.29 - op); ctx.quadraticCurveTo(S * 0.05, bt + S * 0.2 - op, S * 0.045, bt - S * 0.02); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#d99a1e'; ctx.stroke();   // 위 부리
+  ctx.fillStyle = '#f08a24'; ell(ctx, 0, bt + S * 0.29 - op, S * 0.02, S * 0.016); ctx.fill();   // 부리 끝
+  blush(ctx, S, hy + S * 0.02, 0.13, 0.4);
+  ctx.restore();
+}
+Object.assign(GUEST_FN, { pelican: drawPelican });
+
 // ─────────────────────────────── 화면 ───────────────────────────────
 const makeGame = () => ({ order: shuffle(KITCHEN_GUESTS.map(g => g.id)), gi: 0, phase: 'arrive', menu: null, step: null, phaseT: 0, t: 0, st: newCook(), fly: [], parts: [], drag: null, paint: false, knife: null, happyUntil: 0, bites: [], tiles: [], L: null, lastRub: 0, timers: [] });
 const newCook = () => ({ layers: [], topBread: null, toppings: [], sauceCv: null, sauceFull: 0, cov: new Set(), bake: 0, skewer: [], fruits: [], hasFav: false, favSaid: false,
@@ -3857,7 +3912,8 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
   const arrive = () => {
     const g = G.current;
     g.phase = 'arrive'; g.phaseT = g.t; g.menu = null; g.step = null; g.st = newCook(); g.fly = []; g.bites = []; g.happyUntil = 0;
-    audio.playXylophone(1318.5, 0.5); setTimeout(() => audio.playXylophone(1046.5, 0.5), 160);
+    if (guest().ride) [0, 80, 160, 420, 500, 580].forEach(ms => setTimeout(() => audio.playFreq(2350, 'sine', 0.07, 0.2), ms));   // 따르릉 따르릉
+    else { audio.playXylophone(1318.5, 0.5); setTimeout(() => audio.playXylophone(1046.5, 0.5), 160); }
     say(VOICE.kitchenArrive(guest()));
     later(() => { if (g.phase === 'arrive') { g.phase = 'menu'; sync(); } }, 1000);
     sync();
@@ -4758,7 +4814,7 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
         // 손님
         const arriveK = g.phase === 'arrive' ? easeOut((t - g.phaseT) / 0.9) : 1;
         const gxNow = -L.S + (L.gx + L.S) * arriveK;
-        const hopY = g.phase === 'arrive' ? -Math.abs(Math.sin((t - g.phaseT) * 9)) * L.S * 0.08 * (1 - arriveK) : 0;
+        const hopY = g.phase === 'arrive' && !gu.ride ? -Math.abs(Math.sin((t - g.phaseT) * 9)) * L.S * 0.08 * (1 - arriveK) : 0;
         let mouth = 0;
         if (g.phase === 'eat') {
           const e = t - g.phaseT;
@@ -4784,7 +4840,7 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
         const oy = L.gy + hopY + (happy ? -Math.abs(Math.sin(t * 6)) * L.S * 0.05 : 0);
         ctx.save(); ctx.translate(gxNow, oy);
         ctx.beginPath(); ctx.rect(-L.S * 2, -L.S * 3, L.S * 4, L.counterY - oy + L.S * 3 + 2); ctx.clip();   // 카운터 아래는 가림
-        GUEST_FN[gu.id](ctx, L.S, t, happy, mouth);
+        GUEST_FN[gu.id](ctx, L.S, t, happy, mouth, 1 - arriveK);
         ctx.restore();
         // 말풍선
         if (g.phase !== 'arrive') {

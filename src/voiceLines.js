@@ -347,7 +347,7 @@ export const VOICE = {
   roomSold: () => '당근에 팔았어요! 돈을 받았어요!',
 
   // 🍳 요리 놀이 (동물 친구 식당, KitchenGame.jsx)
-  kitchenArrive: (g) => `딸랑딸랑! ${g.name} 손님이 왔어요! 무엇을 만들어 줄까요?`,
+  kitchenArrive: (g) => (g.ride ? `따르릉 따르릉! 자전거를 탄 ${g.name} 손님이 왔어요! 무엇을 만들어 줄까요?` : `딸랑딸랑! ${g.name} 손님이 왔어요! 무엇을 만들어 줄까요?`),
   kitchenMenu: (m) => ({
     sandwich: '샌드위치를 만들어요! 빵 위에 재료를 콕콕 올려 보세요!',
     pizza: '피자를 만들어요! 빨간 소스를 쓱쓱 발라 보세요!',

@@ -26,7 +26,8 @@ export const KITCHEN_GUESTS = [
   { id: 'giraffe', name: '기린', fav: 'peach' },
   { id: 'hedgehog', name: '고슴도치', fav: 'apple' },
   { id: 'octopus', name: '문어', fav: 'shrimp' },
-  { id: 'sheep', name: '양', fav: 'lettuce' }
+  { id: 'sheep', name: '양', fav: 'lettuce' },
+  { id: 'pelican', name: '펠리컨', fav: 'fish', ride: true }   // ride: 자전거를 타고 온다 (따르릉, 깡충 뛰지 않음)
 ];
 export const GUEST_BY_ID = Object.fromEntries(KITCHEN_GUESTS.map(g => [g.id, g]));
 
