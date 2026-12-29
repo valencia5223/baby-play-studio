@@ -948,9 +948,10 @@ function Mart({ audio, speak, active, act }) {
   // 👩‍🍳 주문한 간식 만들기 → 요리 놀이 → 다 되면 계산대 바구니로
   const startCook = (id, c) => { const g = G.current; g.cook = true; g.market = true; g.cookAt = performance.now(); setCook({ menu: menuOf(id), guest: c.id }); };
   const endCook = (ok) => {
-    const g = G.current; if (!g) return; g.cook = false; g.market = false; g.lastAct = g.t; if (g.promo) g.promo.until += (performance.now() - g.cookAt) / 1000; setCook(null); setBack(b => b + 1);
+    const g = G.current; if (!g) return; g.cook = false; g.market = false; g.lastAct = Infinity; later(() => { g.lastAct = g.t; }, 400);   // 요리하는 동안 멈췄던 시계가 다시 갈 때까지 기다린다
+    if (g.promo) g.promo.until += (performance.now() - g.cookAt) / 1000; setCook(null); setBack(b => b + 1);
     const c = asker();
-    if (ok && c) { c.happyUntil = g.t + 2.4; later(() => { audio.playPopSound(); flyTo(c, { id: nextWant(), x: c.px, base: c.py - g.L.S * c.sc * 0.35, h: 0 }, true); }, 450); }   // 방금 받은 요리를 손님이 바구니에 넣는다
+    if (ok && c) { later(() => { c.happyUntil = g.t + 2.4; audio.playPopSound(); flyTo(c, { id: nextWant(), x: c.px, base: c.py - g.L.S * c.sc * 0.35, h: 0 }, true); }, 450); }   // 방금 받은 요리를 손님이 바구니에 넣는다
      else audio.playPopSound();
     sync();
   };
@@ -1078,7 +1079,15 @@ function Mart({ audio, speak, active, act }) {
       g.custs = g.custs.filter(c => !(c.state === 'exit' && t - c.t0 >= 0.7));
       if (g.custs.length !== nBefore) sync();
     };
+    // 그리다가 오류가 나도 가게가 멈추지 않게: 날아가던 물건은 바로 담고 다음 화면부터 다시 그린다
     const loop = (now) => {
+      try { frame(now); } catch (err) {
+        console.error(err); const g = G.current, cv = canvasRef.current; if (cv) cv.width = 0;
+        if (g) { const fl = g.fly; g.fly = []; fl.forEach(f => { try { landItem(f); } catch { /* 무시 */ } }); }
+        if (act.current) raf = requestAnimationFrame(loop); else away = setTimeout(() => loop(performance.now()), 250);
+      }
+    };
+    const frame = (now) => {
       const g = G.current, cv = canvasRef.current;
       if (g && !act.current) {   // 다른 탭: 1초에 네 번, 그림 없이
         const dt = Math.min(0.3, (now - last) / 1000); last = now; g.t = (now - t0) / 1000;
@@ -1158,7 +1167,7 @@ function Mart({ audio, speak, active, act }) {
         // 진열대 → 손님 바구니로 날아가는 물건
         g.fly = g.fly.filter(f => {
           const k = (t - f.t0) / f.dur; if (k < 0) return true;
-          const bk = f.ask ? counterBk() : handBk(f.c), [dx, dy] = BASKET_SLOT[Math.min(f.slot, 9)], tx = bk.x + dx * bk.r, ty = bk.y + dy * bk.r;
+          const bk = f.ask ? counterBk(f.c) : handBk(f.c), [dx, dy] = BASKET_SLOT[Math.min(f.slot, 9)], tx = bk.x + dx * bk.r, ty = bk.y + dy * bk.r;
           const kk = easeOut(k), x = f.x0 + (tx - f.x0) * kk, y = f.y0 + (ty - f.y0) * kk - Math.sin(clamp01(k) * Math.PI) * L.S * 0.35;
           drawGood(ctx, f.id, x, y, Math.max(bk.r * 0.4, L.S * 0.12), k * 2); drawQty(ctx, x + L.S * 0.12, y + L.S * 0.08, L.S * 0.11, f.n);
           if (k >= 1) { landItem(f); return false; }
