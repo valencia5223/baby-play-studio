@@ -20,3 +20,11 @@ export function drawClerk(ctx, x, y, S, t, { reach = 0, wave = false, laugh = fa
   const k = t % 3.7, f = reach > 0.02 ? 6 + Math.round(reach * 5) : wave ? 12 + Math.floor(t * 9) % 6 : laugh ? 18 + Math.floor(t * 2.5) % 2 : k > 3.55 ? 5 : [0, 1, 2, 1, 0, 3, 4, 3][Math.floor(t * 3) % 8];
   const m = S * 1.2, w = m * 400 / 480, h = m * 420 / 480; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(i, f % 5 * 400, (f / 5 | 0) * 420, 400, 420, x - w / 2, y - 0.05 * m - h, w, h); return true;
 }
+// 어린이집 친구·선생님 손님. friends.webp = 한 줄에 한 사람(FR 순서), 12칸: 0~7 걷기(오른쪽) · 8 서기 · 9 눈 감음 · 10 만세 · 11 손 흔들기
+export const FR = ['hyeongeun', 'hyeonbin', 'junwoo', 'sarang', 'jiyu', 'soyul', 'yewon', 'teacher'];
+export function drawFriend(ctx, id, S, t, { walk = null, dir = 1, happy = false } = {}) {
+  if (!img.friends) { const i = new Image(); i.onload = () => { i.ok = true; }; i.onerror = () => { delete img.friends; }; i.src = '/mart/friends.webp'; img.friends = i; }
+  const i = img.friends; if (!i || !i.ok) return;
+  const h = S * (id === 'teacher' ? 1.78 : 1.6), w = h * 200 / 260, k = (t + FR.indexOf(id)) % 3.9, f = walk != null ? Math.floor(walk * 9) % 8 : happy ? 10 + Math.floor(t * 4) % 2 : k > 3.75 ? 9 : 8;
+  ctx.save(); if (walk != null) ctx.scale(dir, 1); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(i, f * 200, FR.indexOf(id) * 260, 200, 260, -w / 2, -h * 0.962, w, h); ctx.restore();
+}

@@ -234,6 +234,16 @@ export const VOICE = {
   // 🛒 유나마트 (ShopGame.jsx)
   shopCount: (n) => `${['', '열', '스물'][Math.floor(n / 10)] || ''}${['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10]}!`,
   shopBig: (g) => `딩동! ${g.name} 손님이 카트를 끌고 왔어요! 많이 살 건가 봐요!`,
+  shopThief: () => '앗! 너구리 도둑이에요! 콕콕콕 세 번 눌러서 쫓아내요!',
+  shopThiefOk: () => '야호! 도둑을 쫓아냈어요! 물건을 지켰어요!',
+  shopThiefGone: () => '이런! 도둑이 물건을 가져갔어요! 시장에서 다시 채워요!',
+  shopSanta: () => '호호호! 산타 할아버지가 왔어요! 콕 눌러서 선물을 받아요!',
+  shopSantaGift: () => '우와! 산타 할아버지가 물건을 선물로 채워 줬어요!',
+  shopSantaMoney: () => '물건이 가득해서 산타 할아버지가 용돈을 줬어요!',
+  shopSantaBye: () => '호호호! 다음에 또 만나요!',
+  shopClass: () => '어린이집 선생님과 친구들이 장 보러 왔어요!',
+  shopFriend: (f) => `어린이집 친구 ${f.name}! 안녕! 반가워요!`,
+  shopTeacher: () => '안녕하세요! 어린이집 선생님이에요!',
   shopPromoAsk: () => '무슨 행사를 열어 볼까요?',
   shopPromo: (p) => p.id === 'taste' ? `${p.name} 시작! 엄마 아빠가 맛있게 구워서 나눠 줘요!` : p.id === 'gift' ? `${p.name} 시작! 행운의 돌림판이 빙글빙글 돌아요!` : `${p.name} 시작! 손님들이 많이 올 거예요!`,
   shopGiveUp: () => '음식은 괜찮아요! 셀프계산대에서 계산할게요!',
@@ -305,6 +315,8 @@ export const VOICE = {
   roomSkin: () => '와! 방이 새로워졌어요!',
   roomRefund: () => '취소했어요! 돈을 돌려받았어요!',
   roomStash: () => '보관함에 넣었어요!',
+  roomAuto: () => '짜잔! 가구를 예쁘게 놓았어요!',
+  roomAutoSome: () => '놓을 수 있는 만큼 놓았어요! 나머지는 보관함에 있어요!',
   roomNight: () => '밤이 됐어요! 스탠드를 콕 눌러서 불을 켜 봐요!',
   roomPotty: () => '쉬이! 변기에 쉬를 해요! 참 잘했어요!',
   roomHands: () => '물을 내리고 손도 뽀득뽀득 씻어요!',
@@ -853,6 +865,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));
+  lines.push(VOICE.shopThief(), VOICE.shopThiefOk(), VOICE.shopThiefGone(), VOICE.shopSanta(), VOICE.shopSantaGift(), VOICE.shopSantaMoney(), VOICE.shopSantaBye(), VOICE.shopClass(), VOICE.shopTeacher(), ...DAYCARE_FRIENDS.map(f => VOICE.shopFriend(f)), VOICE.roomAuto(), VOICE.roomAutoSome());
   lines.push(VOICE.shopSelf(), VOICE.shopFill(), VOICE.roomAsk(), VOICE.shopWide(), ...MART_LV.slice(2).map(l => VOICE.shopWideOk(l)), VOICE.shopPromoAsk(), VOICE.shopPromoEnd(), VOICE.shopPromoRest(), VOICE.shopGiveUp(), VOICE.shopGiveUpPay(), ...PROMOS.map(p => VOICE.shopPromo(p)));
   KITCHEN_GUESTS.filter(g => !g.party).forEach(g => lines.push(VOICE.shopBig(g)));
   lines.push(...SEASONS.map(s => VOICE.season(s)), VOICE.openCut(), VOICE.openDone(), VOICE.deptPrice(), VOICE.branchGrowAsk(), ...Object.values(STORE_LV).flatMap(k => k.slice(2)).map(l => VOICE.branchGrow(l)), VOICE.branchMap(), VOICE.branchHome(), VOICE.roomMoveMode());

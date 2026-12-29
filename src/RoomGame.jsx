@@ -24,6 +24,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const skinCss = (k) => ({ backgroundImage: `url(${skinPic(k)})`, backgroundColor: k.color || '#fff', backgroundBlendMode: 'multiply', filter: `brightness(${k.bright || 1})` });   // 벽지·바닥 견본 (색 입힌 마루도)
 const DPRS = [1.5, 1.25, 1];
+import { autoOrder, autoSpot } from './autoPlace.js';
 const CELL = 0.16, BODY = 0.15;   // 유나 길찾기 칸 · 몸 반지름
 let visiting = [];   // 지금 놀러 와 있는 친구 id (다른 탭에 갔다 와도 그대로, 앱을 끄면 집에 간다)
 
@@ -665,6 +666,20 @@ export default function RoomGame({ audio, speak, onClose }) {
       noWho: () => pickWho(null), petIn: (id) => { if (g.home) petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
       add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; if (g.near) { g.near = false; g.zoom = 1 / g.home.see; setUi(u => ({ ...u, near: false })); } popIn(P); place(P); P.isNew = true; select(P, true); reshadow(); store(); happy(1.6); return true; },
+      // 보관함 가구를 어울리는 자리에 차례로 놓는다. 놓은 것은 바로 보관함에서 뺀다. 돌려주는 값 { put, left, bad }
+      auto: async () => {
+        const tok = g.token, ids = autoOrder(S.current.stash, ITEM_BY_ID); let put = 0, bad = 0; const no = new Set();
+        if (g.sel) E.current.done(); g.near = false; g.zoom = 1 / g.home.see; g.ox = g.oz = 0; g.dirty = true; setUi(u => ({ ...u, near: false }));
+        for (const id of ids) {
+          if (g.items.length >= g.home.max) break; if (no.has(id)) continue;   // 같은 가구가 못 들어갔으면 또 해 보지 않는다
+          let P = null; try { P = await addItem(id); } catch { bad += 1; no.add(id); continue; }
+          if (!alive || tok !== g.token) return null; if (!P) continue;
+          if (!autoSpot(P, { g, fits, flood, floorMap, box, inside, overlap, surfOf, busy: () => everyone().filter(A => A.mode !== 'act') })) { removeItem(P); no.add(id); continue; }
+          if (P.blob) P.blob.visible = !P.on; popIn(P); place(P); if (P.glow) applyLight(); reshadow(); store(); const st = S.current.stash; st.splice(st.indexOf(id), 1); saveRoom(S.current); put += 1; g.lastTouch = performance.now();
+          audio.playXylophone(523.25 * 2 ** ([0, 2, 4, 7, 9][put % 5] / 12), 0.35); sync(); await new Promise(r => later(r, 170)); if (!alive || tok !== g.token) return null;
+        }
+        applyLight(); reshadow(); if (put) happy(1.8); return { put, left: S.current.stash.length, bad, full: g.items.length >= g.home.max };
+      },
       turn: () => { const P = g.sel; if (!P) return; clearOff(P); holdKids(P); const from = { x: P.x, z: P.z, r: P.r, on: P.on, y: P.y }; P.r = (P.r + Math.PI / 4) % TAU; const [x, z] = limit(P, P.x, P.z); if (!P.on) { P.x = x; P.z = z; } if (!settle(P)) Object.assign(P, from); if (P.blob) P.blob.visible = !P.on; place(P); moveKids(P); audio.playFreq(740, 'triangle', 0.08, 0.3); if (P.glow) applyLight(); reshadow(); store(); },
       stash: () => { const P = g.sel; if (!P) return; if (P.it.act === 'cage' && g.pets.some(A => cageOf(A) === P)) later(() => tell('사육장을 다시 놓으면 반려동물이 돌아와요'), 3400); removeItem(P); S.current.stash.push(P.id); select(null); applyLight(); reshadow(); store(); saveRoom(S.current); audio.playPopSound(); say(VOICE.roomStash()); sync(); },
       near: () => { g.near = !g.near; g.zoom = 1; g.ox = g.oz = 0; g.dirty = true; g.lastTouch = performance.now(); audio.playPopSound(); setUi(u => ({ ...u, near: g.near })); },
@@ -773,7 +788,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     audio.playPopSound(); E.current.who(what);
   };
   const full = () => E.current.g.items.length >= HOME_BY_ID[S.current.cur].max && (tell('방이 꽉 찼어요. 안 쓰는 가구를 보관함에 넣어 주세요'), true);
-  const busyRef = useRef(false);
+  const busyRef = useRef(false), [auto, setAuto] = useState(false);   // auto = 보관함 가구를 차례로 놓는 중
   const putItem = async (id, from) => {   // from: 'buy' | 'stash'
     // 집을 여는 중에는 놓을 수 없다
     if (busyRef.current || ui.busy) { tell('잠깐만요, 아직 준비하고 있어요'); return; }
@@ -787,6 +802,13 @@ export default function RoomGame({ audio, speak, onClose }) {
     if (from === 'buy') { if (pay(it.price)) E.current.bought(it.price); audio.playYum(); say(VOICE.roomBuy(it)); if (it.act === 'cage') setTimeout(() => tell('다 놓으면 반려동물에서 친구를 데려올 수 있어요'), 3400); }
     else { const s = S.current.stash; s.splice(s.indexOf(id), 1); saveRoom(S.current); }
     sync();
+  };
+  const autoPut = async () => {
+    if (busyRef.current || ui.busy) { tell('잠깐만요, 아직 준비하고 있어요'); return; } if (full()) return;
+    busyRef.current = true; setAuto(true); setPanel(null); audio.playPopSound();
+    let r = null; try { r = await E.current.auto(); } catch (err) { console.error(err); } busyRef.current = false; if (!E.current) return; setAuto(false); sync(); if (!r) return;
+    if (!r.put) { tell(r.bad ? '가구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요' : '놓을 자리가 없어요. 다른 가구를 먼저 치워 주세요'); return; }
+    audio.playFanfare(); say(r.left ? VOICE.roomAutoSome() : VOICE.roomAuto()); tell(r.left ? `${r.put}개를 놓았어요. ${r.left}개는 ${r.full ? '방이 꽉 차서' : r.bad ? '아직' : '자리가 없어서'} 보관함에 있어요` : `${r.put}개를 모두 놓았어요`);
   };
   // 옷장: 산 옷은 누르면 바로 입고, 안 산 옷은 사기 창을 먼저 보여 준다. kind = outfit(옷) | hat(머리 장식)
   const wearIt = (kind, it) => {
@@ -826,6 +848,7 @@ export default function RoomGame({ audio, speak, onClose }) {
 
       <div className="room-view" ref={wrapRef}>
         <canvas ref={canvasRef} />
+        {auto && <div className="room-autoing"><span>✨ 가구를 예쁘게 놓고 있어요</span></div>}
         {ui.busy && home && <div className="room-load">집에 불을 켜는 중이에요</div>}
         {home && !panel && !ui.busy && <button className="room-near" onClick={() => E.current.near()}>{ui.near ? '집 전체 보기' : '유나 가까이 보기'}</button>}
         {ui.sel && !panel && <div className="room-tools">
@@ -963,7 +986,8 @@ export default function RoomGame({ audio, speak, onClose }) {
         </div>}
 
         {panel === 'stash' && <div className="room-panel">
-          <div className="room-panel-head"><h3>보관함</h3><p>{!s.stash.length ? '비어 있어요. 방에서 가구를 고르고 ‘보관함에 넣기’를 누르면 여기 들어와요.' : sell ? '당근에 팔 물건을 눌러 주세요. 산 값의 절반을 받아요.' : '누르면 방에 놓아요'}</p>
+          <div className="room-panel-head"><h3>보관함</h3><p>{!s.stash.length ? '비어 있어요. 방에서 가구를 고르고 ‘보관함에 넣기’를 누르면 여기 들어와요.' : sell ? '당근에 팔 물건을 눌러 주세요. 산 값의 절반을 받아요.' : '하나씩 누르거나, 자동으로 한 번에 놓아요'}</p>
+            {s.stash.length > 0 && !sell && <button className="room-x is-auto" onClick={autoPut}><b>✨</b>자동으로 놓기</button>}
             {s.stash.length > 0 && <button className={`room-x is-carrot${sell ? ' is-on' : ''}`} onClick={() => { audio.playPopSound(); if (!sell) say(VOICE.roomSellMode()); setSell(!sell); }}><b>🥕</b>{sell ? '팔기 그만' : '당근에 팔기'}</button>}
             <button className="room-x" onClick={close}>닫기</button></div>
           <div className={`room-goods${sell ? ' is-sell' : ''}`}>{[...new Set(s.stash)].map(id => <button key={id} onClick={() => (sell ? askSell(id) : putItem(id, 'stash'))}><img src={`/room/thumb/${id}.jpg`} alt="" /><strong>{ITEM_BY_ID[id].name}</strong><em>{sell ? `🥕 ${fmtWon(usedPrice(ITEM_BY_ID[id]))}` : `${count(id)}개`}</em></button>)}</div>
