@@ -7,6 +7,8 @@
 //  - 어항은 민물·바다 두 개 (종류마다 사는 어항이 정해져 있음, 조개는 같이 씀). 고르면 같은 화면이 그 어항으로 다시 시작한다
 //  - 진행 상황은 이 기기의 localStorage 에 저장된다 (aquariumData.js)
 // ═════════════════════════════════════════════════════════════════════════════
+import { drawPhotoFish, isPhotoFish, onFishPhoto, clearFish } from './fishPhotos.js';
+import { tankReady, onTank, tankBack, tankFloor, tankDecor, clearTank } from './fishTank.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { VOICE, attachJosa } from './voiceLines.js';
 import {
@@ -81,7 +83,7 @@ export function lookOf(sp, f) {
   const v = sp.id === 'guppy' && f.variant ? GUPPY_BY_ID[f.variant] : null;
   if (v) {
     look = {
-      ...sp, top: v.top || sp.top, belly: v.belly || sp.belly, fin: v.fin || sp.fin,
+      ...sp, variant: v.id, top: v.top || sp.top, belly: v.belly || sp.belly, fin: v.fin || sp.fin,
       tail: { ...sp.tail, grad: v.tail, spots: v.tailSpots, glow: !!v.glowTail },
       tuxedo: v.tuxedo, patches: v.patches, eyeColor: v.eye
     };
@@ -128,6 +130,7 @@ function smoothClosed(ctx, pts) {
 // o.glowOnly: 어두울 때 빛나는 부분(야광 줄무늬·형광 꼬리)만 덧그린다 (o.glowK: 빛 세기 0~1)
 export function drawFish(ctx, sp, L, o = {}) {
   if (!(L > 0)) return;   // 크기가 0 이하(또는 계산 오류)면 그리지 않는다 — 음수 반지름으로 캔버스 오류가 나지 않게
+  if (o.photo && drawPhotoFish(ctx, sp, L, o)) return;   // 어항에서는 민물고기를 진짜 사진으로 (그림책·요리 놀이는 그림 그대로)
   if (CREATURE_SHAPES.has(sp.shape)) { drawCreature(ctx, sp, L, o); return; }
   const glowOnly = !!o.glowOnly;
   const growth = o.growth ?? 1;
@@ -2102,7 +2105,8 @@ function initLightLayer(canvas) {
 
 // ═══════════════════════════════ 상점 미리보기 ═══════════════════════════════
 function FishPreview({ species, growth = 1 }) {
-  const ref = useRef(null);
+  const ref = useRef(null), [n, setN] = useState(0);
+  useEffect(() => (isPhotoFish(species.id) ? onFishPhoto(() => setN(v => v + 1)) : undefined), [species]);
   useEffect(() => {
     const c = ref.current, ctx = c.getContext('2d'), d = window.devicePixelRatio || 1;
     c.width = 110 * d; c.height = 74 * d;
@@ -2110,21 +2114,23 @@ function FishPreview({ species, growth = 1 }) {
     ctx.translate(58, 37);
     // 작은 물고기도 잘 보이게 크게 (몸이 높은 종류는 칸에 맞게 조금 작게)
     const L = species.hRatio > 1.1 ? 66 / species.hRatio : species.hRatio > 0.8 ? 58 : clamp(species.len * 1.5, 56, 74);
-    drawFish(ctx, lookOf(species, { variant: species.id === 'guppy' ? 'rainbow' : undefined }), L, { phase: 0.6, growth, detail: true, gloss: true });
-  }, [species, growth]);
+    drawFish(ctx, lookOf(species, { variant: species.id === 'guppy' ? 'rainbow' : undefined }), L, { phase: 0.6, growth, detail: true, gloss: true, photo: true });
+  }, [species, growth, n]);
   return <canvas ref={ref} style={{ width: 110, height: 74 }} />;
 }
 
-function DecorPreview({ id }) {
-  const ref = useRef(null);
+function DecorPreview({ id, photo }) {
+  const ref = useRef(null), [n, setN] = useState(0);
+  useEffect(() => (photo ? onTank(() => setN(v => v + 1)) : undefined), [photo]);
   useEffect(() => {
     const c = ref.current, ctx = c.getContext('2d'), d = window.devicePixelRatio || 1;
     c.width = 110 * d; c.height = 92 * d;
     ctx.scale(d, d);
     const [w, h] = DECOR_BOX[id];
     const k = Math.min(1, 96 / w, 82 / h);
+    if (photo && tankDecor(ctx, id, 55, 88, k * 0.84, 1.2, { open: id === 'chest' ? 1 : 0 })) return;
     drawDecor(ctx, id, 55, 88, k, 1.2, { open: id === 'chest' ? 0.8 : 0 });
-  }, [id]);
+  }, [id, photo, n]);
   return <canvas ref={ref} style={{ width: 110, height: 92 }} />;
 }
 
@@ -2373,6 +2379,11 @@ export default function AquariumGame({ audio, speak, room = false }) {
     // (바다 어항은 위의 파란 물·모래 자갈 그대로)
     const buildFreshLayers = () => {
       const { W, H, floor, k } = s;
+      if (tankReady()) {   // 진짜 사진 어항
+        const [b0, bx0] = makeLayer(W, H), [g0, gx0] = makeLayer(W, H); tankBack(bx0, W, H, s.surfaceBase, floor); tankFloor(gx0, W, H, floor, groundY, k);
+        [s.backdrop, s.backdropPlain, s.gravel].forEach(c => { if (c) c.width = c.height = 0; });
+        s.backdrop = s.backdropPlain = b0; s.gravel = g0; s.photo = true; return;
+      }
       const rnd = (() => { let v = 7; return () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; })();   // 크기가 바뀌어도 같은 모습
       const [bc, bx] = makeLayer(W, H);
       const g = bx.createLinearGradient(0, s.surfaceBase, 0, H);
@@ -2520,6 +2531,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
       const r = wrap.getBoundingClientRect();
       s.W = Math.max(240, r.width); s.H = Math.max(240, r.height);
       s.dpr = Math.min(window.devicePixelRatio || 1, DPR_STEPS[s.qLevel]);
+      [s.backdrop, s.backdropPlain, s.gravel, s.algaeLayer].forEach(c => { if (c) c.width = c.height = 0; }); clearTank();
       spriteCache.clear();   // 해상도가 바뀌면 미리 그려 둔 물고기 그림도 새로
       s.k = clamp(Math.min(s.W, s.H * 1.5) / 620, 0.8, 1.5);
       s.surfaceBase = Math.round(s.H * 0.075);
@@ -2637,7 +2649,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
 
     resize();
     game.fish.forEach(f => ensureFishRt(f, false));
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(resize), offTank = fresh ? onTank(() => { if (!s.photo) resize(); }) : null;   // 어항 사진을 다 받으면 배경을 다시 그린다
     ro.observe(wrap);
 
     // ── 먹이 ──
@@ -2858,7 +2870,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
     // ── 돌봄 규칙 (배고픔·물 더러움·기분·성장) ──
     // 아기 물고기들을 (x, y) 근처에 태어나게 한다. 자리가 모자라면 들어갈 만큼만
     const spawnFry = (spId, n, x, y, variant, family = {}) => {
-      const room = Math.max(0, LIMITS.breed - game.fish.length);
+      const room = Math.max(0, LIMITS.breed[tank] - game.fish.length);
       const count = Math.min(n, room);
       for (let i = 0; i < count; i++) {
         const baby = newFish(spId);
@@ -3570,6 +3582,8 @@ export default function AquariumGame({ audio, speak, room = false }) {
     // ── 그리기 ──
     const draw = () => {
       const { W, H, t, k } = s;
+      if (fresh && !s.photo && (s.ask = (s.ask || 0) + 1) % 90 === 0 && tankReady()) s.redo = true;   // 사진을 못 받았으면 다시 불러 본다
+      if (s.redo) { s.redo = false; resize(); }
       ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
       ctx.drawImage(game.decor.some(d => d.id === 'grass' || d.id === 'sword') ? s.backdrop : s.backdropPlain, 0, 0, W, H);
 
@@ -3580,11 +3594,11 @@ export default function AquariumGame({ audio, speak, room = false }) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0);
       for (let x = W; x >= 0; x -= 14) ctx.lineTo(x, s.surface + Math.sin(x * 0.035 + t * 2.2) * 1.6 + s.tilt.x * (x - W / 2) * 0.04);
       ctx.closePath(); ctx.fill();
-      if (fresh) drawLilies();
+      if (fresh && !s.photo) drawLilies();
 
       const flow = s.tilt.x;
       // 장식 (수초·바위 등) – 자갈보다 먼저 그려 밑동이 자갈에 묻히게
-      game.decor.forEach(d => { const x = d.x * W; drawDecor(ctx, d.id, x, groundY(x) + 8, k, t, s.decorRt[d.uid], flow); });
+      game.decor.forEach(d => { const x = d.x * W; if (!(s.photo && tankDecor(ctx, d.id, x, groundY(x) + 8, k, t, s.decorRt[d.uid], flow, s.dpr))) drawDecor(ctx, d.id, x, groundY(x) + 8, k, t, s.decorRt[d.uid], flow); });
       ctx.drawImage(s.gravel, 0, 0, W, H);
       // 장식 밑동 그림자: 바닥에 단단히 붙어 보이게
       game.decor.forEach(d => {
@@ -3693,7 +3707,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
         r.drawL = L; r.drawAng = ang;
         ctx.scale(r.dir, 1);
         ctx.rotate(ang * 1);
-        ctx.globalAlpha = (0.72 + r.z * 0.28) * (r.leaving != null ? clamp(1 - r.leaving / 2.6, 0, 1) : 1);
+        ctx.globalAlpha = (isPhotoFish(f.sp) ? 0.9 + r.z * 0.1 : 0.72 + r.z * 0.28) * (r.leaving != null ? clamp(1 - r.leaving / 2.6, 0, 1) : 1);
         const belly = f.preg != null ? Math.pow(f.preg, 0.8) : 0;
         r.glassK = (r.glassK || 0) + ((r.glass ? 1 : 0) - (r.glassK || 0)) * Math.min(1, s.dtLast * 5);
         if (r.glassK > 0.02) {
@@ -3703,14 +3717,15 @@ export default function AquariumGame({ audio, speak, room = false }) {
           ctx.translate(r.x, r.y);
           ctx.rotate(r.pl ? r.pl.h || 0 : 0);
           ctx.globalAlpha = a0 * r.glassK;
-          drawPlecoGlass(ctx, lookOf(sp, f), L * 1.08, { phase: r.phase, sad: isSad(f, game.dirt) });
+          if (Math.cos(r.pl ? r.pl.h || 0 : 0) < 0) ctx.scale(1, -1);   // 등이 늘 위로
+          if (!drawPhotoFish(ctx, lookOf(sp, f), L * 1.08, { phase: r.phase, sad: isSad(f, game.dirt), dpr: s.dpr })) drawPlecoGlass(ctx, lookOf(sp, f), L * 1.08, { phase: r.phase, sad: isSad(f, game.dirt) });
           ctx.restore(); ctx.save();
           ctx.translate(r.x, r.y); ctx.scale(r.dir, 1); ctx.rotate(ang);
           ctx.globalAlpha = a0 * (1 - r.glassK);
         }
-        const useSprite = order.length > 16 && r.glassK < 0.02 && !CREATURE_SHAPES.has(sp.shape) && !belly && (r.puffNow || 0) < 0.02 && !sp.lieDown;
+        const useSprite = order.length > 16 && !isPhotoFish(f.sp) && r.glassK < 0.02 && !CREATURE_SHAPES.has(sp.shape) && !belly && (r.puffNow || 0) < 0.02 && !sp.lieDown;
         if (useSprite) drawFishSprite(lookOf(sp, f), `${f.sp}|${f.variant || ''}|${f.shiny ? 1 : 0}`, L, { growth: f.growth, sad: isSad(f, game.dirt), happy: r.happyT > 0, detail: L > 26 && (order.length < 28 || L > 44), sleep: !!r.asleep, lit: s.lampNow, phase: r.phase });
-        else if (r.glassK < 0.98) drawFish(ctx, lookOf(sp, f), L, { phase: r.phase, growth: f.growth, sad: isSad(f, game.dirt), happy: r.happyT > 0, detail: L > 26 && (order.length < 28 || L > 44), puff: r.puffNow || 0, belly, sleep: !!r.asleep, swim: !!r.swimming, lie: sp.lieDown ? 0.42 : 0, flip: r.flipNow || 0, clawUp: r.clawNow || 0, backFloat: r.backNow || 0, kick: r.kick || 0, hide: r.hideNow || 0, naked: !!r.naked, gloss: s.fx === 1 && order.length <= 24, lit: s.lampNow, gravidSpot: breedOf(f.sp).type === 'live' });
+        else if (r.glassK < 0.98) drawFish(ctx, lookOf(sp, f), L, { phase: r.phase, growth: f.growth, sad: isSad(f, game.dirt), happy: r.happyT > 0, detail: L > 26 && (order.length < 28 || L > 44), puff: r.puffNow || 0, belly, sleep: !!r.asleep, swim: !!r.swimming, lie: sp.lieDown ? 0.42 : 0, flip: r.flipNow || 0, clawUp: r.clawNow || 0, backFloat: r.backNow || 0, kick: r.kick || 0, hide: r.hideNow || 0, naked: !!r.naked, gloss: s.fx === 1 && order.length <= 24, lit: s.lampNow, gravidSpot: breedOf(f.sp).type === 'live', photo: true, dpr: s.dpr });
         ctx.restore();
         // 아픈 물고기 위에는 상단 치료 버튼과 똑같은 모양(분홍 동그라미 + 반창고)을 띄운다 (다른 물고기에 가리지 않게 맨 나중에)
         if (f.sick) badges.push(() => {
@@ -3962,7 +3977,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
         octx.scale(r.dir, 1);
         octx.rotate(r.drawAng || 0);
         octx.globalAlpha = fade;
-        drawFish(octx, look, r.drawL, { phase: r.phase, growth: f.growth, glowOnly: true, glowK: 0.55 + gk * 0.45 });
+        drawFish(octx, look, r.drawL, { phase: r.phase, growth: f.growth, glowOnly: true, glowK: 0.55 + gk * 0.45, photo: true, dpr: s.dpr });
         octx.restore();
       });
       // 반짝 조개도 은은하게 빛난다
@@ -4060,9 +4075,9 @@ export default function AquariumGame({ audio, speak, room = false }) {
       persist();
       cancelAnimationFrame(raf);
       // 그림판 메모리를 바로 돌려준다 (아이패드: 쌓이면 다른 화면 그림까지 깨진다)
-      [s.backdrop, s.backdropPlain, s.gravel, s.algaeLayer, ...spriteCache.values()].forEach(c => { if (c) c.width = c.height = 0; }); spriteCache.clear();
+      [s.backdrop, s.backdropPlain, s.gravel, s.algaeLayer, ...spriteCache.values()].forEach(c => { if (c) c.width = c.height = 0; }); spriteCache.clear(); clearFish(); clearTank();
       { const lc = lightRef.current, gl = light && light.gl; if (gl && lc) setTimeout(() => { if (!lc.isConnected) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }, 0); }
-      ro.disconnect();
+      ro.disconnect(); if (offTank) offTank();
       wrap.removeEventListener('pointerdown', onDown);
       wrap.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -4487,7 +4502,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
                 })}
                 {shopTab === 'decor' && DECOR_ITEMS.filter(d => decorFits(d.id, tank)).map(d => (
                   <div key={d.id} style={{ border: '2px solid #e2e8f0', borderRadius: '18px', padding: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#f0fdf4' }}>
-                    <DecorPreview id={d.id} />
+                    <DecorPreview id={d.id} photo={tank === 'fresh'} />
                     <div style={{ fontWeight: 900, color: '#0f172a' }}>{d.name}</div>
                     <button onClick={() => buy('decor', d.id)} style={{ marginTop: '6px', width: '100%', border: 'none', borderRadius: '12px', padding: '8px', fontWeight: 900, cursor: 'pointer', background: pointsNow >= d.price ? '#10b981' : '#cbd5e1', color: '#ffffff' }}>🐚 {d.price}</button>
                   </div>

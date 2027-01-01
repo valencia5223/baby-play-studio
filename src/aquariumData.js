@@ -505,8 +505,8 @@ export const decorFits = (id, tank) => !DECOR_BY_ID[id]?.only || DECOR_BY_ID[id]
 // 기본 물고기(처음 받는 치어 종류)를 상점에서 더 살 때 가격
 export const STARTER_FISH_PRICE = 50;
 
-// 어항마다 buy 마리까지만 살 수 있다(태어난 아기도 함께 센다, 이미 더 많으면 그대로 둔다). 저절로 태어나는 아기는 breed 마리까지
-export const LIMITS = { buy: { fresh: 30, sea: 30 }, breed: 40, decor: 10 };
+// 어항마다 buy 마리까지만 살 수 있다(태어난 아기도 함께 센다, 이미 더 많으면 그대로 둔다). 저절로 태어나는 아기는 breed 마리까지. 민물은 사진으로 그려서 조금 적게
+export const LIMITS = { buy: { fresh: 20, sea: 30 }, breed: { fresh: 24, sea: 40 }, decor: 10 };
 
 // ── 번식 ──
 // 구피·플래티는 새끼를 낳는 난태생, 나머지는 알을 낳는다.
@@ -607,7 +607,7 @@ export function mateStatus(game, f, now = Date.now()) {
   if ((f.restUntil || 0) > now) return null;
   if (conditionOf(f, game.dirt) < RATES.pregCond || isSad(f, game.dirt)) return null;
   const pending = game.fish.reduce((a, o) => a + (o.preg != null ? breedOf(o.sp).brood[1] : 0), 0) + (game.eggs || []).reduce((a, e) => a + e.n, 0);
-  if (game.fish.length + pending + 2 > LIMITS.breed) return null;
+  if (game.fish.length + pending + 2 > LIMITS.breed[habitatOf(f.sp)]) return null;
   const male = game.fish.some(o => o.sp === (sp.mate || f.sp) && o.sex === 'm' && stageOf(o.growth) === 'adult' && !o.sick);
   if (male) return 'pair';
   if (breedOf(f.sp).storesSperm && f.mated) return 'solo';

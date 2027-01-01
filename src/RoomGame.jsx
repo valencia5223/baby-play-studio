@@ -210,7 +210,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; still.reset(); setUi(u => ({ ...u, terra: true }));
       } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
     };
-    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; heal(); } setUi(u => ({ ...u, terra: false })); };
+    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; (g.newPets || []).forEach(id => petIn(id, true)); g.newPets = null; /* 사육장에서 산 친구는 나올 때 방에 들인다 (한꺼번에 두 벌을 만들면 아이패드 그래픽 메모리가 모자람) */ heal(); } setUi(u => ({ ...u, terra: false })); };
     const terraCare = (what, id) => {   // 사육장 안에서 돌보기 (밥 · 물 · 쓰다듬기)
       const T = g.terra, r = rec(id); if (!T || !r) return false; const done = (k, list) => { list.forEach(q => { rec(q)[k] = Date.now(); }); saveRoom(S.current); setUi(u => ({ ...u, tick: (u.tick || 0) + 1 })); };
       if (what === 'feed') { if (!T.feed(id, () => { done('fed', [id]); audio.playYum(); })) return false; say(VOICE.roomPetFeed()); return true; }
@@ -705,7 +705,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       who: (what) => { const A = g.who; if (!A) return; if (what === 'bye') { pickWho(null); say(VOICE.roomGuestBye()); float('👋', 2, A); guestOut(A.info.id); } else if (what === 'snack') snack(A); else if (what === 'party') party(); else if (what === 'ball') petBall(A); else petCare(A, what); },
       closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset, unpeek, closeTerra, terraCare, terraAdd: (id) => g.terra && g.terra.add(id),
       dress: () => { if (!Y.clothes) return; Y.clothes.set(S.current.closet.wear).then(() => { if (!alive) return; float('✨', 3); Y.happy = 0; Y.rot0 = g.yaw; Y.twirl = 1.3; g.dirty = true; g.lastTouch = performance.now(); }).catch(() => tell('옷을 가져오지 못했어요. 인터넷 연결을 확인해 주세요')); },
-      noWho: () => pickWho(null), petIn: (id) => { if (g.home) petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
+      noWho: () => pickWho(null), petIn: (id) => { if (!g.home) return; if (g.terra) g.newPets = [...(g.newPets || []), id]; else petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
       add: async (id) => { const P = await addItem(id); if (!P) return false; if (!findSpot(P)) { removeItem(P); return false; } if (P.blob) P.blob.visible = !P.on; if (g.near) { g.near = false; g.zoom = 1 / g.home.see; setUi(u => ({ ...u, near: false })); } popIn(P); place(P); P.isNew = true; select(P, true); reshadow(); store(); happy(1.6); return true; },
       // 보관함 가구를 어울리는 자리에 차례로 놓는다. 놓은 것은 바로 보관함에서 뺀다. 돌려주는 값 { put, left, bad }

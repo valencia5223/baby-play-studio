@@ -91,3 +91,41 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
 | `src/koreaMap.json` (점을 줄이고 작은 섬을 뺀 것) | 통계청(KOSTAT) 2018 시·도 경계, [southkorea-maps](https://github.com/southkorea/southkorea-maps) | Free to share or remix |
+
+## 민물 어항 사진 (`public/aqua/`)
+
+배경을 지우고 크기·색을 조금 바꾼 것. CC BY-SA 사진을 고친 파일은 같은 라이선스를 따른다.
+
+| 파일 | 내용 | 원본 | 작성자 | 라이선스 |
+|---|---|---|---|---|
+| fish/neon.webp | 네온테트라 | [Paracheirodon innesi (aka).jpg](https://commons.wikimedia.org/wiki/File:Paracheirodon_innesi_(aka).jpg) | André Karwath aka Aka | CC BY-SA 2.5 |
+| fish/danio.webp | 지브라다니오 | [Danio rerio lab left.JPG](https://commons.wikimedia.org/wiki/File:Danio_rerio_lab_left.JPG) | Pogrebnoj-Alexandroff | CC BY-SA 3.0 |
+| fish/goldfish.webp | 금붕어 | [Carassius wild golden fish 2013 G1.jpg](https://commons.wikimedia.org/wiki/File:Carassius_wild_golden_fish_2013_G1.jpg) | George Chernilevsky | Public domain |
+| fish/platy.webp | 플래티(색을 조금 바꿈) | [Xiphophorus maculatus Platy.JPG](https://commons.wikimedia.org/wiki/File:Xiphophorus_maculatus_Platy.JPG) | Usien | CC BY-SA 4.0 |
+| fish/cory.webp | 코리도라스 | [Corydoras paleatus in current.jpg](https://commons.wikimedia.org/wiki/File:Corydoras_paleatus_in_current.jpg) | Ude | CC BY-SA 3.0 |
+| fish/pleco.webp | 비파 | [Suckermouth catfish.jpg](https://commons.wikimedia.org/wiki/File:Suckermouth_catfish.jpg) | Ayesha46 | CC BY-SA 4.0 |
+| fish/betta.webp | 베타 | [Male Betta -34245661920.jpg](https://commons.wikimedia.org/wiki/File:Male_Betta_-34245661920.jpg) | ivabalk https://pixabay.com/pt/users/ivabalk-782511/ | CC0 |
+| fish/angel.webp | 엔젤피시 | [Pterophyllum scalare DSC00532 2200.jpg](https://commons.wikimedia.org/wiki/File:Pterophyllum_scalare_DSC00532_2200.jpg) | Alexxx1979 | CC BY-SA 4.0 |
+| fish/discus.webp | 디스커스 | [Symphysodon aequifasciatus - Karlsruhe Zoo 02.jpg](https://commons.wikimedia.org/wiki/File:Symphysodon_aequifasciatus_-_Karlsruhe_Zoo_02.jpg) | H. Zell | CC BY-SA 3.0 |
+| fish/medaka.webp | 송사리 | [Kitano Medaka female by Hino, Tokyo.jpg](https://commons.wikimedia.org/wiki/File:Kitano_Medaka_female_by_Hino,_Tokyo.jpg) | 根川孝太郎 (Kotaro Negawa) | CC BY-SA 4.0 |
+| fish/minnow.webp | 피라미 | [Zacco platypus Marinepia.jpg](https://commons.wikimedia.org/wiki/File:Zacco_platypus_Marinepia.jpg) | Totti | CC BY-SA 4.0 |
+| fish/cherrybarb.webp | 체리바브 | [Cherry barb, Puntius titteya.jpg](https://commons.wikimedia.org/wiki/File:Cherry_barb,_Puntius_titteya.jpg) | Brian Gratwicke | CC BY 2.0 |
+| fish/carp.webp | 비단잉어(잉어 사진에 무늬 색을 입힘) | [Carassius auratus grandoculis2.jpg](https://commons.wikimedia.org/wiki/File:Carassius_auratus_grandoculis2.jpg) | KENPEI | CC BY-SA 3.0 |
+| fish/catfish.webp | 메기 | [Naturalis Biodiversity Center - RMNH.ART.134 - Silurus asotus (Linnaeus) - Kawahara Keiga - 1823 - 1829 - Siebold Collection - pencil drawing - water colour 2.jpeg](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.ART.134_-_Silurus_asotus_(Linnaeus)_-_Kawahara_Keiga_-_1823_-_1829_-_Siebold_Collection_-_pencil_drawing_-_water_colour_2.jpeg) | (Linnaeus) | Public domain |
+| fish/snakehead.webp | 가물치 | [Northern Snakehead (Channa argus) - GRB.JPG](https://commons.wikimedia.org/wiki/File:Northern_Snakehead_(Channa_argus)_-_GRB.JPG) | George Berninger Jr. | CC BY-SA 4.0 |
+| fish/bagrid.webp | 동자개 | [Yellow catfish Pelteobagrus fulvidraco 3.JPG](https://commons.wikimedia.org/wiki/File:Yellow_catfish_Pelteobagrus_fulvidraco_3.JPG) | Huangdan2060 | CC BY 3.0 |
+| fish/shiri.webp | 쉬리 | [Coreoleuciscus splendidus (swiri), animalloTV, 1.jpg](https://commons.wikimedia.org/wiki/File:Coreoleuciscus_splendidus_(swiri),_animalloTV,_1.jpg) | 애니몰로TV | CC BY 3.0 |
+| fish/trout.webp | 송어 | [Trout.jpg](https://commons.wikimedia.org/wiki/File:Trout.jpg) | Jonathunder | CC BY-SA 3.0 |
+| fish/loach.webp | 미꾸라지 | [Misgurnus anguillicaudatus.jpg](https://commons.wikimedia.org/wiki/File:Misgurnus_anguillicaudatus.jpg) | 미상 | Public domain |
+| fish/bass.webp | 배스 | [Largemouth Bass (Micropterus salmoides) (51745624867).jpg](https://commons.wikimedia.org/wiki/File:Largemouth_Bass_(Micropterus_salmoides)_(51745624867).jpg) | USFWS Mountain Prairie | Public domain |
+| fish/guppy_a.webp | 구피 | [Poecilia reticulata male female.JPG](https://commons.wikimedia.org/wiki/File:Poecilia_reticulata_male_female.JPG) | JacKit | CC BY-SA 3.0 |
+| fish/guppy_b.webp | 구피 | [Poecilia reticulata - Guppy, male, cobra-green morph.jpg](https://commons.wikimedia.org/wiki/File:Poecilia_reticulata_-_Guppy,_male,_cobra-green_morph.jpg) | 5snake5 | CC0 |
+| fish/shrimp.webp | 새우 | [Neocaridina-heteropoda-var-red.jpg](https://commons.wikimedia.org/wiki/File:Neocaridina-heteropoda-var-red.jpg) | DirkBlankenhaus | CC BY-SA 3.0 |
+| fish/turtle.webp | 거북이 | [Trachemys scripta elegans (Wied) (1865) by Karl Bodmer.jpg](https://commons.wikimedia.org/wiki/File:Trachemys_scripta_elegans_(Wied)_(1865)_by_Karl_Bodmer.jpg) | Karl Bodmer | Public domain |
+| fish/softshell.webp | 자라 | [Spiny softshell turtle.jpg](https://commons.wikimedia.org/wiki/File:Spiny_softshell_turtle.jpg) | USFWS Mountain-Prairie | Public domain |
+| fish/frog.webp | 개구리 | [Green treefrog (2).jpg](https://commons.wikimedia.org/wiki/File:Green_treefrog_(2).jpg) | Brian Gratwicke | CC BY 2.0 |
+| tank/back.webp | 어항 배경 | [Home aqua 240 litres.png](https://commons.wikimedia.org/wiki/File:Home_aqua_240_litres.png) | Matthias Kloszczyk | CC BY-SA 2.5 |
+| tank/castle.webp | 모래성 | [Sandcastle sculpture (4856466479).jpg](https://commons.wikimedia.org/wiki/File:Sandcastle_sculpture_(4856466479).jpg) | Becks | CC BY 2.0 |
+| tank/rock·chest0~3.webp | 바위·보물상자 | Poly Haven `rock_moss_set_01`·`treasure_chest` 를 찍은 그림 | Poly Haven | CC0 |
+| tank/floor.webp | 자갈 바닥 | Poly Haven `ganges_river_pebbles` | Poly Haven | CC0 |
+| tank/grass·sword·airstone·diver.webp | 수초·기포돌·잠수부 | 직접 만든 3D 그림 | — | — |
