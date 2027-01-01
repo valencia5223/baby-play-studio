@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeStatic } from './advMerge.js';
 import { KIDS } from './kidsFurniture.js';
-import { canvasTex, std, fabric, cotton, put, rbox, cyl, soft, boxUV } from './roomBase.js';
+import { canvasTex, std, fabric, cotton, put, rbox, cyl, soft, boxUV, loadTex, real as scan } from './roomBase.js';
 
 const PI = Math.PI, memoC = new Map(), memo = (k, f) => { if (!memoC.has(k)) memoC.set(k, f()); return memoC.get(k); };
 const E = (c, r = 0.3) => memo(c + r, () => std(c, r));                                              // 법랑·도장 면
@@ -126,6 +126,16 @@ const MADE = {
     const g = new THREE.Group(), b = E('#eeece7', 0.45); put(g, rbox(0.38, 0.66, 0.28, 0.035), b, 0, 0.35, 0); put(g, rbox(0.33, 0.46, 0.008, 0.004), fabric('#cfcac0'), 0, 0.3, 0.14); for (let i = 0; i < 13; i++) put(g, rbox(0.3, 0.006, 0.009, 0.002), rubber(), 0, 0.684, -0.1 + i * 0.0155); put(g, rbox(0.3, 0.02, 0.2, 0.006), rubber(), 0, 0.01, 0);
     lit(g, new THREE.TorusGeometry(0.026, 0.0035, 8, 36), '#cfe2d8', '#4fe0a0', 0, 0.6, 0.142); label(g, 0.045, 0.03, (c, w, h) => led(c, w, h, '12', '#4a5158'), 0, 0.6, 0.1425); return g;
   },
+  async terrarium() {   // 유리 사육장: 검은 틀 + 참나무 장. 안쪽 바닥 높이·자리는 RoomGame.jsx 의 CAGE, 소품은 사육장 안 화면(terraView.js)과 같은 모형
+    const g = new THREE.Group(), w = 0.84, d = 0.42, oak = scan('oak', '#e6d8c6', 0.55, 0.8, 0.9), fr = E('#1d1f22', 0.45), fine = std('#eef4f2', 0.04, { transparent: true, opacity: 0.1, depthWrite: false }), sand = std('#e9d3b0', 1, { map: await loadTex('terra_sand_diff.jpg', { srgb: true }) }); sand.userData.box = 0.4;
+    put(g, rbox(w, 0.4, d, 0.006), oak, 0, 0.25, 0); put(g, new THREE.BoxGeometry(w - 0.06, 0.05, d - 0.05), fr, 0, 0.025, 0); [-0.208, 0.208].forEach(x => { put(g, rbox(0.408, 0.37, 0.016, 0.003), oak, x, 0.25, d / 2 + 0.004); put(g, rbox(0.012, 0.11, 0.014, 0.004), fr, x - Math.sign(x) * 0.17, 0.33, d / 2 + 0.018); }); put(g, rbox(w + 0.01, 0.02, d + 0.01, 0.004), oak, 0, 0.46, 0);
+    [0.482, 0.89].forEach(y => { [-1, 1].forEach(k => { put(g, new THREE.BoxGeometry(w - 0.03, 0.022, 0.016), fr, 0, y, k * (d / 2 - 0.018)); put(g, new THREE.BoxGeometry(0.016, 0.022, d - 0.04), fr, k * (w / 2 - 0.023), y, 0); }); }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => put(g, new THREE.BoxGeometry(0.014, 0.4, 0.014), fr, a * (w / 2 - 0.022), 0.685, b * (d / 2 - 0.017)));
+    put(g, new THREE.BoxGeometry(w - 0.06, 0.38, d - 0.05), fine, 0, 0.685, 0).castShadow = false; put(g, soft(w - 0.07, 0.05, d - 0.06, { r: 0.015, puff: 0.006, wrinkle: 0.005, seed: 3 }), sand, 0, 0.498, 0);
+    const add = async (n, s, x, z, { r = 0, y = 0.515, tilt = 0, sq = 1 } = {}) => { try { const o = (await new GLTFLoader().loadAsync(`/room/models/terra/${n}.glb`)).scene, i = new THREE.Group(), q = new THREE.Group(); i.add(o); i.rotation.z = tilt; q.add(i); const b = new THREE.Box3().setFromObject(q, true), z3 = b.getSize(new THREE.Vector3()), k = s / Math.max(z3.x, z3.z), c = b.getCenter(new THREE.Vector3()); i.position.set(-c.x, -b.min.y, -c.z); q.scale.set(k, k * sq, k); const h = new THREE.Group(); h.add(q); h.position.set(x, y, z); h.rotation.y = r; h.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(h); return h; } catch { return null; } };   // 못 받으면 그것만 빠진다
+    const [wall] = await Promise.all([add('wall', w - 0.06, 0, -d / 2 + 0.05, { y: 0.5, sq: 0.62 }), add('rock1', 0.17, 0.27, -0.09, { r: 0.9, sq: 0.6, y: 0.51 }), add('trunk', 0.34, -0.13, -0.11, { tilt: 1.25, r: 0.25, y: 0.512 }), add('fern', 0.17, -0.31, -0.09, { r: 1 }), add('leaf', 0.17, 0.34, -0.1, { r: 0.6 }), add('plant2', 0.06, 0.1, -0.12)]); if (wall) wall.scale.z = 0.16;
+    put(g, cyl(0.05, 0.046, 0.016, 30), std('#8d8378', 0.85), -0.3, 0.528, 0.11); put(g, cyl(0.042, 0.042, 0.003, 30), std('#5f8f96', 0.05), -0.3, 0.536, 0.11); put(g, new THREE.BoxGeometry(w - 0.07, 0.004, d - 0.07), std('#15171a', 0.8, { transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.9, 0).castShadow = false;
+    put(g, new THREE.LatheGeometry([[0.012, 0.1], [0.022, 0.095], [0.055, 0.04], [0.064, 0], [0.06, 0], [0.02, 0.09]].map(a => new THREE.Vector2(...a)), 32), std('#2c2f33', 0.35, { metalness: 0.7, side: THREE.DoubleSide }), 0.24, 0.905, -0.04); put(g, new THREE.SphereGeometry(0.026, 18, 12), std('#ffe0a8', 0.4, { emissive: '#ffb860', emissiveIntensity: 1.1 }), 0.24, 0.922, -0.04); return g;
+  },
   robot() {
     const g = new THREE.Group(), q = put(g, new THREE.LatheGeometry([[0, 0.01], [0.158, 0.01], [0.17, 0.022], [0.172, 0.068], [0.166, 0.078], [0, 0.08]].map(a => new THREE.Vector2(...a)), 60), E('#f0efec', 0.3)); q.castShadow = false; put(g, new THREE.TorusGeometry(0.171, 0.005, 8, 60), rubber(), 0, 0.04, 0, [PI / 2, 0, 0]); put(g, cyl(0.05, 0.054, 0.024, 40), E('#33363b', 0.35), 0, 0.09, -0.04); put(g, cyl(0.044, 0.044, 0.004, 40), chrome(), 0, 0.104, -0.04); lit(g, rbox(0.05, 0.003, 0.012, 0.001), '#cfe2d8', '#4fe0a0', 0, 0.081, 0.075); return g;
   }
@@ -150,5 +160,5 @@ export const quilt = () => { const geometry = soft(0.74, 0.3, 0.98, { r: 0.13, p
 // 실사 집의 가구 원본. merged: 이미 boxUV·합치기까지 끝난 것인지
 export async function realItem(id, make) {
   if (GLB[id]) return { obj: await product(GLB[id]), merged: true };
-  return { obj: MADE[id] ? MADE[id]() : natural(KIDS[make || id]()), merged: false };
+  return { obj: MADE[id] ? await MADE[id]() : natural(KIDS[make || id]()), merged: false };
 }

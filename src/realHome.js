@@ -2,6 +2,7 @@
 //  - 모두 한 번 만들어 두는 것이라 움직일 때 드는 힘은 예전과 같다 (stillLayer.js 가 멈춘 화면을 다시 쓴다)
 import * as THREE from 'three';
 import { canvasTex, std, fabric, put, rbox, cyl, real as scanned, rnd } from './roomBase.js';
+import { lawnTex } from './realYard.js';
 
 const PI = Math.PI, memoC = new Map(), memo = (k, f) => { if (!memoC.has(k)) memoC.set(k, f()); return memoC.get(k); };
 const steel = () => std('#b4b8bd', 0.3, { metalness: 0.92 });
@@ -21,11 +22,13 @@ const subT = () => memo('sub', () => tiles(3, 8, ['#f3f1ec', '#eeece7', '#f6f4f0
 const stoneT = () => memo('stone', () => canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#ebe8e2'; c.fillRect(0, 0, w, h); veins(c, w, h, 40, 7, '150,140,128'); speck(c, w, h, 5200, 9, 0.16); }));
 export const REAL_SKIN = {
   realBath: { id: 'realBath', part: 'bare', draw: bathT, size: 1.2 },
-  realBalcony: { id: 'realBalcony', part: 'bare', draw: balT, size: 1.2 }
+  realBalcony: { id: 'realBalcony', part: 'bare', draw: balT, size: 1.2 },
+  realLawn: { id: 'realLawn', part: 'bare', draw: lawnTex, size: 1.9 }
 };
 // 단색 벽지는 실크 벽지처럼 차분한 색으로 (그림 벽지는 그대로)
 const SILK = { cream: '#efebe3', mint: '#d3ded6', pink: '#e8d8d3', sky: '#d0dae2' };
-export const soften = (m, id) => { if (SILK[id]) m.color.set(SILK[id]); if (m.normalScale) m.normalScale.set(0.45, 0.45); };
+export const soften = (m, id) => { if (SILK[id]) m.color.set(SILK[id]); if (id === 'planks') m.color.setRGB(1.42, 1.51, 1.58);   // 흰 널벽은 환하게
+  if (m.normalScale) m.normalScale.set(0.45, 0.45); };
 
 // ── 그늘 (한 번 그려 두는 빛) ──
 // 벽: 바닥·천장·모서리와 방 벽이 만나는 곳이 어둡고 창 둘레는 밝다
@@ -93,10 +96,10 @@ export function realKitchen(g, K) {
 export const realBath = ({ tub, pk, mint, water }) => { tub.color.set('#fbfbf9'); tub.roughness = 0.1; pk.color.set('#f4f3f0'); pk.roughness = 0.16; mint.color.set('#cbb89c'); water.color.set('#cfe3e8'); };
 
 // ── 벽에 붙은 자잘한 것: 스위치·콘센트·월패드 ──
-export function smallThings({ back, left, right, home }) {
+export function smallThings({ back, left, right, home, yard }) {
   const w = std('#f7f6f2', 0.35), d = std('#15171a', 0.1), line = std('#cfccc5', 0.5), dz = home.door[1];
   const sw = (g, x, y = 1.15) => { put(g, rbox(0.075, 0.12, 0.009, 0.003), w, x, y, 0.005); put(g, rbox(0.045, 0.085, 0.006, 0.002), w, x, y, 0.011); put(g, new THREE.BoxGeometry(0.045, 0.0015, 0.001), line, x, y, 0.0145); };
   const out = (g, x) => { put(g, rbox(0.12, 0.075, 0.009, 0.003), w, x, 0.3, 0.005); [-0.028, 0.028].forEach(k => put(g, cyl(0.019, 0.019, 0.003, 22), line, x + k, 0.3, 0.0105, [PI / 2, 0, 0])); };
   sw(left, -dz - 0.72); put(left, rbox(0.22, 0.15, 0.022, 0.006), w, -dz - 0.95, 1.4, 0.012); put(left, new THREE.PlaneGeometry(0.15, 0.1), d, -dz - 0.965, 1.4, 0.0236);   // 현관 옆 월패드
-  [-5.6, -0.5, 3.7].forEach(x => out(back, x)); [-3.9, 2.2].forEach(x => out(left, -x)); [-3.2, 3.4].forEach(x => out(right, x)); if (home.h) sw(right, 1.2);
+  [-5.6, -0.5, 3.7].forEach(x => out(back, x)); [-3.9, 2.2].forEach(x => out(left, -x)); [-3.2, ...(yard ? [] : [3.4])].forEach(x => out(right, x)); if (!yard) sw(right, 1.2);
 }

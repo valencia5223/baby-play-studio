@@ -12,7 +12,7 @@ import { makeYuna } from './AdventureGame.jsx';
 import { dressYuna } from './peopleModel.js';
 import { makeStill } from './stillLayer.js';
 import { HOMES, HOME_BY_ID, ROOM_CATS, ROOM_ITEMS, ITEM_BY_ID, SKINS, SKIN_BY_ID, GIFT_ITEM, RESERVE, shopMoney, canPay, pay, refund, usedPrice, isDeposit, homeFee, homeBack, takeFood, loadRoom, saveRoom, freshLayout } from './roomData.js';
-import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, FRIEND_BY_ID, PETS, PET_BY_ID, HUNGRY_MS, DIRTY_MS, PET_GROW_HOURS, GROW_SAD, GROW_MIN, petStage } from './friendsData.js';
+import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, FRIEND_BY_ID, PETS, REPTILES, PET_BY_ID, HUNGRY_MS, DIRTY_MS, PET_GROW_HOURS, GROW_SAD, GROW_MIN, petStage } from './friendsData.js';
 import { makeGuest, makeRoomPet } from './friendModels.js';
 import { RENT, loadRent, letHome, endLet, applicants } from './rentData.js';
 import { OUTFITS, HATS } from './closetData.js';
@@ -175,7 +175,7 @@ export default function RoomGame({ audio, speak, onClose }) {
 
     // 가구를 콕: 켜고 끄는 것은 바로, 앉고 눕는 것은 유나가 걸어가서
     const useItem = (P) => {
-      if (P.id === 'aquarium') { peek(P); return; }
+      if (P.id === 'aquarium' || P.id === 'terrarium') { peek(P); return; }
       const a = P.it.act; if (!a || !Y.w.visible) return;
       if (a === 'lamp') { P.lit = !P.lit; audio.playFreq(P.lit ? 880 : 520, 'triangle', 0.08, 0.3); applyLight(); store(); return; }
       if (a === 'tv') { P.lit = !P.lit; showTv(P); audio.playFreq(P.lit ? 760 : 420, 'sine', 0.1, 0.3); store(); if (P.lit) happy(); return; }
@@ -190,11 +190,24 @@ export default function RoomGame({ audio, speak, onClose }) {
     const lift = () => { const a = camera.aspect; camera.setViewOffset(a, 1, 0, 0.19, a, 1); };   // 아래쪽 칸에 가리지 않게 화면을 위로 민다
     // 옷장 앞에서 옷 갈아입기: 화면이 유나 가까이로 가고, 아래쪽에 옷 고르는 칸이 열린다
     const openCloset = (P) => { if (g.closet) return; Y.rush = false; g.closet = { near: g.near, pitch: g.pitch, yaw: g.yaw }; g.near = true; g.pitch = 20 * DEG; g.yaw = P.r + 0.4; Y.rot = g.yaw; Y.next = 1e9; lift(); g.dirty = true; clo.current(); };
-    // 어항 들여다보기: 화면이 어항으로 다가간 뒤 어항 속이 열린다. 닫으면 보던 자리로 돌아온다
+    // 어항·파충류 사육장 들여다보기: 화면이 어항으로 다가간 뒤 어항 속이 열린다. 닫으면 보던 자리로 돌아온다
     const peek = (P) => {
       if (g.peek) return; select(null); g.peek = { near: g.near, ox: g.ox, oz: g.oz, zoom: g.zoom, pitch: g.pitch, yaw: g.yaw };
       g.near = false; g.ox = P.x; g.oz = P.z; g.zoom = Math.min(g.zoom, 4.2 / g.dist); g.pitch = 32 * DEG; g.yaw = P.r + 0.35; g.dirty = true; if (audio.playBubblePop) audio.playBubblePop();
-      later(() => { if (g.peek && !panelRef.current) tankRef.current(); else unpeek(); }, 950);
+      later(() => { if (!g.peek || panelRef.current) { unpeek(); return; } if (P.id === 'aquarium') tankRef.current(); else { terraRef.current(); openTerra(); } }, 950);
+    };
+    const openTerra = async () => {
+      const k = g.terraKey = {}; try {
+        const { makeTerra } = await import('./terraView.js'), T = await makeTerra({ renderer, env, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
+        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; setUi(u => ({ ...u, terra: true }));
+      } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
+    };
+    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; reshadow(); } setUi(u => ({ ...u, terra: false })); };
+    const terraCare = (what, id) => {   // 사육장 안에서 돌보기 (밥 · 물 · 쓰다듬기)
+      const T = g.terra, r = rec(id); if (!T || !r) return false; const done = (k, list) => { list.forEach(q => { rec(q)[k] = Date.now(); }); saveRoom(S.current); setUi(u => ({ ...u, tick: (u.tick || 0) + 1 })); };
+      if (what === 'feed') { if (!T.feed(id, () => { done('fed', [id]); audio.playYum(); })) return false; say(VOICE.roomPetFeed()); return true; }
+      if (what === 'mist') { const all = REPTILES.filter(p => rec(p.id)).map(p => p.id); if (!T.mist(() => { done('bath', all); [784, 988, 1174].forEach((q, i) => later(() => audio.playXylophone(q, 0.5), i * 120)); say(VOICE.roomPetClean()); })) return false; say(VOICE.roomPetMist()); for (let i = 0; i < 8; i++) later(() => audio.playNoise(0.18, 0.08, 3200), i * 360); return true; }
+      if (!T.pat(id)) return false; [0, 160].forEach((ms, i) => later(() => audio.playFreq(620 - i * 90, 'sine', 0.09, 0.16), ms)); say(VOICE.roomPetPat()); return true;
     };
     const unpeek = () => { const c = g.peek; if (!c) return; g.peek = null; Object.assign(g, c); g.dirty = true; };
     const closeCloset = () => { const c = g.closet; if (!c) return; g.closet = null; g.near = c.near; g.pitch = c.pitch; g.yaw = c.yaw; Y.next = 3; camera.clearViewOffset(); g.dirty = true; };
@@ -261,12 +274,13 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
 
     // ── 놀러 온 친구 · 반려동물 ──
+    const LANE = { gecko: [0.02, 0.085, 1.3], skink: [0.2, -0.03, -1.2], turtle: [0.26, 0.09, -1], chameleon: [-0.17, -0.06, 0] };   // 사육장 안에서 처음 서는 자리 [x, z, 방향]
     const actor = (rig, o) => { const A = { w: new THREE.Group(), y: rig, x: 0, z: 0, rot: 0, mode: 'idle', path: [], phase: Math.random() * 6, next: 2, act: null, until: 0, ...o }; A.w.add(rig.root); rig.root.rotation.order = 'YXZ'; A.blob = makeBlob(o.pet ? PET_BLOB[o.pet.id] : 0.3, o.pet ? PET_BLOB[o.pet.id] * 1.2 : 0.26, 0.42); scene.add(A.w, A.blob); return A; };
-    const PET_BLOB = { dog: 0.13, cat: 0.12, rabbit: 0.09, hamster: 0.075, chick: 0.07, gecko: 0.08, turtle: 0.1, hedgehog: 0.08 };
+    const PET_BLOB = { dog: 0.13, cat: 0.12, rabbit: 0.09, hamster: 0.075, chick: 0.07, gecko: 0.08, skink: 0.07, chameleon: 0.08, turtle: 0.08, hedgehog: 0.08 };
     // 사육장 안: 동물이 서는 바닥 높이 y, 돌아다니는 칸(가운데 cx·cz, 반쪽 너비 hw·hd), 쳇바퀴·숨는 집 자리 (가구 안쪽 좌표, 앞이 +z)
     const CAGE = { terrarium: { y: 0.524, cx: 0, cz: -0.012, hw: 0.19, hd: 0.065 }, hedgeHouse: { y: 0.1, cx: 0.02, cz: 0.07, hw: 0.14, hd: 0.12, wheel: [0.26, -0.12], den: [-0.21, 0.0] } };
     // 같은 사육장이 여럿이면 들어온 차례대로 하나씩. 없으면 null (숨어 있다)
-    const cageOf = (A) => { const id = A.pet.cage; if (!id) return null; return g.items.filter(P => P.id === id)[g.pets.filter(q => q.pet.cage === id).indexOf(A)] || null; };
+    const cageOf = (A) => { const id = A.pet.cage; if (!id) return null; if (id === 'terrarium') return g.items.find(P => P.id === id) || null; return g.items.filter(P => P.id === id)[g.pets.filter(q => q.pet.cage === id).indexOf(A)] || null; };
     const gone = (A) => { scene.remove(A.w, A.blob); A.blob.geometry.dispose(); A.w.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); };
     const atDoor = (A) => { const h = g.home; A.x = -h.w / 2 + 0.25; A.z = clamp(h.door[1], -h.d / 2 + 0.3, h.d / 2 - 0.3); A.rot = Math.PI / 2; };
     const faceTo = (A, B) => { A.rot = Math.atan2(B.x - A.x, B.z - A.z); };
@@ -297,7 +311,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const rec = (id) => S.current.pets.find(p => p.id === id);
     const hungry = (A) => Date.now() - rec(A.pet.id).fed > HUNGRY_MS, dirty = (A) => Date.now() - rec(A.pet.id).bath > DIRTY_MS;
-    const petIn = (id, fresh) => { const A = actor(makeRoomPet(id), { pet: PET_BY_ID[id] }); A.full = A.y.root.scale.x; growTo(A); g.pets.push(A); if (A.pet.cage) { const Z = CAGE[A.pet.cage]; A.lx = Z.cx; A.lz = Z.cz; A.lr = Math.random() * TAU; A.next = 1.5; A.w.visible = false; if (fresh) later(() => { happy(2.4, A); petSound(A); }, 500); return A; } if (fresh) { atDoor(A); const [x, z] = near(A, Y, 0.5); walkTo(x, z, () => { faceTo(A, Y); happy(2.4, A); }, A); } else { A.x = (Math.random() - 0.5) * g.home.w * 0.5; A.z = g.home.d * 0.22; freeSpot(A); } return A; };
+    const petIn = (id, fresh) => { const A = actor(makeRoomPet(id), { pet: PET_BY_ID[id] }); A.full = A.y.root.scale.x; growTo(A); g.pets.push(A); if (A.pet.cage) { const Z = CAGE[A.pet.cage]; A.lx = Z.cx; A.lz = Z.cz; A.lr = Math.random() * TAU; const ln = LANE[id]; if (ln) { A.lx = ln[0]; A.lz = ln[1]; A.lr = ln[2]; } A.next = 1.5; A.w.visible = false; if (fresh) later(() => { happy(2.4, A); petSound(A); }, 500); return A; } if (fresh) { atDoor(A); const [x, z] = near(A, Y, 0.5); walkTo(x, z, () => { faceTo(A, Y); happy(2.4, A); }, A); } else { A.x = (Math.random() - 0.5) * g.home.w * 0.5; A.z = g.home.d * 0.22; freeSpot(A); } return A; };
     const petSound = (A) => { const id = A.pet.id; if (A.pet.snd) audio.playItemSound({ id: A.pet.snd }); else if (id === 'hedgehog') [0, 170].forEach(ms => later(() => audio.playNoise(0.1, 0.1, 2400), ms)); else if (A.pet.cage) [0, 160].forEach((ms, i) => later(() => audio.playFreq(620 - i * 90, 'sine', 0.09, 0.16), ms)); else [0, 130, 260].forEach((ms, i) => later(() => audio.playFreq(id === 'chick' ? 2300 + (i % 2) * 400 : 1500 + i * 180, 'sine', 0.07, 0.22), ms)); };
     const petNext = (A) => {
       A.next = 3 + Math.random() * 4; A.sit = false; const q = Math.random(), h = g.home, far = Math.hypot(A.x - Y.x, A.z - Y.z);
@@ -311,6 +325,8 @@ export default function RoomGame({ audio, speak, onClose }) {
       const st = A.pet.pace * dt * (Math.abs(q) > 1.2 ? 0.25 : 1); if (L <= st) { A.lx = T.x; A.lz = T.z; A.tgt = null; if (T.then) T.then(); } else { A.lx += dx / L * st; A.lz += dz / L * st; }
     };
     const cageNext = (A, Z) => {
+      if (A.y.perch) { A.next = 9; return; }   // 카멜레온은 가지에 앉아 있다
+      if (LANE[A.pet.id]) { A.next = 3 + Math.random() * 5; A.tgt = { x: Z.cx + (Math.random() * 2 - 1) * Z.hw + 0.05, z: LANE[A.pet.id][1] + (Math.random() - 0.5) * 0.03 }; return; }
       A.next = (A.pet.id === 'turtle' ? 4 : 2) + Math.random() * 4; A.sit = false; const q = Math.random(), sleepy = A.pet.night ? !g.night && q < 0.3 : g.night && q < 0.6;
       if (sleepy || q < 0.06) { const nap = () => { A.nap = 10 + Math.random() * 10; if (Z.den) A.inDen = true; }; if (Z.den) A.tgt = { x: Z.den[0], z: Z.den[1], then: nap }; else nap(); return; }   // 고슴도치는 이글루에 들어가서 잔다
       if (Z.wheel && q < 0.34) { A.tgt = { x: Z.wheel[0], z: Z.wheel[1], then: () => { A.lr = Math.PI / 2; A.wheel = 4 + Math.random() * 4; } }; return; }   // 쳇바퀴 달리기
@@ -334,6 +350,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       else if (A.hold > 0) { A.hold -= dt; if (A.eat) nod = 0.45 + Math.sin(t * 13) * 0.16; else { A.rot += Math.sin(t * 15) * dt * 1.4; h = Math.abs(Math.sin(t * 9)) * 0.015; } if (A.hold <= 0) { const f = A.done; A.done = null; A.eat = false; if (f) f(); } }
       else if (A.nap > 0) { A.nap -= dt; low = 1; nod = 0.12; A.z3 = (A.z3 || 0) - dt; if (A.z3 <= 0) { A.z3 = 2.2; float('💤', 1, A); } if (A.nap <= 0) A.inDen = false; }
       else { if (A.happy > 0) h = Math.abs(Math.sin(t * 9)) * (y.flat ? 0.012 : 0.07); else { if (A.sit && !two && !y.flat) tilt = -0.55; A.next -= dt; if (A.next <= 0 && !g.ball) { if (C) cageNext(A, Z); else petNext(A); } } }
+      if (y.tick) y.tick(dt, trot ? 1 : 0, { nap: A.nap > 0 });
       A.phase += dt * (C ? (A.wheel > 0 ? 22 : 4 + A.pet.pace * 40) : A.run ? 18 : 11); const s = Math.sin(A.phase) * 0.6 * Math.min(1, trot);
       const ez = Math.min(1, dt * 7); y.tl = (y.tl || 0) + (tilt - (y.tl || 0)) * ez; y.lo = (y.lo || 0) + (low - (y.lo || 0)) * ez; tilt = y.tl;
       L.forEach((p, i) => { p.rotation.x = two ? (i ? -s : s) * 1.2 : (i === 0 || i === 3 ? s : -s) - y.tl - (i > 1 ? y.tl * -2.4 : 0) - y.lo * 1.35; });
@@ -444,8 +461,8 @@ export default function RoomGame({ audio, speak, onClose }) {
     const applyLight = () => {
       const n = g.night;
       scene.background.copy(n ? NIGHT : DAY); scene.environmentIntensity = n ? 0.26 : 0.55; hemi.intensity = n ? 0.62 : 0.9; hemi.color.set(n ? '#8fa3d8' : '#ffffff'); sun.color.set(n ? '#8ea6e6' : '#ffe9c8'); sun.intensity = n ? 0.8 : 4.2; fill.intensity = n ? 0.25 : 1.15;
-      if (g.H) g.H.setNight(n); still.ao = !!(g.home && g.home.real);
-      if (still.ao) { scene.environmentIntensity = n ? 0.3 : 0.62; hemi.intensity = n ? 0.5 : 0.62; fill.intensity = n ? 0.2 : 0.8; if (!n) { sun.color.set('#ffedd2'); sun.intensity = 4.6; } }   // 실사 집: 밝고 어두운 차이를 더 뚜렷하게
+      if (g.H) g.H.setNight(n);
+      if (g.home && g.home.real) { scene.environmentIntensity = n ? 0.3 : 0.62; hemi.intensity = n ? 0.5 : 0.62; fill.intensity = n ? 0.2 : 0.8; if (!n) { sun.color.set('#ffedd2'); sun.intensity = 4.6; } }   // 실사 집: 밝고 어두운 차이를 더 뚜렷하게
       const src = []; if (g.H && g.H.firePos) src.push({ p: g.H.firePos, i: n ? 3.4 : 1.2, c: '#ff9a4a' });
       g.items.forEach(P => { if (P.glow) { P.glow.emissiveIntensity = P.lit ? (P.it.act !== 'lamp' ? 1.6 : n ? 1.1 : 0.7) : 0; if (P.lit && P.it.act === 'lamp') src.push({ p: P.grp.position.clone().add(new THREE.Vector3(0, P.lightY, 0)), i: (n ? 4.2 : 1.1) * (P.it.kind === 'floor' ? 1.3 : 0.8), c: '#ffc987' }); } });
       const on = src.length > 0; lamps.forEach((l, i) => { l.visible = on; const q = src[i]; l.intensity = q ? q.i : 0; if (q) { l.position.copy(q.p); l.color.set(q.c); } }); g.dirty = true;
@@ -504,7 +521,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       bump.forEach(P => { holdKids(P); if (settle(P)) { place(P); moveKids(P); } else { removeItem(P); S.current.stash.push(P.id); } }); 
       const off = g.items.filter(P => P.it.kind === 'wall' && !fits(P)); off.forEach(P => { if (settle(P)) place(P); else { removeItem(P); S.current.stash.push(P.id); } }); if (bump.length || off.length) store();   // 창·문 자리와 겹친 벽 장식도
       const R = Math.max(home.w, home.d); const far = Math.max(1, R / 12); sun.position.set(-7.2 * far, 7.4 * far, -5.6 * far); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -R * 0.85, right: R * 0.85, top: R * 0.8, bottom: -R * 0.8, near: 1, far: 26 * far }); sun.shadow.camera.updateProjectionMatrix();
-      [Y.x, Y.z] = [[0.3, home.d * 0.28], [0, 0.4], [-1.5, 0], [0, -home.d * 0.2]].find(([x, z]) => !home.rooms.some(({ r: [a, b, c, e] }) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < e + 0.4)) || [0, 0]; Y.mode = 'idle'; const f = flood(); if (f) { const p = f.pt(f.q[0]); Y.x = p.x; Y.z = p.z; } visiting = visiting.slice(0, home.guests); visiting.forEach(v => guestIn(v, 0, true)); S.current.pets.slice(0, home.pets).forEach(p => petIn(p.id)); Y.w.visible = Y.blob.visible = true;
+      [Y.x, Y.z] = [[0.3, home.d * 0.28], [0, 0.4], [-1.5, 0], [0, -home.d * 0.2]].find(([x, z]) => !home.rooms.some(({ r: [a, b, c, e] }) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < e + 0.4)) || [0, 0]; Y.mode = 'idle'; const f = flood(); if (f) { const p = f.pt(f.q[0]); Y.x = p.x; Y.z = p.z; } visiting = visiting.slice(0, home.guests); visiting.forEach(v => guestIn(v, 0, true)); { const ps = S.current.pets, rep = (p) => PET_BY_ID[p.id].cage === 'terrarium'; [...ps.filter(p => !rep(p)).slice(0, home.pets), ...ps.filter(rep)].forEach(p => petIn(p.id)); } Y.w.visible = Y.blob.visible = true;
       g.zoom = 1.15; g.near = true; g.ox = g.oz = 0; g.px = Y.x; g.pz = Y.z; g.yaw = 40 * DEG; g.pitch = 42 * DEG; H.setView(g.yaw); fitCam(); applyLight(); reshadow(); setUi(u => ({ ...u, busy: false, near: true }));   // 처음에는 유나 가까이에서 시작한다 (집 전체는 버튼으로)
     };
 
@@ -519,7 +536,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const nearZoom = () => clamp((g.closet ? 4.3 : 7.4) / g.dist * g.zoom, 0.1, 1);   // 유나 둘레 3m 쯤이 보이는 거리
     let dprI = 0;
-    const resize = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); };
+    const resize = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); if (g.terra) g.terra.resize(w, h); };
     const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
 
     // ── 터치 ──
@@ -533,6 +550,8 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const itemAt = () => { const hs = ray.intersectObjects(g.items.filter(P => P.grp.visible).map(P => P.grp), true); for (const q of hs) { let o = q.object; if (g.items.some(P => P.blob === o)) continue; while (o && !o.userData.P) o = o.parent; if (o) return { P: o.userData.P, y: q.point.y }; } return null; };
     const onDown = (e) => {
+      if (g.terra) { e.preventDefault(); const r = cv.getBoundingClientRect(), id = g.terra.tap((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); if (id) { setTsel(id); terraCare('pat', id); } return; }
+      if (panelRef.current === 'terra') return;
       if (!g.H) return; e.preventDefault(); g.lastTouch = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) { if (act && act.moved && act.P) drop(act.P); const [a, b] = [...ptrs.values()]; act = { pinch: Math.hypot(a.x - b.x, a.y - b.y), zoom: g.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ox: g.ox, oz: g.oz }; return; }
@@ -579,7 +598,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       if (act.pinch) { if (!ptrs.size) act = null; return; }
       const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.moved || g.closet || e.type === 'pointercancel') return;
       if (a.P) return;   // 옮기는 중인 가구를 콕 누른 것
-      if (a.who) { select(null); tapWho(a.who); return; } pickWho(null);
+      if (a.who) { select(null); const C = a.who.pet && a.who.pet.cage === 'terrarium' && cageOf(a.who); if (C) { audio.playFreq(660, 'sine', 0.07, 0.25); peek(C); } else tapWho(a.who); return; } pickWho(null);
       if (a.tapP) { audio.playFreq(660, 'sine', 0.07, 0.25); select(a.tapP); useItem(a.tapP); }
       else if (g.H && g.H.toilet && (aimRay(e), ray.intersectObject(g.H.toilet.g, true).length)) { select(null); audio.playFreq(660, 'sine', 0.07, 0.25); if (!(Y.act && Y.act.fix)) { const T = g.H.toilet; goUse({ ...T, fix: true, uid: 'wc', y: 0, on: null, grp: T.g, h: 0.75, body: T.g, it: { act: 'wc', kind: 'floor' } }, Y); } }
       else { select(null); aimRay(e); const p = floorAt(0), h = g.home; if (p && Math.abs(p.x) < h.w / 2 && Math.abs(p.z) < h.d / 2) { if (Y.mode === 'act') getUp(); walkTo(p.x, p.z); } }
@@ -637,6 +656,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const waterMesh = () => { const H = g.H; if (H.water && !H.waterMesh) H.root.traverse(o => { if (o.isMesh && o.material.map === H.water) H.waterMesh = o; }); return H.waterMesh; };
     const loop = (now) => {
       raf = requestAnimationFrame(loop); const gap = now - last;
+      if (g.terra && gap >= 15) { last = now; const dt = Math.min(0.07, gap / 1000); g.pets.forEach(A => { if (A.pet.cage === 'terrarium') grow(A, dt); }); g.terra.draw(dt); late = gap > 40 ? late + dt : Math.max(0, late - dt); if (late > 1.5 && dprI < DPRS.length - 1) { late = 0; dprI++; resize(); } return; }
       if ((panelRef.current && panelRef.current !== 'closet') || !g.H || !g.home) { last = now; return; }   // 창이 열려 있으면 쉰다
       const dirty = g.dirty || !!act || g.items.some(P => P.drop), hot = dirty || g.fx.length > 0;
       if (!hot && gap < (kept ? step : 30)) return;
@@ -674,7 +694,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       // 고른 친구만 남긴다 (새로 고른 친구는 차례로 들어오고, 뺀 친구는 집에 간다)
       invite: (ids) => { const out = visiting.filter(v => !ids.includes(v)), add = ids.filter(v => !visiting.includes(v)); out.forEach(guestOut); visiting = [...ids]; add.forEach((v, i) => guestIn(v, i)); g.dirty = true; g.lastTouch = performance.now(); },
       who: (what) => { const A = g.who; if (!A) return; if (what === 'bye') { pickWho(null); say(VOICE.roomGuestBye()); float('👋', 2, A); guestOut(A.info.id); } else if (what === 'snack') snack(A); else if (what === 'party') party(); else if (what === 'ball') petBall(A); else petCare(A, what); },
-      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset, unpeek,
+      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset, unpeek, closeTerra, terraCare, terraAdd: (id) => g.terra && g.terra.add(id),
       dress: () => { if (!Y.clothes) return; Y.clothes.set(S.current.closet.wear).then(() => { if (!alive) return; float('✨', 3); Y.happy = 0; Y.rot0 = g.yaw; Y.twirl = 1.3; g.dirty = true; g.lastTouch = performance.now(); }).catch(() => tell('옷을 가져오지 못했어요. 인터넷 연결을 확인해 주세요')); },
       noWho: () => pickWho(null), petIn: (id) => { if (g.home) petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
@@ -710,7 +730,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     return () => {
       alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect(); document.removeEventListener('visibilitychange', hidden);
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('wheel', onWheel);
-      if (g.H) g.H.dispose(); still.dispose(); env.dispose(); renderer.dispose(); E.current = null;
+      closeTerra(); if (g.H) g.H.dispose(); still.dispose(); env.dispose(); renderer.dispose(); E.current = null;
     };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -773,14 +793,15 @@ export default function RoomGame({ audio, speak, onClose }) {
   const pick = (id) => { const h = HOME_BY_ID[S.current.cur]; if (picks.includes(id)) { audio.playFreq(440, 'sine', 0.08, 0.25); setPicks(picks.filter(x => x !== id)); return; } if (picks.length >= h.guests) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomGuestFull()); tell(`이 집에는 친구가 ${h.guests}명까지 올 수 있어요`); return; } audio.playPopSound(); setPicks([...picks, id]); };
   const doInvite = () => { audio.playPopSound(); setPanel(null); E.current.wake(); E.current.invite(picks); };
   const adopt = (p) => {
-    const h = HOME_BY_ID[S.current.cur]; if (S.current.pets.length >= h.pets) { say(VOICE.roomPetFull()); return; }
+    const h = HOME_BY_ID[S.current.cur]; if (petFull(p, h)) { say(VOICE.roomPetFull()); return; }
     if (!canPay(p.price)) { poor(p.price); return; } if (!pay(p.price)) return;
-    S.current.pets.push({ id: p.id, fed: Date.now(), bath: Date.now(), grow: 0 }); saveRoom(S.current); audio.playFanfare(); say(VOICE.roomPetNew(p)); setPanel(null); E.current.wake(); E.current.petIn(p.id); sync();
+    S.current.pets.push({ id: p.id, fed: Date.now(), bath: Date.now(), grow: 0 }); saveRoom(S.current); audio.playFanfare(); say(VOICE.roomPetNew(p)); E.current.petIn(p.id); if (panel === 'terra') { setTsel(p.id); E.current.terraAdd(p.id); } else setPanel(null); E.current.wake(); sync();
   };
   // 사육장에 사는 동물: 지금 집에 빈 사육장이 있어야 데려온다
-  const cageFree = (id) => !!S.current.cur && S.current.layouts[S.current.cur].items.filter(i => i.id === id).length > S.current.pets.filter(q => PET_BY_ID[q.id].cage === id).length;
+  const petFull = (p, h) => p.cage !== 'terrarium' && S.current.pets.filter(q => PET_BY_ID[q.id].cage !== 'terrarium').length >= h.pets;   // 파충류는 사육장에 살아서 마릿수에 안 센다
+  const cageFree = (id) => !!S.current.cur && (id === 'terrarium' ? S.current.layouts[S.current.cur].items.some(i => i.id === id) : S.current.layouts[S.current.cur].items.filter(i => i.id === id).length > S.current.pets.filter(q => PET_BY_ID[q.id].cage === id).length);
   const askPet = (p) => {
-    const h = HOME_BY_ID[S.current.cur]; if (S.current.pets.length >= h.pets) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomPetFull()); tell(`이 집에는 반려동물이 ${h.pets}마리까지 살 수 있어요`); return; }
+    const h = HOME_BY_ID[S.current.cur]; if (petFull(p, h)) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomPetFull()); tell(`이 집에는 반려동물이 ${h.pets}마리까지 살 수 있어요`); return; }
     if (p.cage && !cageFree(p.cage)) {
       const c = ITEM_BY_ID[p.cage]; audio.playFreq(330, 'triangle', 0.12, 0.3); say(VOICE.roomNeedCage(c));
       if (S.current.stash.includes(c.id)) { tell(`보관함에 있는 ${c.name}을 방에 먼저 놓아 주세요`); setPanel('stash'); setSell(false); } else setWant({ kind: 'item', it: c, why: p });
@@ -794,6 +815,11 @@ export default function RoomGame({ audio, speak, onClose }) {
   const doSell = (it) => {
     const st = S.current.stash, i = st.indexOf(it.id); if (i < 0) return; st.splice(i, 1); const won = usedPrice(it); refund(won); saveRoom(S.current);
     [1046, 1318, 1568].forEach((q, k) => setTimeout(() => audio.playXylophone(q, 0.5), k * 120)); say(VOICE.roomSold()); tell(`당근 거래 완료! ${fmtWon(won)}을 받았어요`); if (!st.length) setSell(false); sync();
+  };
+  const [tsel, setTsel] = useState(null);   // 사육장 안에서 고른 파충류
+  const terraDo = (what) => {
+    if (what === 'feed') { const p = PET_BY_ID[tsel], g = E.current.g.terra; if (!g || g.pets.some(A => A.id === tsel && A.busy)) return; const from = takeFood(p.food); if (!from) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomNeedMoney()); return; } sync(); }
+    E.current.terraCare(what, tsel);
   };
   const care = (what) => {
     if (E.current.petBusy()) return;
@@ -838,7 +864,8 @@ export default function RoomGame({ audio, speak, onClose }) {
   const close = () => { audio.playFreq(440, 'sine', 0.08, 0.25); setPanel(null); if (E.current) E.current.wake(); };
 
   const tankRef = useRef(null); tankRef.current = () => open('tank');
-  useEffect(() => { if (panel === 'tank') return () => { audio.interruptVoice(); if (E.current) E.current.unpeek(); }; }, [panel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const terraRef = useRef(null); terraRef.current = () => { const ids = S.current.pets.map(p => p.id).filter(id => REPTILES.some(p => p.id === id)); setTsel(ids[0] || null); open('terra'); if (!ids.length) say(VOICE.roomCageEmpty()); }; terraRef.fail = () => setPanel(null);
+  useEffect(() => { if (panel === 'tank' || panel === 'terra') return () => { audio.interruptVoice(); if (E.current) { E.current.closeTerra(); E.current.unpeek(); } }; }, [panel]);   // eslint-disable-line react-hooks/exhaustive-deps
   const clo = useRef(null); clo.current = () => { open('closet'); say(VOICE.roomCloset()); };
   useEffect(() => { if (panel !== 'closet' && E.current) E.current.closeCloset(); }, [panel]);
 
@@ -995,10 +1022,18 @@ export default function RoomGame({ audio, speak, onClose }) {
         </div>}
 
         {panel === 'pets' && home && <div className="room-panel">
-          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요. 밥은 유나마트에서 가져와요.</p><button className="room-x" onClick={close}>닫기</button></div>
+          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요(파충류는 사육장에 살아서 따로예요). 밥은 유나마트에서 가져와요.</p><button className="room-x" onClick={close}>닫기</button></div>
           <div className="room-goods">{PETS.map(p => { const own = s.pets.some(q => q.id === p.id), lock = !own && p.cage && !cageFree(p.cage); return <button key={p.id} disabled={own} className={lock ? 'is-lock' : ''} onClick={() => askPet(p)}><img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong><em className={own || (!lock && canPay(p.price, ui.money)) ? '' : 'is-poor'}>{own ? '우리 가족' : lock ? `${ITEM_BY_ID[p.cage].name}이 있어야 해요` : fmtWon(p.price)}</em></button>; })}</div>
         </div>}
 
+        {panel === 'terra' && home && <div className={`room-terra${ui.terra ? '' : ' is-wait'}`}>
+          <button className="room-x is-back" onClick={close}>방으로 돌아가기</button>
+          {!ui.terra ? <p>사육장을 들여다보는 중이에요</p> : <div className="terra-dock">
+            <div className="terra-pets">{REPTILES.map(p => { const r = s.pets.find(q => q.id === p.id), hungry = r && Date.now() - r.fed > HUNGRY_MS, dry = r && Date.now() - r.bath > DIRTY_MS; return <button key={p.id} className={r ? (tsel === p.id ? 'is-on' : '') : 'is-new'} onClick={() => { if (r) { setTsel(p.id); E.current.terraCare('pat', p.id); } else askPet(p); }}>
+              <img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong>{r ? <em>{petStage(r.grow)}{(hungry || dry) && <i>{hungry ? p.icon : ''}{dry ? '💧' : ''}</i>}</em> : <em className={canPay(p.price, ui.money) ? 'is-price' : 'is-poor'}>{fmtWon(p.price)}</em>}</button>; })}</div>
+            {tsel && <div className="terra-care"><button onClick={() => terraDo('feed')}><b>{PET_BY_ID[tsel].icon}</b>밥 주기</button><button onClick={() => terraDo('mist')}><b>💧</b>물 뿌리기</button><button onClick={() => terraDo('pat')}><b>🖐️</b>쓰다듬기</button></div>}
+          </div>}
+        </div>}
         {panel === 'tank' && <div className="room-panel room-tank"><button className="room-x is-back" onClick={close}>방으로 돌아가기</button><Tank audio={audio} speak={say} room /></div>}
         {panel === 'stash' && <div className="room-panel">
           <div className="room-panel-head"><h3>보관함</h3><p>{!s.stash.length ? '비어 있어요. 방에서 가구를 고르고 ‘보관함에 넣기’를 누르면 여기 들어와요.' : sell ? '당근에 팔 물건을 눌러 주세요. 산 값의 절반을 받아요.' : '하나씩 누르거나, 자동으로 한 번에 놓아요'}</p>

@@ -60,9 +60,20 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `tex/*` (바닥·벽 재질, `real_*` 천·털·나무(`ash_veneer`)·페인트 질감, 유나 청바지 `denim_fabric_04`, `view_*.jpg` 창밖 풍경은 HDRI 를 잘라 만듦) | [Poly Haven](https://polyhaven.com) | CC0 |
 | `thumb/ui_*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
 
-`models/real/*.glb` (청주 사직 푸르지오캐슬의 가구): [Amazon Berkeley Objects (ABO)](https://amazon-berkeley-objects.s3.amazonaws.com/index.html), © Amazon.com, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 면 수와 그림 크기를 줄이고 색·크기를 바꿔 씀. 모델 번호: bedSingle B07H8V14CZ, bedQueen B07B4SCPNQ, sofa B07BW8P2F7, beanbag B07TP4SSTZ, chair B0814TQX2N, kidsTable B07YBHB9QS, oval B01M4OYBOI, desk B07K6S2G6J, nightstand B07S62NQFY, toyShelf B07PJTHFFW, wardrobe B07H8V7P3H, tvStand B07VHNMRY8, globeLamp B082XLWY2S, planter B0831PZJ8X
+`models/real/*.glb` (청주 사직 푸르지오캐슬·양평 마당 있는 집의 가구): [Amazon Berkeley Objects (ABO)](https://amazon-berkeley-objects.s3.amazonaws.com/index.html), © Amazon.com, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 면 수와 그림 크기를 줄이고 색·크기를 바꿔 씀. 모델 번호: bedSingle B07H8V14CZ, bedQueen B07B4SCPNQ, sofa B07BW8P2F7, beanbag B07TP4SSTZ, chair B0814TQX2N, kidsTable B07YBHB9QS, oval B01M4OYBOI, desk B07K6S2G6J, nightstand B07S62NQFY, toyShelf B07PJTHFFW, wardrobe B07H8V7P3H, tvStand B07VHNMRY8, globeLamp B082XLWY2S, planter B0831PZJ8X
 
 `tex/view_apt.jpg`: Poly Haven HDRI `buikslotermeerplein` 을 잘라 만듦 (CC0)
+
+`models/terra/*.glb`(사육장 안)·`models/yard/*.glb`(양평집 마당)·`tex/terra_sand_*.jpg`·`tex/view_alps.jpg`: [Poly Haven](https://polyhaven.com), CC0. 면 수와 그림 크기를 줄이고 잎 개수·크기를 바꿈. 원본: rock_face_01, rock_07, rock_09, dead_quiver_trunk, crystalline_iceplant, cheiridopsis_succulent, fern_02, anthurium_botany_01, namaqualand_stones_01, sand_03, tree_small_02, searsia_lucida, outdoor_table_chair_set_01, flower_gazania, periwinkle_plant, HDRI alps_field
+
+`models/reptile/*.glb` (파충류, 모두 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 면 수와 그림 크기를 줄이고 크기·움직임을 바꿔 씀):
+
+| 파일 | 작품·작성자 |
+|---|---|
+| `gecko.glb` | [Model 40A - Tokay Gecko "Big Mama"](https://sketchfab.com/3d-models/27231576e5d44349891dd5e7d43056a9), DigitalLife3D |
+| `skink.glb` | [Crocodile Skink](https://sketchfab.com/3d-models/3d341f0c1f5747a1909a099fbfa798a0), soidev (받침 쿠션을 뺌) |
+| `chameleon.glb` | [Chameleon](https://sketchfab.com/3d-models/3877371976754df68d2b93a181bd4893), Abner Wu |
+| `turtle.glb` | [Tortoise](https://sketchfab.com/3d-models/4342335b75384cd6b4c62551f393c2ce), sproutdemo |
 
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
 

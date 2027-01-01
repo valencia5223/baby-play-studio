@@ -29,10 +29,13 @@ export const PETS = [
   { id: 'cat', name: '고양이', price: 700000, food: 'catfood', icon: '🐟', snd: 'cat' },
   { id: 'dog', name: '강아지', price: 700000, food: 'dogfood', icon: '🍖', snd: 'dog' },
   // cage: 이 가구(사육장)가 지금 집에 있어야 데려올 수 있고, 그 안에서만 산다. pace = 사육장 안에서 걷는 빠르기(m/초) · night = 밤에 더 부지런함
-  { id: 'gecko', name: '도마뱀', price: 200000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.13, night: true },
+  { id: 'gecko', name: '도마뱀', price: 200000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.09, night: true },
+  { id: 'skink', name: '붉은눈 도마뱀', price: 300000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.07 },
+  { id: 'chameleon', name: '카멜레온', price: 450000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0 },
   { id: 'turtle', name: '거북이', price: 350000, food: 'lettuce', icon: '🥬', cage: 'terrarium', pace: 0.035 },
   { id: 'hedgehog', name: '고슴도치', price: 250000, food: 'catfood', icon: '🐛', cage: 'hedgeHouse', pace: 0.12, night: true }
 ];
+export const REPTILES = PETS.filter(p => p.cage === 'terrarium');   // 파충류 사육장 하나에 다 같이 산다 (반려동물 마릿수에는 안 셈). 사육장을 누르면 안을 들여다보고 거기서 데려온다
 export const PET_BY_ID = Object.fromEntries(PETS.map(p => [p.id, p]));
 // 반려동물 성장: 유나의 방을 켜 둔 시간 동안만 자란다. 밥 먹고 깨끗하면 1배, 배고프거나 꼬질꼬질하면 GROW_SAD 배
 // 다 크기까지 걸리는 시간(시간 단위). 키워 보면서 조절 (작게 하면 빨리 큼). 아기 때 크기는 다 큰 크기의 GROW_MIN

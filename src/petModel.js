@@ -1,4 +1,4 @@
-// 🐶 반려동물 3D 모형 (유나의 방): 강아지 · 고양이 · 아기 토끼 · 햄스터 · 병아리 · 고슴도치(털) · 도마뱀 · 거북이(매끈한 피부, skinMesh). 실제 비율과 진짜 같은 털
+// 🐶 반려동물 3D 모형 (유나의 방): 강아지 · 고양이 · 아기 토끼 · 햄스터 · 병아리 · 고슴도치(털) . 파충류는 reptiles.js. 실제 비율과 진짜 같은 털
 //  - 원점 = 발바닥 가운데, 앞이 +z, 단위 m. makeFurPet(id) → { root, body, legs(앞왼·앞오·뒤왼·뒤오, 병아리는 둘), head, tail, kind, front(앞다리 자리 [y, z]), lie(엎드릴 때 내려가는 높이) }
 //  - 몸은 타원 여러 개를 매끈하게 이어 붙인 모양(blob)이고, 털은 그 겉을 조금씩 키운 여러 겹(SH)에 점무늬로 구멍을 내서 만든다(furMesh). 묶음 하나가 그리기 한 번
 import * as THREE from 'three';
@@ -47,14 +47,6 @@ function furMesh(g, list) {
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(o.nor, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(o.clr, 3)); G.setAttribute('sh', new THREE.Float32BufferAttribute(o.sh, 1)); G.setAttribute('fuv', new THREE.Float32BufferAttribute(o.uv, 2)); G.setIndex(o.ix);
   const m = new THREE.Mesh(G, furMat()); g.add(m); return m;
 }
-// 털 없는 매끈한 피부 (도마뱀·거북이): blob 을 한 겹만 (shells: 1)
-const skins = new Map();
-const skinMat = (rough) => { if (!skins.has(rough)) skins.set(rough, new THREE.MeshStandardMaterial({ roughness: rough, metalness: 0, vertexColors: true, envMapIntensity: 1 })); return skins.get(rough); };
-function skinMesh(g, list, rough = 0.55) {
-  const o = { pos: [], nor: [], clr: [], ix: [] }; list.forEach(b => { const n = o.pos.length / 3; for (const k of ['pos', 'nor', 'clr']) for (const v of b[k]) o[k].push(v); for (const v of b.ix) o.ix.push(v + n); });
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(o.nor, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(o.clr, 3)); G.setIndex(o.ix);
-  const m = new THREE.Mesh(G, skinMat(rough)); g.add(m); return m;
-}
 const gloss = (c, r = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
 const dot = (g, r, m, x, y, z, s = [1, 1, 1], rot) => { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), m); q.position.set(x, y, z); q.scale.set(...s); if (rot) q.rotation.set(...rot); g.add(q); return q; };
 // 눈: 까만 테두리 + 눈동자 + 반짝임. 머리 겉면에 붙인다
@@ -74,7 +66,7 @@ const whisk = (h, x, y, z, L, c = '#ffffff') => { const m = new THREE.MeshBasicM
 const mix = (a, b, k) => a.clone().lerp(b, clamp(k, 0, 1));
 
 function rig(kind) { const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(); root.add(body); body.add(head, tail); return { root, body, head, tail, legs: [], kind }; }
-const leg = (R, at, P, o) => { const g = new THREE.Group(); g.position.set(...at); R.body.add(g); const b = blob(P, o.at || [0, -at[1] * 0.5, 0], o.skin ? { ...o, shells: 1 } : o); if (o.skin) skinMesh(g, [b], o.skin); else furMesh(g, [b]); R.legs.push(g); return g; };
+const leg = (R, at, P, o) => { const g = new THREE.Group(); g.position.set(...at); R.body.add(g); const b = blob(P, o.at || [0, -at[1] * 0.5, 0], o); furMesh(g, [b]); R.legs.push(g); return g; };
 
 const MAKE = {
   // 골든 리트리버 새끼
@@ -152,38 +144,6 @@ const MAKE = {
     R.tail.position.set(0, 0.083, -0.044); furMesh(R.tail, [blob([E([0, 0.004, -0.004], [0.0125, 0.008, 0.016], { rx: 0.5 })], [0, 0.004, -0.004], { n: 7, len: 0.007, size: 0.05, comb: [0, 0.3, -1], col: () => mix(ye, dp, 0.4) })]);
     return { ...R, front: [H, 0], lie: 0.03 };
   },
-  // 레오파드 게코: 노란 몸에 까만 점, 통통한 꼬리, 웃는 입. 다리는 옆으로 벌어져 있다
-  gecko() {
-    const R = rig('gecko'), ye = C('#f2c14e'), dk = C('#3d3128'), cr = C('#f7ecd4'), lil = C('#e9dcc9'), H = 0.014, one = { shells: 1 };
-    const spot = (p) => ss(Math.sin(p.x * 520 + 1.3) * Math.sin(p.z * 430 + p.y * 210) + Math.sin(p.x * 260 - p.z * 610) * 0.6, 0.72, 0.95);
-    const col = (p, n) => mix(mix(ye, dk, spot(p) * ss(n.y, -0.15, 0.35)), cr, ss(-n.y, 0.25, 0.7));
-    skinMesh(R.body, [blob([E([0, 0.02, -0.006], [0.02, 0.0125, 0.042]), E([0, 0.021, 0.034], [0.0145, 0.0105, 0.018], { k: 0.02 })], [0, 0.02, 0], { ...one, n: 18, col })], 0.5);
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => leg(R, [a * 0.016, H, b > 0 ? 0.026 : -0.03], [E([a * 0.008, 0, 0], [0.01, 0.0045, 0.0055], { rz: a * -0.35 }), E([a * 0.0165, -0.008, 0.004], [0.0058, 0.0025, 0.0068], { k: 0.008 })], { skin: 0.55, n: 10, at: [a * 0.01, -0.004, 0.001], col: () => mix(ye, cr, 0.25) }));
-    const h = R.head; h.position.set(0, 0.023, 0.058);
-    const P = [E([0, 0.002, 0], [0.0185, 0.0125, 0.02]), E([0, -0.0005, 0.017], [0.0125, 0.0085, 0.013], { k: 0.014 }), E([-0.0115, -0.002, 0.003], [0.01, 0.0095, 0.012], { k: 0.01 }), E([0.0115, -0.002, 0.003], [0.01, 0.0095, 0.012], { k: 0.01 })];
-    skinMesh(h, [blob(P, [0, 0, 0.004], { ...one, n: 18, col: (p, n) => mix(mix(ye, dk, spot(p) * ss(n.y, 0.2, 0.6) * 0.8), cr, ss(-n.y, 0.2, 0.6)) })], 0.45);
-    eyes(h, P, 0.0118, 0.0052, 0.0047, { iris: '#2a2520', sink: 0.25 }); mouth(h, P, -0.0035, 0.0125, gloss('#6b4a3a', 0.6), 0.0015, 0.0012, 0.0006); [-1, 1].forEach(k => dot(h, 0.0009, gloss('#3a2a20', 0.5), k * 0.0032, 0.0026, zAt(P, k * 0.0032, 0.0026) - 0.0002));
-    R.tail.position.set(0, 0.018, -0.046); skinMesh(R.tail, [blob([E([0, 0, -0.02], [0.0125, 0.009, 0.026]), E([0, -0.003, -0.05], [0.0082, 0.0066, 0.02], { k: 0.02 }), E([0, -0.005, -0.072], [0.0038, 0.0038, 0.012], { k: 0.012 })], [0, -0.002, -0.032], { ...one, n: 16, col: (p, n) => mix(mix(ye, lil, ss(Math.sin(p.z * 300), 0.3, 0.6) * 0.7), dk, spot(p) * ss(n.y, -0.1, 0.4) * 0.8) })], 0.5);
-    return { ...R, front: [H, 0.026], lie: 0.004, flat: true, wag: 0.25 };
-  },
-  // 러시아 육지거북: 등딱지 무늬, 짧고 굵은 다리
-  turtle() {
-    const R = rig('turtle'), base = C('#a9823f'), light = C('#d1ac62'), dark = C('#5b4222'), plast = C('#e6cf94'), skin = C('#a59c6c'), pale = C('#d8cf9e'), H = 0.022, one = { shells: 1 };
-    const shell = (p, n) => {
-      if (n.y < -0.35) return plast;
-      const rim = p.y < 0.03, lat = Math.abs(Math.abs(p.x) - 0.019), zf = (((p.z + 0.08) / 0.032) % 1 + 1) % 1, zl = Math.min(zf, 1 - zf) * 0.032, rl = Math.abs(Math.sin(Math.atan2(p.z, p.x) * 11));
-      let edge = rim ? 1 - ss(rl, 0, 0.22) : Math.max(1 - ss(lat, 0.0008, 0.0035), (Math.abs(p.x) < 0.019 || p.y > 0.06 ? 1 - ss(zl, 0.0008, 0.0035) : 1 - ss(Math.abs(Math.sin(Math.atan2(p.z, p.x) * 4)), 0, 0.12)));
-      edge = Math.max(edge, 1 - ss(Math.abs(p.y - 0.031), 0, 0.0025));
-      return mix(mix(base, light, ss(n.y, 0.45, 0.95) * 0.55 + (1 - edge) * 0.15), dark, edge * 0.8);
-    };
-    skinMesh(R.body, [blob([E([0, 0.043, 0], [0.047, 0.031, 0.057]), E([0, 0.027, 0], [0.051, 0.011, 0.061], { k: 0.014 })], [0, 0.035, 0], { ...one, n: 22, col: shell })], 0.42);
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => leg(R, [a * 0.035, H, b > 0 ? 0.036 : -0.038], [E([0, -0.006, 0], [0.012, 0.015, 0.012]), E([a * 0.002, -0.017, b * 0.004], [0.0135, 0.0055, 0.0135], { k: 0.01 })], { skin: 0.7, n: 10, at: [0, -0.01, 0], col: (p) => mix(skin, dark, ss(Math.sin(p.x * 900) * Math.sin(p.z * 800), 0.5, 0.9) * 0.4) }));
-    const h = R.head; h.position.set(0, 0.03, 0.066);
-    const P = [E([0, 0.004, 0.009], [0.0145, 0.0135, 0.0185]), E([0, -0.002, -0.012], [0.0115, 0.011, 0.018], { k: 0.012 })];
-    skinMesh(h, [blob(P, [0, 0.001, 0], { ...one, n: 16, col: (p, n) => mix(skin, pale, ss(-n.y, 0.1, 0.6)) })], 0.6); eyes(h, P, 0.0092, 0.0075, 0.0038, { sink: 0.2 }); mouth(h, P, -0.002, 0.0085, gloss('#4a3a24', 0.6), 0.0012, 0.0012, 0.0006);
-    R.tail.position.set(0, 0.022, -0.06); skinMesh(R.tail, [blob([E([0, 0, -0.006], [0.0055, 0.0045, 0.011])], [0, 0, -0.006], { ...one, n: 7, col: () => skin })], 0.7);
-    return { ...R, front: [H, 0.036], lie: 0.012, flat: true, wag: 0.12 };
-  },
   // 아기 고슴도치: 등은 가시, 얼굴과 배는 뽀얀 털, 까만 코
   hedgehog() {
     const R = rig('hedgehog'), sp = C('#5a4636'), tip = C('#f1e6d3'), cr = C('#f2e4cf'), pink = C('#e4b3a3'), H = 0.012;
@@ -200,7 +160,7 @@ const MAKE = {
   }
 };
 // 방에서 보기 좋은 크기 (강아지 어깨 높이 약 20cm, 유나 키는 약 1m). 작은 동물은 실제보다 조금 크게
-const SIZE = { dog: 1.05, cat: 1.05, rabbit: 1.15, hamster: 1.45, chick: 1.3, gecko: 1.6, turtle: 1.5, hedgehog: 1.45 };
+const SIZE = { dog: 1.05, cat: 1.05, rabbit: 1.15, hamster: 1.45, chick: 1.3, hedgehog: 1.45 };
 export function makeFurPet(id) {
   const R = MAKE[id](); R.root.traverse(o => { if (o.isMesh) o.castShadow = false; });
   const hit = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.12; hit.scale.setScalar(1 / SIZE[id]); R.root.add(hit);   // 작아도 손가락으로 누르기 쉽게

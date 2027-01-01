@@ -131,3 +131,16 @@
 .room-tank { z-index: auto; padding: 12px; gap: 10px; background: linear-gradient(180deg, #e0f2fe, #bae6fd); animation: tankIn 0.45s ease-out; }
 .room-tank > .room-x { align-self: flex-start; background: var(--leaf); color: #fff; }
 @keyframes tankIn { from { opacity: 0; } }
+/* 파충류 사육장 들여다보기: 가운데는 그림(캔버스)을 만질 수 있게 비워 둔다 */
+.room-terra { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px; pointer-events: none; animation: tankIn 0.45s ease-out; border-radius: inherit; box-shadow: inset 0 0 0 7px #24292f, inset 0 0 60px rgba(20, 12, 4, 0.55); }
+.room-terra::before { content: ''; position: absolute; inset: 7px; z-index: -1; background: linear-gradient(112deg, rgba(255, 255, 255, 0.12), transparent 15%, transparent 60%, rgba(255, 255, 255, 0.07) 65%, transparent 70%); }
+.room-terra button { pointer-events: auto; }
+.room-terra > .room-x { background: var(--leaf); color: #fff; }
+.room-terra.is-wait { background: #3a2c20; } .room-terra.is-wait p { align-self: center; margin: auto; color: #fff; font-family: var(--display); font-size: 1.4rem; }
+.terra-dock { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100%; }
+.terra-pets, .terra-care { display: flex; gap: 8px; padding: 8px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5); }
+.terra-pets button { display: flex; flex-direction: column; align-items: center; width: 112px; padding: 5px 5px 7px; border-radius: 18px; background: var(--quiet); color: var(--ink); }
+.terra-pets button.is-on { background: #e6f4ea; box-shadow: inset 0 0 0 3px var(--leaf); }
+.terra-pets img { width: 100%; height: 62px; object-fit: cover; border-radius: 13px; } .terra-pets .is-new img { opacity: 0.6; }
+.terra-pets strong { font-family: var(--display); font-weight: 400; font-size: 1rem; margin-top: 3px; white-space: nowrap; } .terra-pets em { font-style: normal; font-size: 0.9rem; color: var(--ink-2); } .terra-pets em i { font-style: normal; margin-left: 4px; } .terra-pets em.is-price { color: var(--leaf); }
+.terra-care button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 92px; padding: 6px 10px; border-radius: 18px; background: var(--quiet); color: var(--ink); font-size: 1rem; } .terra-care b { font-size: 1.9rem; line-height: 1.25; }
