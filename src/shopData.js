@@ -179,8 +179,8 @@ export const SELF_N = [null, [5, 10], [5, 9], [4, 9], [3, 6]];   // 셀프계산
 
 export const BIG_RATE = 0.2;     // 카트를 끌고 와서 잔뜩 사는 손님 비율
 export const bigRate = (lv) => [0, 0.2, 0.22, 0.25, 0.28][lv];   // 큰 마트일수록 카트 손님이 많다
-// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1분에 6·7.5·9·11명쯤. 손님이 장보고 계산하는 속도 WALK·KSCAN 을 바꾸면 매출이 같이 뛰지 않게 여기서 맞춘다) · 셀프계산대 수보다 더 들어오는 손님 수
-export const COME_RATE = [0, 1.85, 1.35, 1.08, 0.84], COME_MORE = [0, 0, 1, 2, 6];
+// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1분에 8·10.5·13·17명쯤. 돈이 너무 느리게 벌린다는 사용자 요청으로 늘림. 걷기 WALK·계산 KSCAN 속도와 함께 매출을 정한다) · 셀프계산대 수보다 더 들어오는 손님 수
+export const COME_RATE = [0, 1, 0.9, 0.72, 0.56], COME_MORE = [0, 0, 1, 2, 6];
 export const QTY_MAX = 4;        // 유나 계산대 손님이 같은 물건을 사는 최대 개수
 export const SHOP_COUNT_MAX = BASKET_MAX * QTY_MAX;   // 음성 '하나! 둘!' 만들 범위
 const pickOf = (a) => a[Math.floor(Math.random() * a.length)];
