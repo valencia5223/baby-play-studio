@@ -14,7 +14,7 @@ import { makeYuna } from './AdventureGame.jsx';
 import { dressYuna } from './peopleModel.js';
 import { makeStill } from './stillLayer.js';
 import { HOMES, HOME_BY_ID, ROOM_CATS, ROOM_ITEMS, ITEM_BY_ID, SKINS, SKIN_BY_ID, GIFT_ITEM, RESERVE, shopMoney, canPay, pay, refund, usedPrice, isDeposit, homeFee, homeBack, takeFood, loadRoom, saveRoom, freshLayout } from './roomData.js';
-import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, FRIEND_BY_ID, PETS, REPTILES, PET_BY_ID, HUNGRY_MS, DIRTY_MS, PET_GROW_HOURS, GROW_SAD, GROW_MIN, petStage } from './friendsData.js';
+import { DAYCARE_FRIENDS, ANIMAL_FRIENDS, FRIEND_BY_ID, FREE_PETS, REPTILES, PET_BY_ID, HUNGRY_MS, DIRTY_MS, PET_GROW_HOURS, GROW_SAD, GROW_MIN, petStage } from './friendsData.js';
 import { makeGuest, makeRoomPet } from './friendModels.js';
 import { RENT, loadRent, letHome, endLet, applicants } from './rentData.js';
 import { OUTFITS, HATS } from './closetData.js';
@@ -215,16 +215,16 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const openTerra = async () => {
       const k = g.terraKey = {}; try {
-        const { makeTerra } = await import('./terraView.js'), T = await makeTerra({ renderer, makeEnv, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
-        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; still.reset(); setUi(u => ({ ...u, terra: true }));
+        const { makeTerra, TERRA_SOUND, reptileSound } = await import('./terraView.js'), T = await makeTerra({ renderer, makeEnv, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
+        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; T.sound = (id) => reptileSound(audio, id); audio.startAmbience(...TERRA_SOUND(g.night)); still.reset(); setUi(u => ({ ...u, terra: true }));
       } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
     };
-    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; (g.newPets || []).forEach(id => petIn(id, true)); g.newPets = null; revive(true); /* 사육장에서 산 친구는 나올 때 방에 들인다 (한꺼번에 두 벌을 만들면 아이패드 그래픽 메모리가 모자람) */ } setUi(u => ({ ...u, terra: false })); };
+    const closeTerra = () => { g.terraKey = null; audio.stopAmbience(); if (g.terra) { g.terra.dispose(); g.terra = null; (g.newPets || []).forEach(id => petIn(id, true)); g.newPets = null; revive(true); /* 사육장에서 산 친구는 나올 때 방에 들인다 (한꺼번에 두 벌을 만들면 아이패드 그래픽 메모리가 모자람) */ } setUi(u => ({ ...u, terra: false })); };
     const terraCare = (what, id) => {   // 사육장 안에서 돌보기 (밥 · 물 · 쓰다듬기)
       const T = g.terra, r = rec(id); if (!T || !r) return false; const done = (k, list) => { list.forEach(q => { rec(q)[k] = Date.now(); }); saveRoom(S.current); setUi(u => ({ ...u, tick: (u.tick || 0) + 1 })); };
       if (what === 'feed') { if (!T.feed(id, () => { done('fed', [id]); audio.playYum(); })) return false; say(VOICE.roomPetFeed()); return true; }
-      if (what === 'mist') { const all = REPTILES.filter(p => rec(p.id)).map(p => p.id); if (!T.mist(() => { done('bath', all); [784, 988, 1174].forEach((q, i) => later(() => audio.playXylophone(q, 0.5), i * 120)); say(VOICE.roomPetClean()); })) return false; say(VOICE.roomPetMist()); for (let i = 0; i < 8; i++) later(() => audio.playNoise(0.18, 0.08, 3200), i * 360); return true; }
-      if (!T.pat(id)) return false; [0, 160].forEach((ms, i) => later(() => audio.playFreq(620 - i * 90, 'sine', 0.09, 0.16), ms)); say(VOICE.roomPetPat()); return true;
+      if (what === 'mist') { const all = REPTILES.filter(p => rec(p.id)).map(p => p.id); if (!T.mist(() => { done('bath', all); [784, 988, 1174].forEach((q, i) => later(() => audio.playXylophone(q, 0.5), i * 120)); say(VOICE.roomPetClean()); })) return false; say(VOICE.roomPetMist()); [0, 1050, 2100].forEach(ms => later(() => audio.playClip('/room/sound/mist.mp3', 0.45), ms)); return true; }
+      if (!T.pat(id)) return false; T.sound(id); say(VOICE.roomPetPat()); return true;
     };
     const unpeek = () => { const c = g.peek; if (!c) return; g.peek = null; Object.assign(g, c); g.dirty = true; };
     const closeCloset = () => { const c = g.closet; if (!c) return; g.closet = null; g.near = c.near; g.pitch = c.pitch; g.yaw = c.yaw; Y.next = 3; camera.clearViewOffset(); g.dirty = true; };
@@ -512,7 +512,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       }
       P.x = 0; P.z = 0.2; return settle(P);
     };
-    const select = (P, mv = false) => { g.sel = P; g.mv = mv && P ? P : null; if (P) g.who = null; setUi(u => ({ ...u, ...(P ? { who: null } : {}), sel: P ? { mv, fresh: P.fresh || 0, uid: P.uid, name: P.it.name, turn: P.it.kind !== 'wall' && P.id !== 'rugRound', peek: PEEK.includes(P.id) } : null })); g.dirty = true; };
+    const select = (P, mv = false) => { g.sel = P; g.mv = mv && P ? P : null; if (P) g.who = null; setUi(u => ({ ...u, ...(P ? { who: null } : {}), sel: P ? { mv, fresh: P.fresh || 0, uid: P.uid, id: P.id, name: P.it.name, turn: P.it.kind !== 'wall' && P.id !== 'rugRound', peek: PEEK.includes(P.id) } : null })); g.dirty = true; };
     const removeItem = (P) => {
       clearOff(P);
       kids(P).forEach(c => { c.on = null; c.y = 0; if (c.blob) c.blob.visible = true; });
@@ -865,7 +865,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     let ok = false; try { ok = await E.current.add(id); } catch { ok = null; }
     busyRef.current = false; if (!E.current) return;
     if (!ok) { tell(ok === null ? '가구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요' : '놓을 자리가 없어요. 다른 가구를 먼저 치워 주세요'); return; }
-    if (from === 'buy') { if (pay(it.price)) E.current.bought(it.price); audio.playYum(); say(VOICE.roomBuy(it)); if (it.act === 'cage') setTimeout(() => tell('다 놓으면 반려동물에서 친구를 데려올 수 있어요'), 3400); }
+    if (from === 'buy') { if (pay(it.price)) E.current.bought(it.price); audio.playYum(); say(VOICE.roomBuy(it)); if (it.act === 'cage') setTimeout(() => tell('다 놓고 나서 누르면 친구를 데려올 수 있어요'), 3400); }
     else { const s = S.current.stash; s.splice(s.indexOf(id), 1); saveRoom(S.current); }
     sync();
   };
@@ -924,6 +924,7 @@ export default function RoomGame({ audio, speak, onClose }) {
           <span>{ui.sel.mv ? '손으로 끌어서 옮겨요' : ui.sel.name}</span>
           {ui.sel.peek && !ui.sel.mv && !ui.sel.fresh && <button className="is-peek" onClick={() => E.current.look()}>들여다보기</button>}
           {!ui.sel.mv && <button className="is-move" onClick={() => E.current.move()}>옮기기</button>}
+          {ui.sel.id === 'hedgeHouse' && !ui.sel.mv && !ui.sel.fresh && !s.pets.some(p => p.id === 'hedgehog') && <button className="is-peek" onClick={() => askPet(PET_BY_ID.hedgehog)}>고슴도치 데려오기</button>}
           {ui.sel.turn && <button onClick={() => E.current.turn()}>돌리기</button>}
           {ui.sel.fresh ? <button className="is-refund" onClick={() => E.current.cancel()}><img src="/room/thumb/ui_money.png" alt="" />취소하고 환불</button> : <button onClick={() => E.current.stash()}>보관함에 넣기</button>}
           <button className="is-main" onClick={() => E.current.done()}>다 됐어요</button>
@@ -1058,8 +1059,8 @@ export default function RoomGame({ audio, speak, onClose }) {
         </div>}
 
         {panel === 'pets' && home && <div className="room-panel">
-          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요(파충류는 사육장에 살아서 따로예요). 밥은 유나마트에서 가져와요.</p><button className="room-x" onClick={close}>닫기</button></div>
-          <div className="room-goods">{PETS.map(p => { const own = s.pets.some(q => q.id === p.id), lock = !own && p.cage && !cageFree(p.cage); return <button key={p.id} disabled={own} className={lock ? 'is-lock' : ''} onClick={() => askPet(p)}><img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong><em className={own || (!lock && canPay(p.price, ui.money)) ? '' : 'is-poor'}>{own ? '우리 가족' : lock ? `${ITEM_BY_ID[p.cage].name}이 있어야 해요` : fmtWon(p.price)}</em></button>; })}</div>
+          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요. 밥은 유나마트에서 가져와요. 파충류는 사육장을 눌러서 데려와요.</p><button className="room-x" onClick={close}>닫기</button></div>
+          <div className="room-goods">{FREE_PETS.map(([t, list]) => [<h4 key={t}>{t}</h4>, ...list.map(p => { const own = s.pets.some(q => q.id === p.id); return <button key={p.id} disabled={own} onClick={() => askPet(p)}><img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong><em className={own || canPay(p.price, ui.money) ? '' : 'is-poor'}>{own ? '우리 가족' : fmtWon(p.price)}</em></button>; })])}</div>
         </div>}
 
         {panel === 'terra' && home && <div className={`room-terra${ui.terra ? '' : ' is-wait'}`}>

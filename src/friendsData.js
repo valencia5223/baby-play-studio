@@ -26,8 +26,18 @@ export const PETS = [
   { id: 'chick', name: '병아리', price: 200000, food: 'birdfood', icon: '🌾' },
   { id: 'hamster', name: '햄스터', price: 300000, food: 'corn', icon: '🌽' },
   { id: 'rabbit', name: '아기 토끼', price: 400000, food: 'carrot', icon: '🥕', snd: 'rabbit' },
-  { id: 'cat', name: '고양이', price: 700000, food: 'catfood', icon: '🐟', snd: 'cat' },
-  { id: 'dog', name: '강아지', price: 700000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'meerkat', name: '미어캣', price: 1500000, food: 'egg', icon: '🥚' },
+  { id: 'dog', name: '리트리버', price: 700000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'corgi', name: '웰시코기', price: 1200000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'shiba', name: '시바견', price: 1200000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'husky', name: '허스키', price: 1300000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'dachs', name: '닥스훈트', price: 1000000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'bulldog', name: '불독', price: 1500000, food: 'dogfood', icon: '🍖', snd: 'dog' },
+  { id: 'cat', name: '회색 고양이', price: 700000, food: 'catfood', icon: '🐟', snd: 'cat' },
+  { id: 'cheese', name: '치즈 고양이', price: 600000, food: 'catfood', icon: '🐟', snd: 'cat' },
+  { id: 'calico', name: '삼색 고양이', price: 600000, food: 'catfood', icon: '🐟', snd: 'cat' },
+  { id: 'tuxedo', name: '턱시도 고양이', price: 600000, food: 'catfood', icon: '🐟', snd: 'cat' },
+  { id: 'siam', name: '샴 고양이', price: 1000000, food: 'catfood', icon: '🐟', snd: 'cat' },
   // cage: 이 가구(사육장)가 지금 집에 있어야 데려올 수 있고, 그 안에서만 산다. pace = 사육장 안에서 걷는 빠르기(m/초) · night = 밤에 더 부지런함
   { id: 'gecko', name: '도마뱀', price: 200000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.09, night: true },
   { id: 'skink', name: '붉은눈 도마뱀', price: 300000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.07 },
@@ -42,6 +52,8 @@ export const PETS = [
   { id: 'hedgehog', name: '고슴도치', price: 250000, food: 'catfood', icon: '🐛', cage: 'hedgeHouse', pace: 0.12, night: true }
 ];
 export const REPTILES = PETS.filter(p => p.cage === 'terrarium');   // 파충류 사육장 하나에 다 같이 산다 (반려동물 마릿수에는 안 셈). 사육장을 누르면 안을 들여다보고 거기서 데려온다
+// 반려동물 탭에는 집 안에 풀어놓고 키우는 친구만 (파충류는 사육장 안에서, 고슴도치는 고슴도치 집에서 데려온다)
+export const FREE_PETS = [['강아지', p => p.snd === 'dog'], ['고양이', p => p.snd === 'cat'], ['작은 친구들', p => p.snd !== 'dog' && p.snd !== 'cat']].map(([t, f]) => [t, PETS.filter(p => !p.cage && f(p))]);
 export const PET_BY_ID = Object.fromEntries(PETS.map(p => [p.id, p]));
 // 반려동물 성장: 유나의 방을 켜 둔 시간 동안만 자란다. 밥 먹고 깨끗하면 1배, 배고프거나 꼬질꼬질하면 GROW_SAD 배
 // 다 크기까지 걸리는 시간(시간 단위). 키워 보면서 조절 (작게 하면 빨리 큼). 아기 때 크기는 다 큰 크기의 GROW_MIN

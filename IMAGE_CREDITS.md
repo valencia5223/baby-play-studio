@@ -45,6 +45,10 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 ## 유나의 모험 · 아빠 차 시동 (`public/adventure/car-start.mp3`)
 - "Car engine start" — Mixkit (https://mixkit.co/free-sound-effects/car/ , 효과음 1559), Mixkit Sound Effects Free License
 
+## 유나의 방 · 파충류 사육장 (`public/room/sound/`)
+- Mixkit (https://mixkit.co/free-sound-effects/), Mixkit Sound Effects Free License. 앞뒤만 잘라 씀
+  - `terra_day.mp3` Crickets and insects in the wild ambience (39) · `terra_night.mp3` Summer night crickets (1787) · `cricket.mp3` Cricket chirp (1927) · `mist.mp3` Air freshener spray (1890) · `rustle.mp3` Dry leaves rustling (2430)
+
 ## 화면 테마 (아이콘·글꼴)
 
 | 파일 | 출처 | 라이선스 |
@@ -92,6 +96,14 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `rabbit.glb` | [Rabbit Rigged](https://sketchfab.com/3d-models/e7213589744d436b9d96e2dbb31198a5), FourthGreen |
 | `chick.glb` | [Animated Chick](https://sketchfab.com/3d-models/8fffaef7902c4823834dd783a99c4316), FourthGreen |
 | `hamster.glb` | [Guinea pig](https://sketchfab.com/3d-models/e2613341a1664ddfbaccdbb9fb8ee362), Jom (몸통만 써서 햄스터 몸매·털색으로 바꿈) |
+| `bulldog.glb` | [Bulldog Puppy](https://sketchfab.com/3d-models/7081c9c27df244bf84774361888f58a2), FainoDS |
+| `dachs.glb` | [Dog Dachshund -Tacskó](https://sketchfab.com/3d-models/046f4d21810e4bf68feabe393a6b83cf), PAndras |
+| `husky.glb` | [Husky - modelling practice](https://sketchfab.com/3d-models/716a867e38c94d9dad278c1befe1aaeb), Michał (털색을 새로 입힘) |
+| `shiba.glb` | [Shiba Inu](https://sketchfab.com/3d-models/be6aa66db20943fcad3af3d200607870), MichuNeko (웰시코기는 이 모형의 다리·몸·꼬리 비율과 털색을 바꾼 것) |
+| `cheese.glb` | [THE CAT'S BODY](https://sketchfab.com/3d-models/04ae93d572904be8b7d53a6ccb71c433), ippolitagalloeft |
+| `meerkat.glb` | [Meerkat](https://sketchfab.com/3d-models/67ac3222b7434c1490fadd933343abcb), zawboo (다섯 마리 중 한 마리, 네 발로 걷게 고침) |
+
+삼색·턱시도·샴 고양이는 `cat.glb` 의 털색만 바꾼 것
 
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
 

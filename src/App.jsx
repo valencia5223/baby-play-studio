@@ -207,6 +207,7 @@ class BabySoundEngine {
     try { this.ctx = new AudioCtx(); } catch (e) { this.ctx = null; this.wakeTry = null; return; }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
     this.wakeTry = { ctx: this.ctx, at: now };
+    if (this.ambUrl) this.startAmbience(this.ambUrl, this.ambVol);   // 새로 만든 AudioContext 에서 배경 소리를 다시 잇는다
   }
 
   // 📱 iOS Safari AudioContext가 suspended 상태일 때 resume 완료 후 반환 (깨어나지 않아도 0.4초 넘게 기다리지 않음)
@@ -412,19 +413,22 @@ class BabySoundEngine {
 
   // 🔊 elementMode(아이폰·아이패드에서 마이크를 쓴 뒤)의 안내 음성: Web Audio → <audio> 스트림 우회는 화상통화처럼 작게 들려서,
   //    풀어 둔 음성을 마스터 출력만큼 키운(tanh 로 부드럽게 제한) WAV 파일로 만들어 보통 <audio> 로 튼다
-  async _loudVoiceUrl(url) {
-    if (!this.loudUrls) this.loudUrls = new Map();
-    if (this.loudUrls.has(url)) return this.loudUrls.get(url);
-    const buf = this.voiceBufferCache.get(url) || await this.getVoiceBuffer(url).catch(() => null);
-    if (!buf) return null;
-    const d = buf.getChannelData(0), n = d.length, rate = buf.sampleRate;
+  _wavUrl(d, rate, shape = x => Math.max(-1, Math.min(1, x))) {
+    const n = d.length;
     const out = new ArrayBuffer(44 + n * 2), v = new DataView(out);
     const str = (off, t) => { for (let i = 0; i < t.length; i++) v.setUint8(off + i, t.charCodeAt(i)); };
     str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true);
     v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
     str(36, 'data'); v.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(Math.tanh(d[i] * MASTER_GAIN) * 0x7fff), true);
-    const blobUrl = URL.createObjectURL(new Blob([out], { type: 'audio/wav' }));
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(shape(d[i]) * 0x7fff), true);
+    return URL.createObjectURL(new Blob([out], { type: 'audio/wav' }));
+  }
+  async _loudVoiceUrl(url) {
+    if (!this.loudUrls) this.loudUrls = new Map();
+    if (this.loudUrls.has(url)) return this.loudUrls.get(url);
+    const buf = this.voiceBufferCache.get(url) || await this.getVoiceBuffer(url).catch(() => null);
+    if (!buf) return null;
+    const blobUrl = this._wavUrl(buf.getChannelData(0), buf.sampleRate, x => Math.tanh(x * MASTER_GAIN));
     if (this.loudUrls.size >= 40) {   // 메모리를 너무 쓰지 않게 오래된 것부터 지운다 (WAV 는 MP3 보다 크다)
       const [oldKey, oldUrl] = this.loudUrls.entries().next().value;
       this.loudUrls.delete(oldKey); URL.revokeObjectURL(oldUrl);
@@ -550,14 +554,7 @@ class BabySoundEngine {
       const rate = 44100, ctx = new OAC(1, Math.ceil(dur * rate), rate);
       build(ctx, this._master(ctx, ctx.destination), 0.005);
       const done = (buf) => {
-        const d = buf.getChannelData(0), n = d.length;
-        const out = new ArrayBuffer(44 + n * 2), v = new DataView(out);
-        const str = (off, t) => { for (let i = 0; i < t.length; i++) v.setUint8(off + i, t.charCodeAt(i)); };
-        str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true);
-        v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-        str(36, 'data'); v.setUint32(40, n * 2, true);
-        for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, d[i])) * 0x7fff), true);
-        const url = URL.createObjectURL(new Blob([out], { type: 'audio/wav' }));
+        const url = this._wavUrl(buf.getChannelData(0), rate);
         if (this.fxUrls.size >= 60) { const [k, u] = this.fxUrls.entries().next().value; this.fxUrls.delete(k); URL.revokeObjectURL(u); }
         this.fxUrls.set(key, url);
         play(url);
@@ -570,7 +567,9 @@ class BabySoundEngine {
   // 효과음용 <audio> 여러 개를 터치 안에서 깨워 둔다 (아이폰은 터치로 한 번 튼 <audio> 만 나중에 마음대로 틀 수 있다)
   _unlockFxPool() {
     if (!this.fxPool) this.fxPool = [0, 1, 2, 3, 4, 5].map(() => { const a = new Audio(); a.setAttribute('playsinline', ''); return a; });
+    if (!this.ambEl) { this.ambEl = new Audio(); this.ambEl.setAttribute('playsinline', ''); this.ambEl.loop = true; }
     if (this.fxPoolUnlocked) return;
+    try { if (!this.ambUrl) { this.ambEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA'; const q = this.ambEl.play(); if (q && q.then) q.then(() => { if (!this.ambUrl) this.ambEl.pause(); }).catch(() => { }); } } catch (e) { }
     const silent = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     let ok = 0;
     this.fxPool.forEach(a => {
@@ -686,6 +685,39 @@ class BabySoundEngine {
     g.gain.setValueAtTime(gainVal, now); g.gain.exponentialRampToValueAtTime(0.001, now + duration);
     src.connect(f); f.connect(g); g.connect(out);
     src.start(now); src.stop(now + duration + 0.02);
+  }
+
+  // 🎧 녹음한 효과음 파일 하나 틀기 (분무기·귀뚜라미 …)
+  async playClip(url, vol = 1) {
+    if (this.muted) return;
+    const buf = await this.getVoiceBuffer(url); if (!buf || this.muted) return;
+    const build = (ctx, out, now) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(out); s.start(now); };
+    if (this.elementMode) { this._renderPlay(`c${url}|${vol}`, buf.duration, build); return; }
+    if (this.ctx) try { build(this.ctx, this.out(), this.ctx.currentTime + 0.005); } catch (e) { }
+  }
+
+  // 🌿 배경 소리(사육장의 풀벌레 소리): 끝과 처음을 겹쳐 이음새 없이 되풀이한다. stopAmbience 를 부를 때까지 이어지고, 소리 끄기·다른 앱으로 나가기를 따른다
+  async startAmbience(url, vol = 1) {
+    this.stopAmbience(); this.ambUrl = url; this.ambVol = vol;
+    const buf = await this.getVoiceBuffer(url); if (!buf || this.ambUrl !== url || !this.ctx) return;
+    const rate = buf.sampleRate, x = Math.floor(rate * 1.5), n = buf.length - x, s = buf.getChannelData(0), loop = this.ctx.createBuffer(1, n, rate), d = loop.getChannelData(0);
+    for (let i = 0; i < n; i++) { const k = Math.min(1, i / x); d[i] = k < 1 ? s[i] * Math.sin(k * Math.PI / 2) + s[n + i] * Math.cos(k * Math.PI / 2) : s[i]; }
+    if (this.elementMode) {
+      if (!this.ambEl) this._unlockFxPool();
+      if (this.ambWav) URL.revokeObjectURL(this.ambWav);
+      this.ambWav = this._wavUrl(d, rate, v => Math.tanh(v * vol * MASTER_GAIN)); this.ambEl.src = this.ambWav; this.syncAmbience(); return;
+    }
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = loop; src.loop = true; g.gain.value = 0; src.connect(g); g.connect(this.out()); src.start(); this.amb = { src, g, ctx: this.ctx }; this.syncAmbience();
+  }
+  syncAmbience() {
+    const on = !!this.ambUrl && !this.muted && !(typeof document !== 'undefined' && document.hidden);
+    if (this.amb) try { const t = this.amb.ctx.currentTime, p = this.amb.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(on ? this.ambVol : 0, t, 0.35); } catch (e) { }
+    else if (this.elementMode && this.ambEl && this.ambWav) try { if (on) this.ambEl.play().catch(() => { }); else this.ambEl.pause(); } catch (e) { }
+  }
+  stopAmbience() {
+    this.ambUrl = null; const a = this.amb; this.amb = null;
+    if (a) try { const t = a.ctx.currentTime; a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(0, t, 0.12); a.src.stop(t + 0.7); } catch (e) { }
+    if (this.ambEl) try { this.ambEl.pause(); } catch (e) { }
   }
 
   playPopSound() {
@@ -3985,8 +4017,9 @@ export default function App() {
   };
 
   useEffect(() => {
-    audioEngine.muted = !soundEnabled;
+    audioEngine.muted = !soundEnabled; audioEngine.syncAmbience();
   }, [soundEnabled]);
+  useEffect(() => { const f = () => audioEngine.syncAmbience(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
 
   useEffect(() => {
     audioEngine.preloadItemSounds(REAL_ANIMALS);
