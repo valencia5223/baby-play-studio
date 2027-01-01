@@ -24,3 +24,5 @@ export function frameOf(key, img, sx, sy, sw, sh, h) {
   return sprite(`${key}|${k.toFixed(2)}`, sw * k, sh * k, (c, v) => { c.imageSmoothingQuality = 'high'; c.drawImage(img, sx, sy, sw, sh, 0, 0, v.width, v.height); });
 }
 export const bankStat = () => ({ n: bank.size, mp: px / 1e6 });
+
+export const clearBank = () => { bank.forEach(freeCanvas); bank.clear(); px = 0; };   // 마트를 떠나 있는 동안 비운다

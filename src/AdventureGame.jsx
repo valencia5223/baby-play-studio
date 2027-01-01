@@ -20,6 +20,7 @@
 //  - 아빠 차를 누르면 시동 → 다른 한 사람(엄마 또는 아빠)이 오고 → 아빠가 유나를 운전석 뒤 카시트에 앉히고(g.mode 'board', 대본 g.script)
 //    아빠는 운전석, 엄마는 조수석 뒤 → 운전(g.mode 'drive'): 화살표로 움직이고 찻길(makeRoadCheck)·열린 차단기로만 다닌다. 🅿️ 로 제자리에 주차하고 내림
 // ═════════════════════════════════════════════════════════════════════════════
+import { freeGL } from './glFree.js';
 import React, { useEffect, useRef, useState } from 'react';
 const DaycareRoom = React.lazy(() => import('./DaycareRoom.jsx'));
 const ToyCenter = React.lazy(() => import('./ToyCenter.jsx'));
@@ -2464,7 +2465,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       savePos(); alive = false; WALK.dispose(); cancelAnimationFrame(raf); timers.forEach(clearTimeout); cv.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey);
       W.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
-      renderer.dispose();
+      freeGL(renderer, cv);
       if (import.meta.env.DEV) delete window.__adv;
     };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps

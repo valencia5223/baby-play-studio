@@ -4,6 +4,7 @@
 //  - 친구를 누르면 이름을 부르며 인사하고, 잠깐 유나를 따라다니며 같이 논다. 선생님을 누르면 인사
 //  - 왼쪽 벽 초록 뒷문으로 나가면 바깥 놀이터(미끄럼틀 · 그네 · 오리 흔들말)와 텃밭(방울토마토 따기 · 물 주기). 친구들도 같이 나간다
 //  - 음성은 AdventureGame 의 say(VOICE...) 를 그대로 쓴다 (미리 만든 InJoon 음성)
+import { freeGL } from './glFree.js';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import DaycareToys from './DaycareToys.jsx';
@@ -440,7 +441,7 @@ export default function DaycareRoom({ audio, say, VOICE, makeTeacher, onLeave })
     return () => {
       cancelAnimationFrame(raf); timers.forEach(clearTimeout); cv.removeEventListener('pointerdown', onDown);
       scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
-      renderer.dispose();
+      freeGL(renderer, cv);
     };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const bt = { border: 'none', borderRadius: '24px', minHeight: '52px', padding: '0 20px', fontFamily: JUA, fontSize: '1.15rem', cursor: 'pointer', touchAction: 'manipulation', whiteSpace: 'nowrap', boxShadow: '0 6px 14px -8px rgba(0,0,0,0.45)' };

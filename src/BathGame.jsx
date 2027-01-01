@@ -5,6 +5,7 @@
 //  - 장난감: 처음엔 욕조 위 벽 선반에 나란히. 끌어서 욕조에 놓으면 퐁당 물에 떠다니고, 욕조 밖에 놓으면 선반으로 돌아간다.
 //    누르면 소리(상어는 아기상어 멜로디). 비눗방울은 누르면 터진다. 물을 누르면 물결
 //  - 좌표: 미터, y 위, 욕조 가운데가 원점. 뒷벽 z=-0.42, 왼쪽 벽 x=-0.84. 카메라는 앞(+z)에서 욕조를 내려다본다. 욕조 긴 쪽이 x
+import { freeGL } from './glFree.js';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1500,7 +1501,7 @@ function BathScene({ audio, speak, animals, friendId, onAgain, onChange }) {
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('lostpointercapture', onUp); window.removeEventListener('pointerup', onUp);
       scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
       if (house) house.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
-      veil.remove(); nightDiv.remove(); envTex.dispose(); pmrem.dispose(); renderer.dispose();
+      veil.remove(); nightDiv.remove(); envTex.dispose(); pmrem.dispose(); freeGL(renderer, cv);
       if (import.meta.env.DEV) delete window.__bath;
     };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps

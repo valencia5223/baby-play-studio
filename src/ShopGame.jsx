@@ -14,7 +14,7 @@ import { KITCHEN_GUESTS, GUEST_BY_ID } from './kitchenData.js';
 import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.jsx';
 import { drawYunaClerk } from './DanceGame.jsx';
 import { loadParents, drawParent, drawClerk, drawFriend, FR } from './martPeople.js';
-import { sprite, stampAt, refOf, freeCanvas } from './spriteBank.js';
+import { sprite, stampAt, refOf, freeCanvas, clearBank } from './spriteBank.js';
 import { FRIEND_BY_ID } from './friendsData.js';
 import { drawThief, drawSanta, pickEvent, EV_FIRST, EV_EVERY, THIEF_HITS, THIEF_WAIT, THIEF_KINDS, THIEF_N, SANTA_WAIT, SANTA_KINDS, SANTA_N } from './martEvents.js';
 import LvPic from './LvPic.jsx';
@@ -24,7 +24,7 @@ import { seasonOf } from './season.js';
 import { propSprite, drift } from './seasonArt.js';
 import OpeningShow from './OpeningShow.jsx';
 import { beltGeo, beltSpeed, drawBelt, drawArch, REG } from './checkoutArt.js';
-import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
+import { MART_FN, martLayout, martCells, drawMart, clearMart, paintCounter, drawKioskTop } from './martArt.js';
 import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WALK, KSCAN, WAIT_MAX, ASK_WAIT, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
 import BranchMap from './BranchMap.jsx';
@@ -171,6 +171,8 @@ function stepBelt(ctx, g, L, B, c, t, dt, flash) {
 }
 // ── 계산대 (앞쪽, 손님보다 나중에 그린다) + 바구니 더미
 let fgCache = null;
+// 다른 메뉴에 가 있는 동안 마트 그림판을 모두 비운다(아이패드 그래픽 메모리). 돌아오면 새로 그린다
+const clearPics = (g, cv) => { clearMart(); clearBank(); if (fgCache) { freeCanvas(fgCache.cv); fgCache = null; } g.spr.forEach(s => freeCanvas(s.cv)); g.spr.clear(); freeCanvas(cv); };
 function drawCounterFg(ctx, W, H, L) {
   const key = `${W}x${H}|${L.lv}|${document.fonts ? document.fonts.check(`20px 'Paperlogy'`) : 1}`;
   if (!fgCache || fgCache.key !== key) {
@@ -1134,7 +1136,7 @@ function Mart({ audio, speak, active, act }) {
 
   // ── 그림 루프 ──
   useEffect(() => {
-    let raf = 0, away = 0, shown = null, last = performance.now(); const t0 = last;
+    let raf = 0, away = 0, shown = null, cleared = false, last = performance.now(); const t0 = last;
     // 손님 움직이기. hold = 시장 보는 동안은 가게가 잠깐 멈춤
     const moveCusts = (g, L, t, dt, hold) => {
       if (hold) { g.nextSpawnT = Math.max(g.nextSpawnT, t + 2); g.nextSelfT = Math.max(g.nextSelfT, t + 1); g.custs.forEach(c => { if (c.state === 'kiosk') c.kT += dt; }); }
@@ -1178,6 +1180,7 @@ function Mart({ audio, speak, active, act }) {
     const frame = (now) => {
       const g = G.current, cv = canvasRef.current;
       if (g && !act.current) {   // 다른 탭: 1초에 네 번, 그림 없이
+        if (!cleared) { cleared = true; clearPics(g, shown || cv); }
         const dt = Math.min(0.3, (now - last) / 1000); last = now; g.t = (now - t0) / 1000;
         if (g.L && !g.cook) {
           moveCusts(g, g.L, g.t, dt, false);
@@ -1187,7 +1190,7 @@ function Mart({ audio, speak, active, act }) {
         away = setTimeout(() => loop(performance.now()), 250); return;
       }
       if (!g || !cv) { raf = requestAnimationFrame(loop); return; }
-      if (shown !== cv) { freeCanvas(shown); shown = cv; } cv.__g = g;   // 요리하고 돌아오면 화면이 새로 생긴다: 예전 것은 비운다
+      cleared = false; if (shown !== cv) { freeCanvas(shown); shown = cv; } cv.__g = g;   // 요리하고 돌아오면 화면이 새로 생긴다: 예전 것은 비운다
       const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now; g.t = (now - t0) / 1000; const t = g.t;
       if (gap < 250 && gap > 0) { slow.ms += (gap - slow.ms) * 0.03; if (slow.ms < 27) slow.t = now; else if (now - slow.t > 2500 && slow.cap > 1.3) { slow.cap = slow.cap > 1.6 ? 1.6 : 1.3; slow.t = now; slow.ms = 17; } }   // 계속 버벅이면 화질을 한 단계 낮춘다
       const dpr = Math.min(window.devicePixelRatio || 1, slow.cap), W0 = cv.clientWidth, H = cv.clientHeight;

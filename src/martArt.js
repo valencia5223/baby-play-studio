@@ -272,6 +272,7 @@ export function drawMart(ctx, L, cells, drawGood) {
   ctx.drawImage(cache.full, 0, 0, L.W, L.H);
 }
 export const martCache = () => cache;
+export const clearMart = () => { if (cache) { freeCanvas(cache.bg); freeCanvas(cache.full); cache = null; } };
 function glassDoor(c, U) {
   const w = (U.x1 - U.x0) / 2, h = U.y1 - U.y0; [0, 1].forEach(k => { const x = U.x0 + k * w; c.save(); c.beginPath(); c.rect(x, U.y0, w, h); c.clip(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.moveTo(x + w * 0.5, U.y0); c.lineTo(x + w * 0.74, U.y0); c.lineTo(x + w * 0.3, U.y1); c.lineTo(x + w * 0.06, U.y1); c.fill(); c.restore(); c.strokeStyle = '#4b5665'; c.lineWidth = Math.max(1.5, w * 0.025); c.strokeRect(x + 1, U.y0 + 1, w - 2, h - 2); c.fillStyle = '#e5e9ee'; rr(c, k ? x + w * 0.05 : x + w * 0.91, U.y0 + h * 0.4, w * 0.04, h * 0.2, 2); c.fill(); });
 }

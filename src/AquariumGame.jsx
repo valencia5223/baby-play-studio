@@ -4059,6 +4059,9 @@ export default function AquariumGame({ audio, speak, room = false }) {
     return () => {
       persist();
       cancelAnimationFrame(raf);
+      // 그림판 메모리를 바로 돌려준다 (아이패드: 쌓이면 다른 화면 그림까지 깨진다)
+      [s.backdrop, s.backdropPlain, s.gravel, s.algaeLayer, ...spriteCache.values()].forEach(c => { if (c) c.width = c.height = 0; }); spriteCache.clear();
+      { const lc = lightRef.current, gl = light && light.gl; if (gl && lc) setTimeout(() => { if (!lc.isConnected) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }, 0); }
       ro.disconnect();
       wrap.removeEventListener('pointerdown', onDown);
       wrap.removeEventListener('pointermove', onMove);

@@ -3,6 +3,7 @@
 //  - 조작: 가구를 끌면 옮기기, 콕 누르면 고르기(돌리기·넣어 두기) + 유나가 와서 쓴다, 빈 곳을 끌면 둘러보기, 두 손가락은 확대
 //  - 아이패드 프로 1세대 기준 성능: 그림자는 가구가 바뀔 때만 한 번 계산(autoUpdate 끔), 바뀐 것이 없으면 다시 그리지 않고
 //    유나만 움직일 땐 30프레임(한동안 안 만지면 15), 느리면 해상도를 한 단계씩 낮춤, 창을 열면 그리기를 멈춤
+import { freeGL } from './glFree.js';
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -182,7 +183,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     // 가구를 콕: 켜고 끄는 것은 바로, 앉고 눕는 것은 유나가 걸어가서
     const PEEK = ['aquarium', 'terrarium'];
     const useItem = (P) => {
-      if (PEEK.includes(P.id)) return;   // 어항·사육장은 도구 줄의 '들여다보기'로 연다 (옮기기·보관함도 고를 수 있게)
+      if (PEEK.includes(P.id)) { peek(P); return; }   // 짧게 누르면 바로 들여다보고, 꾹 누르면 옵션(옮기기·보관함)이 뜬다(onDown)
       const a = P.it.act; if (!a || !Y.w.visible) return;
       if (a === 'lamp') { P.lit = !P.lit; audio.playFreq(P.lit ? 880 : 520, 'triangle', 0.08, 0.3); applyLight(); store(); return; }
       if (a === 'tv') { P.lit = !P.lit; showTv(P); audio.playFreq(P.lit ? 760 : 420, 'sine', 0.1, 0.3); store(); if (P.lit) happy(); return; }
@@ -206,7 +207,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const openTerra = async () => {
       const k = g.terraKey = {}; try {
         const { makeTerra } = await import('./terraView.js'), T = await makeTerra({ renderer, makeEnv, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
-        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; setUi(u => ({ ...u, terra: true }));
+        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; still.reset(); setUi(u => ({ ...u, terra: true }));
       } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
     };
     const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; heal(); } setUi(u => ({ ...u, terra: false })); };
@@ -565,6 +566,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       if (ptrs.size > 2) return;
       // 그냥 만지면 고르기만 하고, '옮기기'를 누른 가구만 끌린다 (손이 스쳐서 가구가 밀리지 않게)
       aimRay(e); let h = itemAt(); const tapP = h ? h.P : null, who = g.mv ? null : whoAt(); if (h && h.P !== g.mv) h = null; act = { tapP, who, x: e.clientX, y: e.clientY, P: h ? h.P : null, moved: false, yaw: g.yaw, pitch: g.pitch };
+      { const C = who ? who.pet && who.pet.cage === 'terrarium' && cageOf(who) : tapP && PEEK.includes(tapP.id) && tapP !== g.mv ? tapP : null, a = act; if (C) a.hold = later(() => { if (act !== a || a.moved) return; a.held = true; pickWho(null); select(C); audio.playPopSound(); }, 420); }   // 꾹 누르기
       if (h && h.P.it.kind !== 'wall') { act.gy = h.P.it.kind === 'top' && h.P.on ? h.P.y : Math.min(h.y, 0.9); const p = floorAt(act.gy); if (p) { act.ox = h.P.x - p.x; act.oz = h.P.z - p.z; } }
     };
     const onMove = (e) => {
@@ -603,10 +605,10 @@ export default function RoomGame({ audio, speak, onClose }) {
     const onUp = (e) => {
       if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (!act) return;
       if (act.pinch) { if (!ptrs.size) act = null; return; }
-      const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.moved || g.closet || e.type === 'pointercancel') return;
+      const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.held || a.moved || g.closet || e.type === 'pointercancel') return;
       if (a.P) return;   // 옮기는 중인 가구를 콕 누른 것
-      if (a.who) { select(null); const C = a.who.pet && a.who.pet.cage === 'terrarium' && cageOf(a.who); if (C) { audio.playFreq(660, 'sine', 0.07, 0.25); select(C); } else tapWho(a.who); return; } pickWho(null);
-      if (a.tapP) { audio.playFreq(660, 'sine', 0.07, 0.25); select(a.tapP); useItem(a.tapP); }
+      if (a.who) { select(null); const C = a.who.pet && a.who.pet.cage === 'terrarium' && cageOf(a.who); if (C) { audio.playFreq(660, 'sine', 0.07, 0.25); peek(C); } else tapWho(a.who); return; } pickWho(null);
+      if (a.tapP) { audio.playFreq(660, 'sine', 0.07, 0.25); if (!PEEK.includes(a.tapP.id)) select(a.tapP); useItem(a.tapP); }
       else if (g.H && g.H.toilet && (aimRay(e), ray.intersectObject(g.H.toilet.g, true).length)) { select(null); audio.playFreq(660, 'sine', 0.07, 0.25); if (!(Y.act && Y.act.fix)) { const T = g.H.toilet; goUse({ ...T, fix: true, uid: 'wc', y: 0, on: null, grp: T.g, h: 0.75, body: T.g, it: { act: 'wc', kind: 'floor' } }, Y); } }
       else { select(null); aimRay(e); const p = floorAt(0), h = g.home; if (p && Math.abs(p.x) < h.w / 2 && Math.abs(p.z) < h.d / 2) { if (Y.mode === 'act') getUp(); walkTo(p.x, p.z); } }
     };
@@ -739,7 +741,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     return () => {
       alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); cv.removeEventListener('webglcontextrestored', again);
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('wheel', onWheel);
-      closeTerra(); if (g.H) g.H.dispose(); still.dispose(); envRT.dispose(); renderer.dispose(); E.current = null;
+      closeTerra(); if (g.H) g.H.dispose(); still.dispose(); envRT.dispose(); freeGL(renderer, cv); E.current = null;
     };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
