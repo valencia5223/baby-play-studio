@@ -172,15 +172,15 @@ export const groupsAt = (lv) => MARKET_GROUPS.filter(g => g.lv <= lv);
 // 유나 계산대에는 음식을 함께 시키는 손님만 온다. 나머지는 모두 셀프계산대로 간다
 export const COUNTER_EVERY = [50, 80];   // 음식 시키는 손님이 오는 간격(초)
 // 비싼 물건 고르기: 값에 반비례 (꽃다발·케이크는 자주, 로봇 청소기는 아주 가끔)
-const pickPremium = (l) => { const w = l.map(id => 1 / PRICE[id].sell); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) <= 0) return l[i]; return l[0]; };
-export const PREMIUM_RATE = 0.06;        // 셀프계산대 손님이 비싼 물건을 하나 사는 비율 (매대에 있을 때만). 비쌀수록 드물다
+const pickPremium = (l, big) => { const w = l.map(id => 1 / PRICE[id].sell ** (big ? 0.5 : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) <= 0) return l[i]; return l[0]; };
+export const PREMIUM_RATE = 0.1, PREMIUM_BIG = 0.3;   // 셀프계산대 손님이 비싼 물건을 하나 사는 비율 (매대에 있을 때만): 보통 손님 · 카트 손님. 비쌀수록 드물지만 카트 손님은 더 비싼 것도 고른다
 export const BASKET_MIN = 3, BASKET_MAX = 6;   // 유나 계산대 손님 바구니에 담기는 물건 수 (간식 포함)
-export const SELF_N = [null, [5, 10], [5, 9], [4, 9], [3, 6]];   // 셀프계산대 손님이 사는 물건 가짓수 [적게, 많이]. 큰 마트는 손님이 많은 대신 구경하러 온 손님도 많아 조금씩 산다 (매출이 한 단계에 1.25배쯤만 늘게)
+export const SELF_N = [null, [5, 10], [5, 9], [4, 9], [3, 6]];   // 셀프계산대 손님이 사는 물건 가짓수 [적게, 많이]. 큰 마트는 손님이 많은 대신 구경하러 온 손님도 많아 조금씩 산다 (매출이 한 단계에 조금씩만 늘게)
 
-export const BIG_RATE = 0.2;     // 카트를 끌고 와서 잔뜩 사는 손님 비율
-export const bigRate = (lv) => [0, 0.2, 0.22, 0.25, 0.28][lv];   // 큰 마트일수록 카트 손님이 많다
-// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1분에 8·10.5·13·17명쯤. 돈이 너무 느리게 벌린다는 사용자 요청으로 늘림. 걷기 WALK·계산 KSCAN 속도와 함께 매출을 정한다) · 셀프계산대 수보다 더 들어오는 손님 수
-export const COME_RATE = [0, 1, 0.9, 0.72, 0.56], COME_MORE = [0, 0, 1, 2, 6];
+export const BIG_RATE = 0.2;     // 카트를 끌고 와서 잔뜩 사는 손님 비율의 기준 (행사 때는 행사 비율 + (bigRate - 기준))
+export const bigRate = (lv) => [0, 0.35, 0.38, 0.41, 0.45][lv];   // 큰 마트일수록 카트 손님이 많다
+// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1분에 11·14·17·22명쯤. 돈이 너무 느리게 벌린다는 사용자 요청으로 늘림. 걷기 WALK·계산 KSCAN 속도와 함께 매출을 정한다) · 셀프계산대 수보다 더 들어오는 손님 수
+export const COME_RATE = [0, 0.76, 0.68, 0.55, 0.43], COME_MORE = [0, 2, 3, 4, 8];
 export const QTY_MAX = 4;        // 유나 계산대 손님이 같은 물건을 사는 최대 개수
 export const SHOP_COUNT_MAX = BASKET_MAX * QTY_MAX;   // 음성 '하나! 둘!' 만들 범위
 const pickOf = (a) => a[Math.floor(Math.random() * a.length)];
@@ -200,7 +200,7 @@ export function makeVisit(guestId, self = false, lv = 1, bigRate = BIG_RATE, inv
   if (fav && Math.random() < 0.5) pool = [fav, ...pool.filter(id => id !== fav)];
   const selfN = min + Math.floor(Math.random() * (max - min + 1));
   const steps = pool.slice(0, selfN).map(item => ({ kind: 'self', item, n: qtyOf(big, self) + (self ? Math.floor(buy + Math.random()) : 0) }));
-  if (self) { const l = PREMIUM_IDS.filter(id => inv[id] > 0); if (l.length && Math.random() < PREMIUM_RATE) steps.splice(Math.floor(Math.random() * steps.length), 1, { kind: 'self', item: pickPremium(l), n: 1 }); }
+  if (self) { const l = PREMIUM_IDS.filter(id => inv[id] > 0); if (l.length && Math.random() < (big ? PREMIUM_BIG : PREMIUM_RATE)) steps.splice(Math.floor(Math.random() * steps.length), 1, { kind: 'self', item: pickPremium(l, big), n: 1 }); }
   // 유나 계산대는 모두 더해 TOTAL_MAX 까지만 (읽어 줄 음성이 있는 값)
   if (!self) { const sum = () => steps.reduce((a, s) => a + PRICE[s.item].sell * s.n, ask ? PRICE[ask.item].sell * ask.n : 0); while (sum() > TOTAL_MAX) { const s = steps.filter(x => x.n > 1).sort((a, b) => PRICE[b.item].sell * b.n - PRICE[a.item].sell * a.n)[0]; if (!s) break; s.n -= 1; } }
   return { steps, ask, big, payBy: Math.random() < 0.5 ? 'card' : 'cash' };
