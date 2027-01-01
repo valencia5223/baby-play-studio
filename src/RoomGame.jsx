@@ -4,6 +4,7 @@
 //  - 아이패드 프로 1세대 기준 성능: 그림자는 가구가 바뀔 때만 한 번 계산(autoUpdate 끔), 바뀐 것이 없으면 다시 그리지 않고
 //    유나만 움직일 땐 30프레임(한동안 안 만지면 15), 느리면 해상도를 한 단계씩 낮춤, 창을 열면 그리기를 멈춤
 import { freeGL } from './glFree.js';
+import { freshImages, isBlack } from './glbImages.js';
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -113,6 +114,14 @@ export default function RoomGame({ audio, speak, onClose }) {
     const makeEnv = () => { const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(new RoomEnvironment(), 0.04); pm.dispose(); return rt; }; let envRT = makeEnv(); scene.environment = envRT.texture;
     // 아이패드에서 사육장을 다녀오면 사람·동물이 새까맣게 나오던 문제: 그래픽 상태를 처음부터 다시 맞추고 빛 정보와 몸 질감을 새로 올린다
     const heal = () => { renderer.resetState(); const o = envRT; envRT = makeEnv(); scene.environment = envRT.texture; o.dispose(); const seen = new Set(); everyone().forEach(A => A.w.traverse(q => [].concat(q.material || []).forEach(m => { if (seen.has(m)) return; seen.add(m); ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'].forEach(k => { const x = m[k]; if (x && x.image && !seen.has(x.source)) { seen.add(x.source); x.needsUpdate = true; } }); }))); if (g.H) still.reset(); reshadow(); };
+    // 겉그림까지 원본에서 새로 풀어 입힌 뒤, 그래도 유나가 새까맣게 나오면 몇 번 더 되살린다 (glbImages.js)
+    const revive = async (every, n = 0) => {
+      if (g.terra) { g.terra.fresh(); return; } await freshImages([...everyone().map(A => A.w), ...(every ? [...g.items.map(P => P.grp), g.H && g.H.root] : [])]); if (!alive || g.terra || g.parked) return; heal();
+      later(() => { if (g.terra || g.parked || !g.H || n > 3 || renderer.getContext().isContextLost() || !isBlack(renderer, scene, Y.w)) return; console.warn('유나가 검게 그려져서 다시 되살려요', n); revive(true, n + 1); }, 500 + n * 900);
+    };
+    // 어항을 보는 동안은 방이 쓰던 큰 그림판(화면·저장해 둔 화면·그림자)을 비워 둔다
+    const park = () => { if (g.parked || g.terra) return; g.parked = true; still.reset(); renderer.setPixelRatio(1); renderer.setSize(8, 8, false); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } };
+    const unpark = () => { if (!g.parked) return; g.parked = false; resize(); reshadow(); revive(true); };
     const hemi = new THREE.HemisphereLight('#ffffff', '#d8c3a8', 0.9); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#ffe9c8', 4.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3; scene.add(sun, sun.target);
     const fill = new THREE.DirectionalLight('#fff7ea', 1.15); fill.position.set(4, 5, 6); scene.add(fill);
@@ -202,7 +211,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const peek = (P) => {
       if (g.peek) return; select(null); g.peek = { near: g.near, ox: g.ox, oz: g.oz, zoom: g.zoom, pitch: g.pitch, yaw: g.yaw };
       g.near = false; g.ox = P.x; g.oz = P.z; g.zoom = Math.min(g.zoom, 4.2 / g.dist); g.pitch = 32 * DEG; g.yaw = P.r + 0.35; g.dirty = true; if (audio.playBubblePop) audio.playBubblePop();
-      later(() => { if (!g.peek || panelRef.current) { unpeek(); return; } if (P.id === 'aquarium') tankRef.current(); else { terraRef.current(); openTerra(); } }, 950);
+      later(() => { if (!g.peek || panelRef.current) { unpeek(); return; } if (P.id === 'aquarium') { tankRef.current(); later(() => { if (panelRef.current === 'tank') park(); }, 700); } else { terraRef.current(); openTerra(); } }, 950);
     };
     const openTerra = async () => {
       const k = g.terraKey = {}; try {
@@ -210,7 +219,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; still.reset(); setUi(u => ({ ...u, terra: true }));
       } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
     };
-    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; (g.newPets || []).forEach(id => petIn(id, true)); g.newPets = null; /* 사육장에서 산 친구는 나올 때 방에 들인다 (한꺼번에 두 벌을 만들면 아이패드 그래픽 메모리가 모자람) */ heal(); } setUi(u => ({ ...u, terra: false })); };
+    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; (g.newPets || []).forEach(id => petIn(id, true)); g.newPets = null; revive(true); /* 사육장에서 산 친구는 나올 때 방에 들인다 (한꺼번에 두 벌을 만들면 아이패드 그래픽 메모리가 모자람) */ } setUi(u => ({ ...u, terra: false })); };
     const terraCare = (what, id) => {   // 사육장 안에서 돌보기 (밥 · 물 · 쓰다듬기)
       const T = g.terra, r = rec(id); if (!T || !r) return false; const done = (k, list) => { list.forEach(q => { rec(q)[k] = Date.now(); }); saveRoom(S.current); setUi(u => ({ ...u, tick: (u.tick || 0) + 1 })); };
       if (what === 'feed') { if (!T.feed(id, () => { done('fed', [id]); audio.playYum(); })) return false; say(VOICE.roomPetFeed()); return true; }
@@ -544,7 +553,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const nearZoom = () => clamp((g.closet ? 4.3 : 7.4) / g.dist * g.zoom, 0.1, 1);   // 유나 둘레 3m 쯤이 보이는 거리
     let dprI = 0;
-    const resize = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); if (g.terra) g.terra.resize(w, h); };
+    const resize = () => { if (g.parked) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); if (g.terra) g.terra.resize(w, h); };
     const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
 
     // ── 터치 ──
@@ -703,7 +712,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       // 고른 친구만 남긴다 (새로 고른 친구는 차례로 들어오고, 뺀 친구는 집에 간다)
       invite: (ids) => { const out = visiting.filter(v => !ids.includes(v)), add = ids.filter(v => !visiting.includes(v)); out.forEach(guestOut); visiting = [...ids]; add.forEach((v, i) => guestIn(v, i)); g.dirty = true; g.lastTouch = performance.now(); },
       who: (what) => { const A = g.who; if (!A) return; if (what === 'bye') { pickWho(null); say(VOICE.roomGuestBye()); float('👋', 2, A); guestOut(A.info.id); } else if (what === 'snack') snack(A); else if (what === 'party') party(); else if (what === 'ball') petBall(A); else petCare(A, what); },
-      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset, unpeek, closeTerra, terraCare, terraAdd: (id) => g.terra && g.terra.add(id),
+      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset, unpeek: () => { unpeek(); unpark(); }, closeTerra, terraCare, terraAdd: (id) => g.terra && g.terra.add(id),
       dress: () => { if (!Y.clothes) return; Y.clothes.set(S.current.closet.wear).then(() => { if (!alive) return; float('✨', 3); Y.happy = 0; Y.rot0 = g.yaw; Y.twirl = 1.3; g.dirty = true; g.lastTouch = performance.now(); }).catch(() => tell('옷을 가져오지 못했어요. 인터넷 연결을 확인해 주세요')); },
       noWho: () => pickWho(null), petIn: (id) => { if (!g.home) return; if (g.terra) g.newPets = [...(g.newPets || []), id]; else petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
@@ -734,10 +743,10 @@ export default function RoomGame({ audio, speak, onClose }) {
       skin: async (part, id) => { S.current.layouts[g.home.id][part] = id; saveRoom(S.current); if (g.H) await g.H.setSkin(part, id); g.dirty = true; happy(1.6); },
       wake: () => { g.dirty = true; g.lastTouch = performance.now(); }
     };
-    if (import.meta.env.DEV) window.__room = Object.assign(E.current, { flood, blockers, inside, floorMap, makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp, still, stat: () => ({ kept, step, dprI }) });
+    if (import.meta.env.DEV) window.__room = Object.assign(E.current, { isBlack: () => [isBlack(renderer, scene, Y.w), ...isBlack.last], flood, blockers, inside, floorMap, makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp, still, stat: () => ({ kept, step, dprI }) });
     if (S.current.cur) openHome(S.current.cur); else { setUi(u => ({ ...u, busy: false })); say(VOICE.roomHello()); }
     const hidden = () => { g.dirty = true; last = performance.now(); }; document.addEventListener('visibilitychange', hidden);
-    const again = () => later(heal, 60); cv.addEventListener('webglcontextrestored', again);   // 메모리가 모자라 그래픽이 꺼졌다 돌아왔을 때
+    const again = () => later(() => revive(true), 60); cv.addEventListener('webglcontextrestored', again);   // 메모리가 모자라 그래픽이 꺼졌다 돌아왔을 때
     return () => {
       alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); cv.removeEventListener('webglcontextrestored', again);
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('wheel', onWheel);
@@ -1055,7 +1064,7 @@ export default function RoomGame({ audio, speak, onClose }) {
             {tsel && <div className="terra-care"><button onClick={() => terraDo('feed')}><b>{PET_BY_ID[tsel].icon}</b>밥 주기</button><button onClick={() => terraDo('mist')}><b>💧</b>물 뿌리기</button><button onClick={() => terraDo('pat')}><b>🖐️</b>쓰다듬기</button></div>}
           </div>}
         </div>}
-        {panel === 'tank' && <div className="room-panel room-tank"><button className="room-x is-back" onClick={close}>방으로 돌아가기</button><Tank audio={audio} speak={say} room /></div>}
+        {panel === 'tank' && <div className="room-panel room-tank"><Tank audio={audio} speak={say} room back={<button className="room-x is-back" onClick={close}>방으로 돌아가기</button>} /></div>}
         {panel === 'stash' && <div className="room-panel">
           <div className="room-panel-head"><h3>보관함</h3><p>{!s.stash.length ? '비어 있어요. 방에서 가구를 고르고 ‘보관함에 넣기’를 누르면 여기 들어와요.' : sell ? '당근에 팔 물건을 눌러 주세요. 산 값의 절반을 받아요.' : '하나씩 누르거나, 자동으로 한 번에 놓아요'}</p>
             {s.stash.length > 0 && !sell && <button className="room-x is-auto" onClick={autoPut}><b>✨</b>자동으로 놓기</button>}

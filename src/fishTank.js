@@ -1,7 +1,7 @@
 // 🌿 민물 어항의 물·바닥·장식을 진짜 사진으로 (내 어항 · 유나의 방 어항). 사진을 못 받았으면 false 를 돌려주어 예전 그림으로 그린다
-//  - back: 수초 어항 사진(흐릿하게 해서 물고기가 잘 보이게), floor: 냇돌 자갈, 장식: 3D 로 찍은 그림·모래성 사진 (IMAGE_CREDITS.md)
+//  - back: 수초 어항 사진(선명하게, 앞에 깔린 흰 모래까지), sand: 그 모래를 앞으로 이어 그리는 바닥, 장식: 3D 로 찍은 그림·모래성 사진 (IMAGE_CREDITS.md)
 //  - 배경과 바닥은 화면 크기가 바뀔 때만 그리고, 장식은 크기에 맞게 줄인 그림을 한 장씩 두고 복사한다. 나갈 때 clearTank()
-const IDS = ['back', 'floor', 'grass', 'sword', 'rock', 'chest0', 'chest1', 'chest2', 'chest3', 'airstone', 'castle', 'diver'], im = {}, small = new Map(), waiting = new Set();
+const IDS = ['back', 'sand', 'grass', 'sword', 'rock', 'chest0', 'chest1', 'chest2', 'chest3', 'airstone', 'castle', 'diver'], im = {}, small = new Map(), waiting = new Set();
 // 장식 높이(k=1 일 때 px)와 밑동이 그림 아래에서 얼마나 위인지
 const SIZE = { grass: [138, 0], sword: [104, 0], rock: [50, 0.06], chest: [92, 0.1], airstone: [22, 0], castle: [128, 0], diver: [98, 0.02] };
 const get = (id) => {
@@ -9,19 +9,24 @@ const get = (id) => {
 };
 export const tankReady = () => IDS.map(get).every(Boolean);
 export const onTank = (fn) => { waiting.add(fn); return () => waiting.delete(fn); };
-// 물 + 뒤쪽 수초 숲
+// 뒤쪽 수초 숲. 사진의 물낯을 어항의 물낯에, 사진 앞쪽 모래를 어항 바닥에 맞춘다
 export function tankBack(x, W, H, top, floor) {
-  const b = get('back'); if (!b) return false; x.fillStyle = '#123f36'; x.fillRect(0, 0, W, H);
-  const y0 = top - 6, h = floor + 16 - y0, sh = b.height * 0.985, a = W / h, sw = Math.min(b.width, sh * a), sx = Math.max(0, Math.min(b.width - sw, b.width * 0.5 - sw / 2)); x.imageSmoothingQuality = 'high'; x.drawImage(b, sx, 0, sw, sh, 0, y0, W, h);
-  // 물빛: 멀리 있는 것은 물에 살짝 녹아들고, 위는 햇빛·아래는 그늘
-  x.fillStyle = 'rgba(30,110,94,0.2)'; x.fillRect(0, 0, W, H); const g = x.createLinearGradient(0, top, 0, floor); g.addColorStop(0, 'rgba(214,255,238,0.12)'); g.addColorStop(0.35, 'rgba(90,180,150,0.05)'); g.addColorStop(1, 'rgba(4,38,34,0.3)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const v = x.createRadialGradient(W / 2, H * 0.4, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.hypot(W, H) * 0.58); v.addColorStop(0, 'rgba(0,26,24,0)'); v.addColorStop(1, 'rgba(0,26,24,0.42)'); x.fillStyle = v; x.fillRect(0, 0, W, H); return true;
+  const b = get('back'); if (!b) return false; x.fillStyle = '#16321f'; x.fillRect(0, 0, W, H);
+  const y0 = top - 8, h = floor + 14 - y0, sh = b.height, sw = Math.min(b.width, sh * W / h), sx = Math.max(0, Math.min(b.width - sw, b.width * 0.47 - sw / 2)); x.imageSmoothingQuality = 'high'; x.drawImage(b, sx, 0, sw, sh, 0, y0, W, h);
+  // 물고기가 돋보이게 아주 조금만 가라앉힌다 (뿌연 물빛을 덮으면 흐릿해 보인다)
+  x.fillStyle = 'rgba(8,44,34,0.13)'; x.fillRect(0, 0, W, H);
+  const v = x.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.4, W / 2, H * 0.5, Math.hypot(W, H) * 0.6); v.addColorStop(0, 'rgba(0,22,16,0)'); v.addColorStop(1, 'rgba(0,22,16,0.3)'); x.fillStyle = v; x.fillRect(0, 0, W, H); return true;
 }
-// 자갈 바닥: 먼 쪽은 잘게, 앞쪽은 크게 (눈높이에서 비스듬히 본 바닥)
+// 모래 바닥: 먼 쪽은 잘게, 앞쪽은 크게 (눈높이에서 비스듬히 본 바닥). 위쪽 가장자리는 배경 사진의 모래로 스르르 이어진다
 export function tankFloor(x, W, H, floor, groundY, k) {
-  const t = get('floor'); if (!t) return false; x.save(); x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 6) x.lineTo(i, groundY(i) + Math.sin(i * 0.9) * 0.9 + Math.sin(i * 0.37) * 1.3); x.lineTo(W, H); x.closePath(); x.clip(); x.imageSmoothingQuality = 'high';
-  const y0 = floor - 9, D = H - y0; let v = 0; for (let y = 0; y < D;) { const q = y / D, s = (0.2 + q * 0.34) * k, d = Math.max(1, Math.min(3, D / 40)), vs = d / s / (0.34 + q * 0.3); const tw = t.width * s, off = ((W / 2) % tw) - tw; for (let i = off; i < W; i += tw) x.drawImage(t, 0, v % (t.height - vs - 1), t.width, vs, i, y0 + y, tw + 0.6, d + 0.6); v += vs; y += d; }
-  let g = x.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(20,60,50,0.5)'); g.addColorStop(0.3, 'rgba(70,90,60,0.12)'); g.addColorStop(0.65, 'rgba(255,240,200,0.06)'); g.addColorStop(1, 'rgba(4,20,20,0.42)'); x.fillStyle = g; x.fillRect(0, y0, W, D); x.restore(); return true;
+  const t = get('sand'); if (!t) return false; x.imageSmoothingQuality = 'high';
+  const y0 = floor - 8, D = H - y0; let v = 0; for (let y = 0; y < D;) { const q = y / D, s = (0.16 + q * 0.3) * k, d = Math.max(1, Math.min(3, D / 40)), vs = d / s / (0.34 + q * 0.3); const tw = t.width * s, off = ((W / 2) % tw) - tw; for (let i = off; i < W; i += tw) x.drawImage(t, 0, v % (t.height - vs - 1), t.width, vs, i, y0 + y, tw + 0.6, d + 0.6); v += vs; y += d; }
+  let g = x.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(70,84,40,0.34)'); g.addColorStop(0.16, 'rgba(255,246,214,0.3)'); g.addColorStop(0.5, 'rgba(255,246,214,0.1)'); g.addColorStop(1, 'rgba(50,40,14,0.24)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, y0, W, D);
+  g = x.createRadialGradient(W / 2, y0, W * 0.25, W / 2, y0, W * 0.62); g.addColorStop(0, 'rgba(10,40,26,0)'); g.addColorStop(1, 'rgba(20,40,20,0.24)'); x.fillStyle = g; x.fillRect(0, y0, W, D);
+  // 물결 자국
+  for (let i = 0; i < 5; i++) { const y = y0 + D * (0.24 + i * 0.16), a = (1.2 + i * 0.9) * k; x.strokeStyle = 'rgba(92,80,50,0.1)'; x.lineWidth = a; x.beginPath(); for (let u = -10; u <= W + 10; u += 14) x.lineTo(u, y + Math.sin(u * 0.012 + i * 2.1) * 4 * k + Math.sin(u * 0.031 + i) * 2 * k); x.stroke(); }
+  // 윗선은 바닥 모양 그대로 또렷하게, 가장자리만 살짝 부드럽게
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = '#000'; x.shadowColor = '#000'; x.shadowBlur = 5; x.beginPath(); x.moveTo(-20, H + 20); for (let i = -20; i <= W + 20; i += 6) x.lineTo(i, groundY(i) + Math.sin(i * 0.9) * 0.7 + Math.sin(i * 0.37) * 1.1); x.lineTo(W + 20, H + 20); x.closePath(); x.fill(); x.shadowBlur = 0; x.shadowColor = 'transparent'; x.globalCompositeOperation = 'source-over'; return true;
 }
 const fit = (id, h, dpr) => {   // 크기에 맞게 반씩 줄여 둔 그림
   const p = get(id); if (!p) return null; const H = Math.max(4, Math.round(h * dpr)), key = id + '|' + H; let c = small.get(key); if (c) return c; let s = p, w = p.width, q = p.height; const mk = (a, b) => { const o = document.createElement('canvas'); o.width = a; o.height = b; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, a, b); if (s.getContext) s.width = s.height = 0; s = o; w = a; q = b; };

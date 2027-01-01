@@ -11,9 +11,11 @@ const META = {
   snakehead: [520, 171, 0.39, 1.2, 1, 4], bagrid: [520, 185, 0.592, 1.25, 0.95, 3.2], shiri: [520, 153, 0.583, 1.25, 0.9, 2.8], trout: [520, 150, 0.524, 1.25, 0.9, 2.6], loach: [520, 118, 0.473, 1.15, 1.1, 6], bass: [520, 179, 0.455, 1.25, 0.85, 2.4],
   shrimp: [354, 126, 0.42, 1.5, 0.22, 2], turtle: [474, 178, 0.5, 1.3, 0.14, 1.5], softshell: [478, 141, 0.5, 1.3, 0.14, 1.5],
   frog: [360, 230, 0.5, 1.15, 0.05, 1],
+  axolotl: [520, 121, 0.408, 1.3, 0.55, 2.2], salbaby: [420, 98, 0.407, 1.3, 0.6, 2.2], salamander: [520, 205, 0.473, 1.4, 0.3, 1.8], croc: [620, 112, 0.382, 1.15, 0.5, 2.4], crayfish: [520, 337, 0.401, 1.35, 0.06, 1], tadpole: [420, 74, 0.5, 1.3, 1, 3.4],
   guppy_a: [360, 181, 0.24, 1.6, 1, 2.6], guppy_b: [360, 167, 0.332, 1.6, 1, 2.6]
 };
 const GUPPY = { rainbow: 'b', redcobra: 'a', bluegrass: 'a', tuxedo: 'a', albino: 'a', mosaic: 'b', koi: 'a', neonblue: 'a', black: 'a' };   // 구피 디자인이 쓰는 사진
+const BABY = { frog: 'tadpole', salamander: 'salbaby' };   // 다 크기 전에는 다른 사진 (올챙이 · 아가미 달린 아기 도롱뇽)
 export const isPhotoFish = (id) => id === 'guppy' || !!META[id];
 const imgs = new Map(), skins = new Map(), frames = new Map(), waiting = new Set(); let px = 0;
 const free = (c) => { c.width = c.height = 0; };
@@ -67,7 +69,7 @@ function frame(s, L, fr, belly, mood, dpr) {
 }
 // 원점 = 몸 가운데, +x 가 앞. 사진을 아직 못 받았으면 false (그동안은 그림으로)
 export function drawPhotoFish(ctx, look, L, o = {}) {
-  if (!isPhotoFish(look.id) || !(L > 0) || (look.id === 'frog' && (o.growth ?? 1) < 0.8)) return false;   /* 올챙이는 그림으로 */ const s = skinOf(look); if (!s) return false;
+  if (!isPhotoFish(look.id) || !(L > 0)) return false; if (BABY[look.id] && (o.growth ?? 1) < 0.8) look = { ...look, id: BABY[look.id] }; const s = skinOf(look); if (!s) return false;
   let Lq = 8; while (Lq * 1.16 < L) Lq *= 1.16; if (L / Lq > 1.07) Lq *= 1.16; Lq = Math.round(Lq); const dpr = Math.min(DPR, o.dpr || window.devicePixelRatio || 1);   // 크기를 몇 단계로만
   const fr = Math.floor((((o.phase || 0) % TAU) + TAU) % TAU / TAU * FR) % FR, c = frame(s, Lq, fr, Math.round((o.belly || 0) * 3), o.sleep ? 2 : o.sad ? 1 : 0, dpr), w = L * s.M[3], x0 = L * (s.M[3] > 1.5 ? 0.56 : 0.56);
   const a = ctx.globalAlpha; if (o.glowOnly) ctx.globalAlpha = a * (o.glowK || 0.6) * 0.45;

@@ -4,13 +4,13 @@
 //  - 아이들은 유나 몸·얼굴을 같이 쓰고 옷 그림(kid_<id>.webp)과 머리 모양(hair.glb 의 hair_<이름>)만 다르다. 동물 친구는 머리만 인형 머리
 //  - fit: 어깨·엉덩이·머리 자리를 새 모형에 맞춘다 (모자·신발을 씌우거나 손을 맞잡는 곳에서) · lambert: 가벼운 재질
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from './glbImages.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1);
 const DIR = '/room/people/', cache = new Map(), done = new Map();
 const keep = (key, make) => { if (!cache.has(key)) cache.set(key, make().then(v => { done.set(key, v); return v; }, e => { cache.delete(key); throw e; })); return cache.get(key); };
-const glb = (url) => keep(url, async () => (await new GLTFLoader().loadAsync(url)).scene);
+const glb = (url) => keep(url, async () => (await loadGLB(url)).scene);
 const pic = (url) => keep(url, async () => { const t = await new THREE.TextureLoader().loadAsync(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
 const YUNA = '/room/yuna.glb', HAIR = DIR + 'hair.glb';
 

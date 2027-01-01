@@ -2,7 +2,7 @@
 //  - 원점 = 바닥 가운데, 앞이 +z. 벽 장식은 원점 = 벽에 닿는 뒤쪽 가운데
 //  - 아이패드 프로 1세대 기준: 재질은 MeshStandardMaterial 까지만, 텍스처 512px 안팎, 비싼 효과(투과·클리어코트) 없음
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from './glbImages.js';
 import { mergeStatic } from './advMerge.js';
 import { ITEM_BY_ID, SKIN_BY_ID } from './roomData.js';
 import { loadTex, canvasTex, std, fabric, paint, woodMat, put, rbox, cyl, realReady, boxUV } from './roomBase.js';
@@ -14,7 +14,6 @@ import { makeYard, woodFront, realFire, realTub, yardReady } from './realYard.js
 
 // ── 모형 불러오기 ──
 const protos = new Map();
-const gltf = new GLTFLoader();
 function tidyMaterial(m) {   // 비싼 재질은 가벼운 것으로
   if (/glass/i.test(m.name)) return new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.05, transparent: true, opacity: 0.07, depthWrite: false });
   if (!m.isMeshPhysicalMaterial) return m;
@@ -31,7 +30,7 @@ export function loadItem(id, real = false) {   // real: 실사 집의 가구 (re
     if (real && !it.model) { const q = await realItem(id, it.make), ud = q.obj.userData; obj = q.obj; if (!q.merged) { boxUV(obj); mergeStatic(obj); } obj.userData = ud; }
     else if (!it.model) { obj = KIDS[it.make || id](); const ud = obj.userData; boxUV(obj); mergeStatic(obj); obj.userData = ud; }
     else {
-      const g = await gltf.loadAsync(`/room/models/${it.model}.glb`); obj = g.scene;
+      const g = await loadGLB(`/room/models/${it.model}.glb`); obj = g.scene;
       obj.traverse(o => { if (!o.isMesh) return; o.material = tidyMaterial(o.material); const see = o.material.transparent; o.castShadow = !see; o.receiveShadow = !see; ['map', 'normalMap'].forEach(k => { if (o.material[k]) o.material[k].anisotropy = 4; }); });
     }
     const inner = new THREE.Group(); inner.add(obj); if (it.scale) obj.scale.multiplyScalar(it.scale); if (it.turn) obj.rotation.y = it.turn;

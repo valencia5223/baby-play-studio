@@ -128,8 +128,14 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | fish/turtle.webp | 거북이 | [Trachemys scripta elegans (Wied) (1865) by Karl Bodmer.jpg](https://commons.wikimedia.org/wiki/File:Trachemys_scripta_elegans_(Wied)_(1865)_by_Karl_Bodmer.jpg) | Karl Bodmer | Public domain |
 | fish/softshell.webp | 자라 | [Spiny softshell turtle.jpg](https://commons.wikimedia.org/wiki/File:Spiny_softshell_turtle.jpg) | USFWS Mountain-Prairie | Public domain |
 | fish/frog.webp | 개구리 | [Green treefrog (2).jpg](https://commons.wikimedia.org/wiki/File:Green_treefrog_(2).jpg) | Brian Gratwicke | CC BY 2.0 |
-| tank/back.webp | 어항 배경 | [Home aqua 240 litres.png](https://commons.wikimedia.org/wiki/File:Home_aqua_240_litres.png) | Matthias Kloszczyk | CC BY-SA 2.5 |
+| fish/axolotl.webp | 우파루파 | [Ambystoma mexicanum at Vancouver Aquarium.jpg](https://commons.wikimedia.org/wiki/File:Ambystoma_mexicanum_at_Vancouver_Aquarium.jpg) | ZeWrestler | CC BY 3.0 |
+| fish/salbaby.webp | 아기 도롱뇽(우파루파 사진의 색을 바꿈) | [Ambystoma mexicanum at Vancouver Aquarium.jpg](https://commons.wikimedia.org/wiki/File:Ambystoma_mexicanum_at_Vancouver_Aquarium.jpg) | ZeWrestler | CC BY 3.0 |
+| fish/salamander.webp | 도롱뇽 | [Cynops pyrrhogaster 03.jpg](https://commons.wikimedia.org/wiki/File:Cynops_pyrrhogaster_03.jpg) | Σ64 | CC BY 3.0 |
+| fish/crayfish.webp | 가재 | [Procambarus clarkii - inat 161296348.jpg](https://commons.wikimedia.org/wiki/File:Procambarus_clarkii_-_inat_161296348.jpg) | Don Loarie | CC BY 4.0 |
+| fish/croc.webp | 악어 | [Alligator at rest-1and (3543367927).jpg](https://commons.wikimedia.org/wiki/File:Alligator_at_rest-1and_(3543367927).jpg) | Sheba_Also 43,000 photos | CC BY-SA 2.0 |
+| fish/tadpole.webp | 올챙이 | [Limnonectes larvaepartus tadpole D.png](https://commons.wikimedia.org/wiki/File:Limnonectes_larvaepartus_tadpole_D.png) | Mirza D. Kusrini, Jodi J. L. Rowley, Luna R. Khairunnisa 외 | CC BY 2.5 |
+| tank/back.webp | 어항 배경(작은 물고기를 지우고 자르고 색을 조금 낮춤) | [Cho Jaesun 2020 AGA Top 10.jpg](https://commons.wikimedia.org/wiki/File:Cho_Jaesun_2020_AGA_Top_10.jpg) | Cho jaesun | CC BY-SA 3.0 |
 | tank/castle.webp | 모래성 | [Sandcastle sculpture (4856466479).jpg](https://commons.wikimedia.org/wiki/File:Sandcastle_sculpture_(4856466479).jpg) | Becks | CC BY 2.0 |
 | tank/rock·chest0~3.webp | 바위·보물상자 | Poly Haven `rock_moss_set_01`·`treasure_chest` 를 찍은 그림 | Poly Haven | CC0 |
-| tank/floor.webp | 자갈 바닥 | Poly Haven `ganges_river_pebbles` | Poly Haven | CC0 |
+| tank/sand.webp | 모래 바닥(색을 바꿈) | Poly Haven `sand_03` | Poly Haven | CC0 |
 | tank/grass·sword·airstone·diver.webp | 수초·기포돌·잠수부 | 직접 만든 3D 그림 | — | — |

@@ -2244,7 +2244,7 @@ function WaterMeter({ value }) {
 
 // ═══════════════════════════════ 본체 ═══════════════════════════════
 // room: 유나의 방 어항으로 들여다볼 때. 민물 어항만 보이고 상점은 없다 (물고기는 '내 어항'에서 산다)
-export default function AquariumGame({ audio, speak, room = false }) {
+export default function AquariumGame({ audio, speak, room = false, back = null }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
   const lightRef = useRef(null);
@@ -2287,7 +2287,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
     const wrap = wrapRef.current, canvas = canvasRef.current, overlay = overlayRef.current;
     const ctx = canvas.getContext('2d');
     const octx = overlay.getContext('2d');
-    const light = initLightLayer(lightRef.current);
+    const light = room ? null : initLightLayer(lightRef.current);   // 유나의 방에서는 방의 3D 화면이 이미 있어서 WebGL 을 또 만들지 않는다 (아이패드 그래픽 메모리)
 
     const switching = !!simRef.current;   // 어항을 바꿔서 다시 시작하는 중
     const game = loadGame(tank); game.guest = room;
@@ -2533,7 +2533,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
       s.dpr = Math.min(window.devicePixelRatio || 1, DPR_STEPS[s.qLevel]);
       [s.backdrop, s.backdropPlain, s.gravel, s.algaeLayer].forEach(c => { if (c) c.width = c.height = 0; }); clearTank();
       spriteCache.clear();   // 해상도가 바뀌면 미리 그려 둔 물고기 그림도 새로
-      s.k = clamp(Math.min(s.W, s.H * 1.5) / 620, 0.8, 1.5);
+      s.k = clamp(Math.min(s.W, s.H * 1.5) / 620, 0.8, fresh ? 1.85 : 1.5);
       s.surfaceBase = Math.round(s.H * 0.075);
       if (!s.waterChange) s.surface = s.surfaceBase;
       s.gravelH = clamp(s.H * 0.12, 52, 92);
@@ -4212,6 +4212,7 @@ export default function AquariumGame({ audio, speak, room = false }) {
         display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', flexShrink: 0,
         border: tank === 'fresh' ? '3px solid #34d399' : '3px solid #38bdf8', boxShadow: tank === 'fresh' ? '0 8px 22px rgba(5,150,105,0.25)' : '0 8px 22px rgba(2,132,199,0.25)'
       }}>
+        {back}
         <div style={{ background: '#fef08a', color: '#713f12', fontWeight: 900, fontSize: '1.45rem', padding: '6px 14px', borderRadius: '18px', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }}>
           🐚 {hud.points}
         </div>
@@ -4309,10 +4310,10 @@ export default function AquariumGame({ audio, speak, room = false }) {
           </div>
         )}
 
-        <button data-ui onPointerDown={stop} onClick={toggleFull} aria-label={full ? '작게 보기' : '전체화면'} style={{
+        {!room && <button data-ui onPointerDown={stop} onClick={toggleFull} aria-label={full ? '작게 보기' : '전체화면'} style={{
           position: 'absolute', right: '12px', top: '12px', zIndex: 6, background: 'rgba(255,255,255,0.92)', color: '#0369a1', border: 'none',
           padding: '9px 14px', borderRadius: '16px', fontWeight: 900, fontSize: '0.95rem', boxShadow: '0 4px 14px rgba(0,0,0,0.2)', cursor: 'pointer', touchAction: 'manipulation'
-        }}>{full ? '↙️ 작게 보기' : '⛶ 전체화면'}</button>
+        }}>{full ? '↙️ 작게 보기' : '⛶ 전체화면'}</button>}
 
         {/* 물고기 정보 카드 */}
         {infoFish && (() => {

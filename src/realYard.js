@@ -2,12 +2,12 @@
 //  - 나무·덤불·꽃·야외 식탁은 Poly Haven(CC0) 모형을 줄인 것(public/room/models/yard). 못 받으면 그것만 빠진다
 //  - 모두 움직이지 않아서 멈춘 화면(stillLayer.js)에 한 번만 그려진다
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from './glbImages.js';
 import { canvasTex, std, fabric, put, rbox, cyl, loadTex, real as scanned, rnd, boxUV } from './roomBase.js';
 import { mergeStatic } from './advMerge.js';
 
 const PI = Math.PI, store = new Map();
-const glb = (n) => { if (!store.has(n)) store.set(n, new GLTFLoader().loadAsync(`/room/models/yard/${n}.glb`).then(g => g.scene).catch(e => { store.delete(n); console.warn('마당 모형을 못 받았어요', n, e); return null; })); return store.get(n); };
+const glb = (n) => { if (!store.has(n)) store.set(n, loadGLB(`/room/models/yard/${n}.glb`).then(g => g.scene).catch(e => { store.delete(n); console.warn('마당 모형을 못 받았어요', n, e); return null; })); return store.get(n); };
 const iron = () => std('#26282b', 0.55, { metalness: 0.5 });
 let lawnT = null, paveT = null;
 export const lawnTex = () => lawnT || (lawnT = canvasTex(512, 512, (c, w, h) => {

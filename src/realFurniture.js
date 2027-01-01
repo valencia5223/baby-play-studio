@@ -3,7 +3,7 @@
 //  - 이름이 곧 모양인 것(토끼 의자·고양이 시계 등)은 바꾸지 않는다. 유나가 음성으로 이름을 듣는다
 //  - 상품 모형은 Amazon Berkeley Objects(CC BY 4.0, IMAGE_CREDITS.md)를 삼각형 7천 개·텍스처 512px 아래로 줄인 것
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from './glbImages.js';
 import { mergeStatic } from './advMerge.js';
 import { KIDS } from './kidsFurniture.js';
 import { canvasTex, std, fabric, cotton, put, rbox, cyl, soft, boxUV, loadTex, real as scan } from './roomBase.js';
@@ -49,9 +49,9 @@ const GLB = {
   sunflower: { glb: 'planter', w: 0.36, d: 0.36, h: 0.36, add: g => plant(g) },
   lampFloor: { glb: 'globeLamp', w: 0.24, d: 0.24, h: 1.48, lightY: 1.4, add: g => lit(g, new THREE.SphereGeometry(0.119, 32, 22), '#fff8ea', '#ffdca0', 0, 1.363, 0) }
 };
-const gltf = new GLTFLoader(), ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
+const ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
 async function product(q) {
-  const obj = (await gltf.loadAsync(`/room/models/real/${q.glb}.glb`)).scene, root = new THREE.Group(), box = new THREE.Box3();
+  const obj = (await loadGLB(`/room/models/real/${q.glb}.glb`)).scene, root = new THREE.Group(), box = new THREE.Box3();
   obj.traverse(o => {
     if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m = o.material; ['map', 'normalMap'].forEach(k => { if (m[k]) m[k].anisotropy = 4; });
     if (q.tint) m.color.set(q.tint); if (q.bright) m.color.multiplyScalar(q.bright); m.side = THREE.DoubleSide; m.shadowSide = THREE.FrontSide;
@@ -131,7 +131,7 @@ const MADE = {
     put(g, rbox(w, 0.4, d, 0.006), oak, 0, 0.25, 0); put(g, new THREE.BoxGeometry(w - 0.06, 0.05, d - 0.05), fr, 0, 0.025, 0); [-0.208, 0.208].forEach(x => { put(g, rbox(0.408, 0.37, 0.016, 0.003), oak, x, 0.25, d / 2 + 0.004); put(g, rbox(0.012, 0.11, 0.014, 0.004), fr, x - Math.sign(x) * 0.17, 0.33, d / 2 + 0.018); }); put(g, rbox(w + 0.01, 0.02, d + 0.01, 0.004), oak, 0, 0.46, 0);
     [0.482, 0.89].forEach(y => { [-1, 1].forEach(k => { put(g, new THREE.BoxGeometry(w - 0.03, 0.022, 0.016), fr, 0, y, k * (d / 2 - 0.018)); put(g, new THREE.BoxGeometry(0.016, 0.022, d - 0.04), fr, k * (w / 2 - 0.023), y, 0); }); }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => put(g, new THREE.BoxGeometry(0.014, 0.4, 0.014), fr, a * (w / 2 - 0.022), 0.685, b * (d / 2 - 0.017)));
     put(g, new THREE.BoxGeometry(w - 0.06, 0.38, d - 0.05), fine, 0, 0.685, 0).castShadow = false; put(g, soft(w - 0.07, 0.05, d - 0.06, { r: 0.015, puff: 0.006, wrinkle: 0.005, seed: 3 }), sand, 0, 0.498, 0);
-    const add = async (n, s, x, z, { r = 0, y = 0.515, tilt = 0, sq = 1 } = {}) => { try { const o = (await new GLTFLoader().loadAsync(`/room/models/terra/${n}.glb`)).scene, i = new THREE.Group(), q = new THREE.Group(); i.add(o); i.rotation.z = tilt; q.add(i); const b = new THREE.Box3().setFromObject(q, true), z3 = b.getSize(new THREE.Vector3()), k = s / Math.max(z3.x, z3.z), c = b.getCenter(new THREE.Vector3()); i.position.set(-c.x, -b.min.y, -c.z); q.scale.set(k, k * sq, k); const h = new THREE.Group(); h.add(q); h.position.set(x, y, z); h.rotation.y = r; h.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(h); return h; } catch { return null; } };   // 못 받으면 그것만 빠진다
+    const add = async (n, s, x, z, { r = 0, y = 0.515, tilt = 0, sq = 1 } = {}) => { try { const o = (await loadGLB(`/room/models/terra/${n}.glb`)).scene, i = new THREE.Group(), q = new THREE.Group(); i.add(o); i.rotation.z = tilt; q.add(i); const b = new THREE.Box3().setFromObject(q, true), z3 = b.getSize(new THREE.Vector3()), k = s / Math.max(z3.x, z3.z), c = b.getCenter(new THREE.Vector3()); i.position.set(-c.x, -b.min.y, -c.z); q.scale.set(k, k * sq, k); const h = new THREE.Group(); h.add(q); h.position.set(x, y, z); h.rotation.y = r; h.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(h); return h; } catch { return null; } };   // 못 받으면 그것만 빠진다
     const [wall] = await Promise.all([add('wall', w - 0.06, 0, -d / 2 + 0.05, { y: 0.5, sq: 0.62 }), add('rock1', 0.17, 0.27, -0.09, { r: 0.9, sq: 0.6, y: 0.51 }), add('trunk', 0.34, -0.13, -0.11, { tilt: 1.25, r: 0.25, y: 0.512 }), add('fern', 0.17, -0.31, -0.09, { r: 1 }), add('leaf', 0.17, 0.34, -0.1, { r: 0.6 }), add('plant2', 0.06, 0.1, -0.12)]); if (wall) wall.scale.z = 0.16;
     put(g, cyl(0.05, 0.046, 0.016, 30), std('#8d8378', 0.85), -0.3, 0.528, 0.11); put(g, cyl(0.042, 0.042, 0.003, 30), std('#5f8f96', 0.05), -0.3, 0.536, 0.11); put(g, new THREE.BoxGeometry(w - 0.07, 0.004, d - 0.07), std('#15171a', 0.8, { transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.9, 0).castShadow = false;
     put(g, new THREE.LatheGeometry([[0.012, 0.1], [0.022, 0.095], [0.055, 0.04], [0.064, 0], [0.06, 0], [0.02, 0.09]].map(a => new THREE.Vector2(...a)), 32), std('#2c2f33', 0.35, { metalness: 0.7, side: THREE.DoubleSide }), 0.24, 0.905, -0.04); put(g, new THREE.SphereGeometry(0.026, 18, 12), std('#ffe0a8', 0.4, { emissive: '#ffb860', emissiveIntensity: 1.1 }), 0.24, 0.922, -0.04); return g;

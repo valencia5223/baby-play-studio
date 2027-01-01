@@ -2,7 +2,7 @@
 //  - 방과 같은 렌더러·캔버스에 다른 장면을 그린다(그동안 방은 쉼). 작은 장면이라 그림자를 매 프레임 그려도 가볍다
 //  - 소품은 Poly Haven(CC0) 모형을 줄인 것(public/room/models/terra). 나갈 때 dispose 로 비운다
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB, freshImages } from './glbImages.js';
 import { makeReptile } from './reptiles.js';
 
 const SIZE = { gecko: 1.6, skink: 1.55, turtle: 1.6, chameleon: 2.35, agama: 1.65, flygecko: 1.6, pinkgecko: 1.6, painted: 1.6, corn: 1.65, ballpy: 1.6 }, PACE = { gecko: 0.15, skink: 0.115, turtle: 0.04, agama: 0.13, flygecko: 0.1, pinkgecko: 0.1, painted: 0.035, corn: 0.07, ballpy: 0.045 };   // 방 안 모형보다 몇 배 크게 · 걷는 빠르기(m/초)
@@ -21,7 +21,7 @@ export async function makeTerra({ renderer, makeEnv, audio, emo, night, ids }) {
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -1.1, right: 1.1, top: 1, bottom: -0.7, near: 0.3, far: 4 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.006; sun.shadow.radius = 4;
 
   const tex = async (f, srgb) => { const t = keep(await new THREE.TextureLoader().loadAsync(`/room/tex/terra_${f}.jpg`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2.35); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const glb = async (n) => { const o = (await new GLTFLoader().loadAsync(`/room/models/terra/${n}.glb`)).scene; o.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; own.push(q.geometry, q.material); ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].forEach(k => q.material[k] && own.push(q.material[k])); } }); return o; };
+  const glb = async (n) => { const o = (await loadGLB(`/room/models/terra/${n}.glb`)).scene; o.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; own.push(q.geometry, q.material); ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].forEach(k => q.material[k] && own.push(q.material[k])); } }); return o; };
   // 놓기: 가로 폭을 맞추고 바닥에 앉힌다
   const sit = (o, w, x, z, { r = 0, tilt = [0, 0], sink = 0, y = null, squash = 1, axis = 'x' } = {}) => { const g = new THREE.Group(), i = new THREE.Group(); i.add(o); i.rotation.set(tilt[0], 0, tilt[1]); g.add(i); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g, true), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = w / (axis === 'y' ? s.y : Math.max(s.x, s.z)); i.position.set(-c.x, -b.min.y, -c.z); const h = new THREE.Group(); g.scale.set(k, k * squash, k); h.add(g); h.position.set(x, (y == null ? wave(x, z) : y) - sink, z); h.rotation.y = r; scene.add(h); return h; };
   const [sand, sandN, wall, rock, rock2, trunk, fern, plant1, plant2, leaf, stones] = await Promise.all([tex('sand_diff', true), tex('sand_nor'), ...['wall', 'rock1', 'rock2', 'trunk', 'fern', 'plant1', 'plant2', 'leaf', 'stones'].map(glb)]);
@@ -87,7 +87,7 @@ export async function makeTerra({ renderer, makeEnv, audio, emo, night, ids }) {
   const mist = (done) => { if (wet > 0) return false; wet = 3.2; wetEnd = done; pets.forEach(A => { A.nap = 0; }); return true; };
   const pat = (id) => { const A = of(id); if (!A || A.busy) return false; if (A.nap > 0) { pop('💤', A, 2); return true; } A.happy = 2.4; A.next = 4; A.tgt = null; A.turnTo = Math.atan2(camera.position.x - A.x, camera.position.z - A.z) * 0.8; if (A.id === 'turtle') A.hide = 1.3; pop('💖', A, 3); return true; };
   // 아이패드: 새 친구를 들이는 순간 그래픽 메모리가 모자라면 먼저 있던 그림이 지워져 검게 보인다 → 빛과 무늬를 다시 올린다
-  const fresh = () => { if (dead) return; renderer.resetState(); const o = envRT, seen = new Set(); envRT = makeEnv(); scene.environment = envRT.texture; o.dispose(); scene.traverse(q => [].concat(q.material || []).forEach(m => ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'].forEach(k => { const x = m[k]; if (x && x.image && !seen.has(x)) { seen.add(x); x.needsUpdate = true; } }))); };
+  const fresh = async () => { await freshImages([scene]); if (dead) return; renderer.resetState(); const o = envRT; envRT = makeEnv(); scene.environment = envRT.texture; o.dispose(); renderer.shadowMap.needsUpdate = true; };
   const resize = (w, h) => { camera.aspect = w / h; const wide = clamp(1.72 * camera.aspect / 1.7, 1.12, 1.72), v = Math.tan(camera.fov * Math.PI / 360), d = Math.max(wide / (2 * v * camera.aspect), 0.92 / (2 * v)); half = clamp(wide / 2 - 0.2, 0.36, 0.64); const ty = Math.min(0.44, d * v * 0.72); camera.position.set(0, ty + 0.2, d + 0.13); camera.lookAt(0, ty - 0.02, 0); camera.setViewOffset(w, h, 0, h * 0.13, w, h); /* 아래 단추에 가리지 않게 그림을 위로 */ camera.updateProjectionMatrix(); pets.forEach(A => { if (!A.R.perch) A.x = clamp(A.x, -half, half); }); };
   const aim = new THREE.Vector2(), v3 = new THREE.Vector3();
   const tap = (x, y) => { ray.setFromCamera(aim.set(x, y), camera); let best = null, bd = 1e9; pets.filter(A => A.show).forEach(A => { v3.copy(A.R.perch ? A.face : A.R.root.position); if (A.R.perch) { v3.x += 0.13; } else v3.y += 0.04; let d = ray.ray.distanceToPoint(v3); const ch = A.R.part && A.R.part.chain; if (ch) for (let i = 6; i < ch.length; i += 6) d = Math.min(d, ray.ray.distanceToPoint(ch[i]) * 1.3); if (d < (A.R.perch ? 0.19 : 0.15) && d < bd) { bd = d; best = A; } }); if (best) return best.id;
@@ -99,5 +99,5 @@ export async function makeTerra({ renderer, makeEnv, audio, emo, night, ids }) {
     renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
   };
   const dispose = () => { dead = true; pets.forEach(A => A.R.dispose()); fx.forEach(s => s.material.dispose()); envRT.dispose(); [sun, spot].forEach(l => l.dispose()); own.forEach(o => o.dispose()); };
-  return { draw, resize, tap, feed, mist, pat, dispose, pets, scene, camera, get wet() { return wet > 0; }, add: async (id) => { const old = pets.findIndex(A => A.id === id && !A.show); if (old >= 0) { const A = pets[old]; A.show = true; if (A.R.part) A.R.part.animal.visible = true; pop('💖', A, 4); return; } const A = await add(id); pop('💖', A, 4); setTimeout(fresh, 120); setTimeout(fresh, 4200); } };
+  return { fresh, draw, resize, tap, feed, mist, pat, dispose, pets, scene, camera, get wet() { return wet > 0; }, add: async (id) => { const old = pets.findIndex(A => A.id === id && !A.show); if (old >= 0) { const A = pets[old]; A.show = true; if (A.R.part) A.R.part.animal.visible = true; pop('💖', A, 4); return; } const A = await add(id); pop('💖', A, 4); setTimeout(fresh, 120); setTimeout(fresh, 4200); } };
 }

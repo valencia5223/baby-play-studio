@@ -2,13 +2,13 @@
 //  - makeReptile(id) 는 바로 빈 묶음을 돌려주고, 모형은 받는 대로 들어온다(ready). 앞이 +z, 발바닥이 y 0, 길이 단위 m
 //  - petModel.js 의 makeFurPet 과 같은 꼴 + tick(dt, 걷는 정도 0~1, { nap, look, hide }). 카멜레온은 나뭇가지째라 걷지 않는다(perch)
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from './glbImages.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { makeSnake } from './snakes.js';
 
 // len = 코끝에서 꼬리 끝까지(카멜레온은 가지째). 뱀은 모형 파일 없이 만든다(snakes.js)
 const SPEC = { gecko: { turn: Math.PI, len: 0.175 }, skink: { turn: 0, len: 0.15 }, turtle: { turn: Math.PI, len: 0.11 }, chameleon: { turn: 0, len: 0.27 }, agama: { turn: Math.PI, len: 0.2 }, flygecko: { turn: Math.PI, len: 0.15 }, pinkgecko: { turn: 0, len: 0.13 }, painted: { turn: 0, len: 0.105 }, corn: { len: 0.3, snake: true }, ballpy: { len: 0.27, snake: true } };
-const store = new Map(), get = (id) => { if (!store.has(id)) store.set(id, new GLTFLoader().loadAsync(`/room/models/reptile/${id}.glb`).catch(e => { store.delete(id); throw e; })); return store.get(id); };
+const store = new Map(), get = (id) => { if (!store.has(id)) store.set(id, loadGLB(`/room/models/reptile/${id}.glb`).catch(e => { store.delete(id); throw e; })); return store.get(id); };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const sz = new THREE.Vector3(), mid = new THREE.Vector3();
 

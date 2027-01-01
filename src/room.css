@@ -129,8 +129,8 @@
 /* 보관함 가구를 자동으로 놓는 동안: 다른 단추를 누르지 못하게 덮는다 */
 .room-autoing { position: absolute; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 28px; } .room-autoing span { padding: 14px 26px; border-radius: 26px; background: #fff; color: var(--ink); font-size: 1.15rem; box-shadow: 0 10px 26px -12px rgba(30, 43, 74, 0.55); }
 /* 어항 들여다보기: z-index 를 주지 않는다 (안쪽 전체화면 버튼이 화면 전체를 덮을 수 있게) */
-.room-tank { z-index: auto; padding: 12px; gap: 10px; background: linear-gradient(180deg, #e0f2fe, #bae6fd); animation: tankIn 0.45s ease-out; }
-.room-tank > .room-x { align-self: flex-start; background: var(--leaf); color: #fff; }
+.room-tank { position: fixed; z-index: 900; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); gap: 10px; background: linear-gradient(180deg, #e0f2fe, #bae6fd); animation: tankIn 0.45s ease-out; }
+.room-tank .room-x { min-height: 60px; background: #fff; color: var(--leaf); }   /* 화면 전체로 크게, 돌아가기는 단추줄 맨 앞 */
 @keyframes tankIn { from { opacity: 0; } }
 /* 파충류 사육장 들여다보기: 가운데는 그림(캔버스)을 만질 수 있게 비워 둔다 */
 .room-terra { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px; pointer-events: none; animation: tankIn 0.45s ease-out; border-radius: inherit; box-shadow: inset 0 0 0 7px #24292f, inset 0 0 60px rgba(20, 12, 4, 0.55); }
