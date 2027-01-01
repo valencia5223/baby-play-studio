@@ -687,7 +687,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         g.zz = Math.abs(z - g.zz) < 0.002 ? z : g.zz + (z - g.zz) * (act ? 1 : k * 1.6);
       }
       if (g.H.setView(g.yaw)) { g.dirty = true; g.items.forEach(P => { if (P.it.kind === 'wall') P.grp.visible = g.H.sides[P.side || 'b'].see; }); }
-      g.H.doors.forEach(D => { const near = everyone().some(A => A.w.visible && Math.abs(A.x - D.x) < (D.v ? 0.7 : 0.55) && Math.abs(A.z - D.z) < (D.v ? 0.55 : 0.7)); D.a += ((near ? 1.75 : 0) - D.a) * Math.min(1, dt * 6); if (near && !D.on) audio.playFreq(300, 'triangle', 0.08, 0.1); D.on = near; D.leaf.rotation.y = D.a; });   // 방문: 가까이 가면 안쪽으로 열린다
+      g.H.doors.forEach(D => { const near = everyone().some(A => A.w.visible && Math.abs(A.x - D.x) < (D.v ? 0.7 : 0.55) && Math.abs(A.z - D.z) < (D.v ? 0.55 : 0.7)); D.a += ((near ? 1.75 : 0) - D.a) * Math.min(1, dt * 6); if (near && !D.on) audio.playFreq(300, 'triangle', 0.08, 0.1); D.on = near; if (D.slide) D.leaf.position.x = D.slide * 0.72 * D.a / 1.75; else D.leaf.rotation.y = D.a; });   // 방문: 가까이 가면 안쪽으로 열린다
       aim(g.dist * g.zz);
       const lv = g.items.filter(lively), sig = lv.map(P => P.uid).join(), swap = sig !== moving; moving = sig;
       kept = still.draw(camera, [...everyone().flatMap(A => [A.w, A.blob]), ...g.fx, toy, bowl, ring, g.H.fire, waterMesh(), ...lv.map(P => P.grp)], dirty || g.dirty || swap || renderer.shadowMap.needsUpdate); g.dirty = false;
