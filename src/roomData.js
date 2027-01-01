@@ -6,7 +6,7 @@ import { tidyCloset } from './closetData.js';
 
 // 값은 2026년 우리나라 시세에 맞춘 것 (집은 deal = 월세 보증금 · 전세 보증금 · 매매, 다달이 내는 월세는 없다)
 // 집 이름에는 모두 지역을 붙인다. 아파트는 그 지역에 실제로 있는 단지이고 값도 2026년 실거래가 언저리 (사용자 요청)
-// 집: 부동산에서 위에서부터 차례로만 살 수 있다. 비쌀수록 넓고 방이 많다. w·d·h = 크기(m), view = 창밖 사진(public/room/tex/view_*.jpg, 'city' 는 높은 층에서 내려다본 도시 그림)
+// 집: 돈만 있으면 어떤 집이든 바로 살 수 있다(순서 없음). 비쌀수록 넓고 방이 많다. w·d·h = 크기(m), view = 창밖 사진(public/room/tex/view_*.jpg, 'city' 는 높은 층에서 내려다본 도시 그림)
 // win: 창문 [벽 'b' 뒤 · 'l' 왼쪽, 가운데 위치, 너비, 바닥에서 높이, 창 높이] · size: 부동산에 보이는 넓이·방 · max: 놓을 수 있는 가구 수
 // 바닥은 원점이 가운데(x: 왼→오, z: 뒤→앞). 벽 이름 b 뒤 · l 왼쪽 · f 앞 · r 오른쪽 (처음 화면에서는 b·l 이 뒤에 보인다)
 // rooms: 문 달린 방 { r: [x0, z0, x1, z1], doors: [[방의 어느 벽, 문 가운데 위치]], floor: 바닥, out: 지붕 없는 마당·테라스·발코니(바깥벽이 낮은 담장이 됨) }
@@ -41,7 +41,7 @@ export const HOMES = [
   { id: 'apt', name: '수원 권선 삼익1차', deal: '매매', price: 370000000, guests: 4, pets: 3, size: '1995년 구축·방 셋·긴 복도', desc: '긴 복도를 따라 방이 줄지어 있어요', style: 'old', w: 9.4, d: 12.4, h: 2.35, max: 50, floor: 'laminate', wall: 'stripe', view: 'stuttgart_suburbs', win: [['b', -3.2, 1.3, 0.9, 1.1], ['b', -0.35, 0.9, 0.9, 1.1], ['l', -4.7, 1.2, 0.9, 1.1], ['l', -1.8, 1.2, 0.9, 1.1], ['l', 3.2, 1.7, 0.9, 1.1]], door: ['l', 0.5],
     rooms: [{ r: [-4.7, -6.2, -1.6, -3.2], doors: [['r', -4.0]], floor: 'hearts' }, { r: [-4.7, -3.2, -1.6, -0.4], doors: [['r', -1.2]], floor: 'mat' }, { r: [2.2, -2.6, 4.7, -0.6], doors: [['l', -1.6]], floor: 'tile' }, { r: [-4.7, 1.4, -0.8, 5.0], doors: [['r', 2.2]], floor: 'laminate' }, { r: [-4.7, 5.0, 4.7, 6.2], doors: [['b', -2.6], ['b', 2.0]], floor: 'tile', out: true }], zones: [[0.3, -6.2, 4.7, -2.6, 'checker']], wc: ['r', -1.6, 1.8], kitchen: ['b', 2.4, 2.9], curtain: '#f9bfca', front: '#a5785a', doors: ['#d9a06c', '#d9a06c', '#d9a06c', '#d9a06c', '#eef3f6'] },
   // 1992년 준공 전용 51㎡, 2026년 10월 5억 7,500만에 거래. 복도식이라 현관이 집 뒤쪽
-  { id: 'aptgp', name: '산본 한라주공4단지', deal: '매매', price: 575000000, guests: 4, pets: 3, size: '1992년 구축·방 둘·발코니', desc: '작지만 전철역과 산이 가까운 군포 집이에요', style: 'old', w: 8.8, d: 9.8, h: 2.3, max: 42, floor: 'laminate', wall: 'cream', view: 'garden', win: [['b', 3.65, 0.9, 0.9, 1.1], ['l', -0.8, 1.2, 0.9, 1.1], ['l', 2.0, 1.5, 0.9, 1.1]], door: ['l', -3.8],
+  { id: 'aptgp', name: '산본 한라주공4단지 2차', deal: '매매', price: 375000000, py: 25, guests: 4, pets: 3, size: '1992년 구축·방 둘·발코니', desc: '작지만 전철역과 산이 가까운 군포 집이에요', style: 'old', w: 8.8, d: 9.8, h: 2.3, max: 42, floor: 'laminate', wall: 'cream', view: 'garden', win: [['b', 3.65, 0.9, 0.9, 1.1], ['l', -0.8, 1.2, 0.9, 1.1], ['l', 2.0, 1.5, 0.9, 1.1]], door: ['l', -3.8],
     rooms: [{ r: [-2.2, -4.9, -0.2, -3.0], doors: [['f', -1.2]], floor: 'tile' }, { r: [-4.4, -1.9, -1.4, 0.3], doors: [['r', -0.9]], floor: 'mat' }, { r: [-4.4, 0.3, -0.2, 3.7], doors: [['r', 1.2]], floor: 'laminate' }, { r: [-4.4, 3.7, 4.4, 4.9], doors: [['b', -2.6], ['b', 2.2]], floor: 'tile', out: true }], zones: [[-0.2, -4.9, 4.4, -2.9, 'checker']], wc: ['b', -1.2, 1.7], kitchen: ['b', 1.6, 2.4], curtain: '#cfe6d2', front: '#6f8fae', doors: ['#d9a06c', '#d9a06c', '#d9a06c', '#eef3f6'] },
   // 가운데 마당을 ㄷ자로 둘러싼 한옥
   { id: 'hanok', name: '전주 기와 한옥', deal: '매매', price: 600000000, guests: 4, pets: 3, size: '방 셋·대청마루·안마당', desc: 'ㄷ자 집 가운데에 안마당이 있어요', w: 13.2, d: 9.6, h: 2.7, max: 54, floor: 'walnut', wall: 'cream', view: 'garden', win: [['b', -4.8, 1.6, 0.75, 1.4], ['b', -0.6, 2.8, 0.12, 2.1], ['l', -3.0, 1.6, 0.75, 1.4], ['l', 3.5, 1.5, 0.75, 1.4]], door: ['l', 0.5],
@@ -70,7 +70,7 @@ export const HOMES = [
     rooms: [{ r: [-9.0, -6.6, -4.6, -2.2], doors: [['f', -5.6]], floor: 'mat' }, { r: [-4.6, -6.6, -1.4, -3.7], doors: [['f', -2.2]], floor: 'tile' }, { r: [-9.0, 2.2, -3.6, 6.6], doors: [['b', -5.0]], floor: 'hearts' }, { r: [2.6, -2.2, 5.7, 1.2], doors: [['l', -0.4]], floor: 'laminate' }, { r: [5.7, -6.6, 9.0, 6.6], doors: [['l', -4.2], ['l', 4.6]], floor: 'grass', out: true }], bath: ['b', -3.0], toilet: [-4.54, -4.7, 90], kitchen: ['b', 1.0, 3.0], island: [1.0, -4.1, 2.2], pool: [1.2, 4.6, 5.2, 2.8], trees: [[8.0, -5.4], [8.0, 0.4], [8.0, 5.4]], front: '#c5b5ee', doors: ['#f9b4c3', '#9cc9ec', '#ffd98a', '#9ed6c6', '#ffffff'] }
 ];
 { const far = Math.hypot(18, 13.2); HOMES.forEach(h => {
-  h.py = Math.round((h.w * h.d - h.rooms.filter(q => q.out).reduce((a, { r }) => a + (r[2] - r[0]) * (r[3] - r[1]), 0)) / 3.3);
+  h.py = h.py || Math.round((h.w * h.d - h.rooms.filter(q => q.out).reduce((a, { r }) => a + (r[2] - r[0]) * (r[3] - r[1]), 0)) / 3.3);
   h.size = `${h.py}평, ${h.size}`.replace(/·/g, '·\u200b');   // 가운뎃점 뒤에서 줄이 바뀌게
   h.see = Math.pow(far / Math.hypot(h.w, h.d), 0.45);
 }); }

@@ -310,7 +310,6 @@ export const VOICE = {
   roomRentPaid: () => '월세가 들어왔어요!',
   roomRentOut: (g) => `${attachJosa(g.name, '이/가')} 다른 집으로 이사 갔어요!`,
   roomMove: () => '이사 왔어요! 짐을 풀어 볼까요?',
-  roomOrder: (h) => `${attachJosa(h.name, '을/를')} 먼저 사야 해요!`,
   roomNeedMoney: () => '돈이 조금 모자라요! 가게에서 더 벌어 올까요?',
   roomBuy: (i) => `${attachJosa(i.name, '을/를')} 샀어요! 손으로 끌어서 놓아 봐요!`,
   roomSkin: () => '와! 방이 새로워졌어요!',
@@ -862,7 +861,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   PETS.forEach(p => lines.push(VOICE.roomPetNew(p), VOICE.roomPetHungry(p), VOICE.roomPetGrow(p), VOICE.roomPetAdult(p), ...(p.cage ? [VOICE.roomCageLook(p)] : [])));
   ROOM_ITEMS.filter(i => i.act === 'cage').forEach(i => lines.push(VOICE.roomNeedCage(i)));
   lines.push(VOICE.roomPetPat(), VOICE.roomPetMist(), VOICE.roomCageEmpty(), VOICE.roomCageSleep(), VOICE.roomWhat(), VOICE.roomWowToy(), VOICE.roomServe(), VOICE.roomServed(), VOICE.roomDoll(), VOICE.roomTogether(), VOICE.roomSellMode(), VOICE.roomSellAsk(), VOICE.roomSold());
-  HOMES.forEach((h, i) => { lines.push(VOICE.roomBuyHome(h)); if (i < HOMES.length - 1) lines.push(VOICE.roomOrder(h)); });
+  HOMES.forEach(h => lines.push(VOICE.roomBuyHome(h)));
   ROOM_ITEMS.forEach(i => lines.push(VOICE.roomBuy(i)));
   SHOP_GOODS.forEach(a => lines.push(VOICE.shopSoldOut(a), VOICE.shopBuy(a)));
   COUNTER_GOODS.forEach(a => lines.push(VOICE.shopCooked(a)));

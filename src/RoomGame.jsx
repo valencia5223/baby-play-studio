@@ -752,7 +752,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     if (here) moveIn(go.id); else sync();
   };
   // 갈아타기: 지금 집을 판 돈(잔금)에 가진 돈을 보태 새 집을 사고 한 번에 이사 간다. 한 채뿐일 때와, 새 집을 살 돈이 모자랄 때
-  const unlocked = (h) => { const st = S.current, i = HOMES.indexOf(h); return !st.homes.includes(h.id) && (i === 0 || st.had.includes(h.id) || st.had.includes(HOMES[i - 1].id)); };
+  const unlocked = (h) => !S.current.homes.includes(h.id);   // 돈만 되면 어떤 집이든 (순서 없음)
   const canSwap = (from, to) => !!from && from.id !== to.id && canPay(to.price, shopMoney() + homeBack(from));
   const toSwapPaper = (from, to) => { if (!canSwap(from, to)) { poor(to.price - homeBack(from)); return; } audio.playPopSound(); say(VOICE.roomSwapStamp()); setWant({ kind: 'swappaper', it: from, to }); };
   const signSwap = () => {
@@ -889,11 +889,11 @@ export default function RoomGame({ audio, speak, onClose }) {
         {toast && <div className="room-toast" role="status">{toast}</div>}
 
         {panel === 'estate' && <div className="room-panel">
-          <div className="room-panel-head"><h3>부동산</h3><p>유나마트에서 번 돈으로 작은 집부터 차례로 살 수 있어요. 안 사는 집은 별장으로 쓰거나 세를 주거나 팔 수 있어요.</p>{home && <button className="room-x" onClick={close}>닫기</button>}</div>
+          <div className="room-panel-head"><h3>부동산</h3><p>유나마트에서 번 돈으로 마음에 드는 집을 살 수 있어요. 안 사는 집은 별장으로 쓰거나 세를 주거나 팔 수 있어요.</p>{home && <button className="room-x" onClick={close}>닫기</button>}</div>
           <div className="room-homes">
-            {HOMES.map((h, i) => {
-              const own = s.homes.includes(h.id), let1 = rent.lets[h.id], here = h.id === ui.cur, lock = !own && i > 0 && !s.had.includes(h.id) && !s.had.includes(HOMES[i - 1].id), can = canPay(h.price, ui.money);
-              return <div key={h.id} className={`room-home${lock ? ' is-lock' : ''}${here ? ' is-here' : ''}`}>
+            {HOMES.map(h => {
+              const own = s.homes.includes(h.id), let1 = rent.lets[h.id], here = h.id === ui.cur, can = canPay(h.price, ui.money);
+              return <div key={h.id} className={`room-home${here ? ' is-here' : ''}`}>
                 <img src={`/room/thumb/size_${h.id}.jpg`} alt="" />
                 {own && <button className="room-sell" onClick={() => askSellHome(h)}>{isDeposit(h) ? '방 빼기' : '집 팔기'}</button>}
                 <div><strong>{h.name}</strong><em><b>{h.deal}</b>{h.size}</em><span>{h.desc}</span>
@@ -902,8 +902,7 @@ export default function RoomGame({ audio, speak, onClose }) {
                 {here ? <button disabled>지금 사는 집</button>
                   : own ? <span className="room-two">{let1 ? <button onClick={() => askOut(h, false)}>세입자 보내기</button> : <button onClick={() => askLet(h)}>세주기</button>}
                     <button className="is-go" onClick={() => { if (let1) askOut(h, true); else { say(VOICE.roomMove()); moveIn(h.id); } }}>{let1 ? "이사 가기" : "놀러 가기"}</button></span>
-                    : lock ? <button onClick={() => { audio.playFreq(260, 'triangle', 0.14, 0.3); say(VOICE.roomOrder(HOMES[i - 1])); }}>{HOMES[i - 1].name} 다음에</button>
-                      : <button className={can ? 'is-buy' : 'is-poor'} onClick={() => ask('home', h)}>{fmtBig(h.price)}</button>}
+                    : <button className={can ? 'is-buy' : 'is-poor'} onClick={() => ask('home', h)}>{fmtBig(h.price)}</button>}
               </div>;
             })}
           </div>
@@ -956,7 +955,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         {want && want.kind === 'swap' && <div className="room-ask" onClick={noBuy}><div role="dialog" aria-label="이사 갈 집 고르기" className="is-wide" onClick={(e) => e.stopPropagation()}>
           <h3>어느 집으로 이사 갈까요?</h3>
           <span className="room-warn">{want.it.name}{isDeposit(want.it) ? ' 보증금' : ' 판 돈'} {fmtBig(homeBack(want.it))}에 가진 돈 {fmtBig(ui.money)}을 보태서 사요.</span>
-          <div className="room-swap">{HOMES.filter(x => x.id !== want.it.id && unlocked(x)).reverse().map(x => { const ok = canSwap(want.it, x); return <button key={x.id} className={ok ? '' : 'is-poor'} onClick={() => toSwapPaper(want.it, x)}><img src={`/room/thumb/size_${x.id}.jpg`} alt="" /><strong>{x.name}</strong><span>{x.py}평, {ok ? fmtBig(x.price) : '돈이 모자라요'}</span></button>; })}</div>
+          <div className="room-swap">{HOMES.filter(x => x.id !== want.it.id && unlocked(x)).reverse().sort((a, b) => canSwap(want.it, b) - canSwap(want.it, a)).map(x => { const ok = canSwap(want.it, x); return <button key={x.id} className={ok ? '' : 'is-poor'} onClick={() => toSwapPaper(want.it, x)}><img src={`/room/thumb/size_${x.id}.jpg`} alt="" /><strong>{x.name}</strong><span>{x.py}평, {ok ? fmtBig(x.price) : '돈이 모자라요'}</span></button>; })}</div>
           <div><button onClick={noBuy}>이사 안 갈래요</button></div></div></div>}
         {want && want.kind === 'swappaper' && (() => { const back = homeBack(want.it), left = ui.money + back - want.to.price; return <div className="room-ask" onClick={noBuy}><div role="dialog" aria-label="갈아타기 계약서" className="room-paper" onClick={(e) => e.stopPropagation()}>
           <h3>집 팔고 이사 가는 계약서</h3>

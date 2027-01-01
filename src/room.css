@@ -35,7 +35,6 @@
 .room-home { display: flex; flex-direction: column; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .room-home.is-here { box-shadow: 0 0 0 4px var(--marigold); }
 .room-home img { width: 100%; height: clamp(110px, 18vh, 190px); object-fit: cover; }
-.room-home.is-lock img { filter: grayscale(1) opacity(0.45); }
 .room-home div { flex: 1; padding: 12px 16px 8px; }
 .room-home strong { display: block; font-family: var(--display); font-weight: 400; font-size: 1.3rem; color: var(--ink); }
 .room-home span { color: var(--ink-2); font-weight: 500; font-size: 0.95rem; word-break: keep-all; }
