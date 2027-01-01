@@ -79,7 +79,7 @@ function StoreScene({ region, title, name, home, lv, staff, open, drawGood }) {
         box(c, W * 0.1, H * 0.23, W * 0.8, H * 0.66, 6, '#b7c1ce'); c.strokeStyle = '#a2adbc'; c.lineWidth = 2; for (let y = H * 0.29; y < H * 0.87; y += H * 0.06) { c.beginPath(); c.moveTo(W * 0.1, y); c.lineTo(W * 0.9, y); c.stroke(); }
         box(c, W * 0.29, H * 0.44, W * 0.42, H * 0.2, 10, '#fff'); c.fillStyle = '#1e2b4a'; c.font = `${H * 0.1}px ${JUA}`; c.fillText('준비 중', W / 2, H * 0.545); return;
       }
-      const walker = (i, y, S, T, a = 0, b = 1) => { const p = t + i * 5.3, k = (p % T) / T, back = i % 2 && lv > 2, x = W * (a - 0.12 + (back ? 1 - k : k) * (b - a + 0.24)), id = WORKERS[(Math.floor(p / T) * 7 + i * 5 + name.charCodeAt(0)) % WORKERS.length]; c.save(); c.translate(x, y - Math.abs(Math.sin(t * 7 + i)) * S * 0.06); GUEST_FN[id](c, S, t, true, 0); c.restore(); };
+      const walker = (i, y, S, T, a = 0, b = 1) => { const p = t * 1.6 + i * 5.3, k = (p % T) / T, back = i % 2 && lv > 2, x = W * (a - 0.12 + (back ? 1 - k : k) * (b - a + 0.24)), id = WORKERS[(Math.floor(p / T) * 7 + i * 5 + name.charCodeAt(0)) % WORKERS.length]; c.save(); c.translate(x, y - Math.abs(Math.sin(t * 7 + i)) * S * 0.06); GUEST_FN[id](c, S, t, true, 0); c.restore(); };
       const busy = staff.length || home;
       if (lv === 2) { const T = 16, k = (t % T) / T, back = k > 0.5, x = back ? 1.15 - (k - 0.5) * 2.6 : -0.15 + k * 2.6; if (busy) forklift(c, W * x, H * 0.8, H * 0.2, back ? -1 : 1); }
       if (lv > 3) branchFront(c, W, H, lv, t, busy ? walker : () => {}, LOOK[lv]);

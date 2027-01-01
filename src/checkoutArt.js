@@ -2,7 +2,7 @@
 // 벨트가 있으면 손님이 물건을 하나씩 올려놓고, 벨트가 스캐너 앞까지 옮겨 준다. 움직임은 ShopGame 의 g.belt
 import { hazard } from './martLook.js';
 const TAU = Math.PI * 2, GOLD = '#d9b25f';
-const BELT = [null, null, { rail: ['#eef2f6', '#8e9aa7'], top: ['#23272d', '#3c434c'], line: '#ffd02e', v: 2.2 }, { rail: ['#f4636f', '#b3202f'], top: ['#1f242b', '#39414b'], line: '#ffffff', v: 3 }, { rail: ['#fff3cf', '#b98a35'], top: ['#33285f', '#4d3f8c'], line: '#f0d38c', v: 3.8 }];
+const BELT = [null, null, { rail: ['#eef2f6', '#8e9aa7'], top: ['#23272d', '#3c434c'], line: '#ffd02e', v: 3.8 }, { rail: ['#f4636f', '#b3202f'], top: ['#1f242b', '#39414b'], line: '#ffffff', v: 5 }, { rail: ['#fff3cf', '#b98a35'], top: ['#33285f', '#4d3f8c'], line: '#f0d38c', v: 6.2 }];
 export const beltSpeed = (L) => L.br * BELT[L.lv].v;
 // 벨트 자리: bk 바구니 · a~b 벨트 · s 물건이 놓이는 곳 · stop 물건이 서는 곳 · gx 스캐너 · bag 봉투
 export function beltGeo(L) {

@@ -153,6 +153,7 @@ export const PROMOS = [
   { id: 'fest', name: '할인 대축제', at: { 3: 700000, 4: 1300000 }, sec: 75, rate: 0.28, more: 5, big: 0.4, buy: 1, icon: '🎉', stars: 3 }
 ];
 export const promosAt = (lv) => PROMOS.filter(p => p.at[lv]);
+export const WALK = 1.65, KSCAN = 0.5;      // 손님 걷는 빠르기 배수 · 셀프계산대가 물건 하나 찍는 시간(초)
 export const WAIT_MAX = 30, ASK_WAIT = 15;     // 이만큼(초) 멈춰 있으면 손님이 음식을 포기하고 셀프계산대로 간다: 계산이 멈춤 · 시킨 음식을 안 만들어 줌
 export const PROMO_BY_ID = Object.fromEntries(PROMOS.map(p => [p.id, p]));
 export const PROMO_REST = 90;   // 행사가 끝나고 다음 행사까지 쉬는 시간(초)
@@ -178,8 +179,8 @@ export const SELF_N = [null, [5, 10], [5, 9], [4, 9], [3, 6]];   // 셀프계산
 
 export const BIG_RATE = 0.2;     // 카트를 끌고 와서 잔뜩 사는 손님 비율
 export const bigRate = (lv) => [0, 0.2, 0.22, 0.25, 0.28][lv];   // 큰 마트일수록 카트 손님이 많다
-// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1단계는 자리가 차서 덜 오므로 2단계 값이 더 커도 실제로는 더 온다: 1분에 5.5·6.5·8.5·10.5명쯤) · 셀프계산대 수보다 더 들어오는 손님 수
-export const COME_RATE = [0, 1, 1.5, 1.22, 0.92], COME_MORE = [0, 0, 1, 2, 6];
+// 마트가 클수록 손님이 자주, 많이 온다: 오는 간격 배수(1분에 6·7.5·9·11명쯤. 손님이 장보고 계산하는 속도 WALK·KSCAN 을 바꾸면 매출이 같이 뛰지 않게 여기서 맞춘다) · 셀프계산대 수보다 더 들어오는 손님 수
+export const COME_RATE = [0, 1.85, 1.35, 1.08, 0.84], COME_MORE = [0, 0, 1, 2, 6];
 export const QTY_MAX = 4;        // 유나 계산대 손님이 같은 물건을 사는 최대 개수
 export const SHOP_COUNT_MAX = BASKET_MAX * QTY_MAX;   // 음성 '하나! 둘!' 만들 범위
 const pickOf = (a) => a[Math.floor(Math.random() * a.length)];

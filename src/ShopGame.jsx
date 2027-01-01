@@ -25,7 +25,7 @@ import { propSprite, drift } from './seasonArt.js';
 import OpeningShow from './OpeningShow.jsx';
 import { beltGeo, beltSpeed, drawBelt, drawArch, REG } from './checkoutArt.js';
 import { MART_FN, martLayout, martCells, drawMart, paintCounter, drawKioskTop } from './martArt.js';
-import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WAIT_MAX, ASK_WAIT, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
+import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WALK, KSCAN, WAIT_MAX, ASK_WAIT, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
 import BranchMap from './BranchMap.jsx';
 import { VOICE } from './voiceLines.js';
@@ -136,6 +136,7 @@ function CookPic({ id }) {
   return <canvas ref={ref} />;
 }
 // 바구니 안 물건 자리 (왼쪽 → 오른쪽 → 가운데 위)
+const SCAN_V = 1.6;   // 유나가 물건 하나 찍는 빠르기 배수
 const BASKET_SLOT = [[-0.42, -0.36], [0.42, -0.36], [0, -0.55], [-0.5, -0.72], [0.48, -0.74], [0.02, -0.95], [-0.3, -1.12], [0.33, -1.14], [-0.02, -1.35], [0.02, -0.3]];
 
 // 자동문 유리 두 짝 (k = 열린 정도)
@@ -163,8 +164,8 @@ function stepBelt(ctx, g, L, B, c, t, dt, flash) {
   const b = g.belt; let run = 0;
   if (b && c) {
     const v = beltSpeed(L) * Math.min(dt, 0.05), n = c.basket.length, last = b.items[b.items.length - 1];
-    if (b.n < n && t > b.nextT && (!last || last.x > B.s + B.gap)) { b.items.push({ j: n - 1 - b.n, x: B.s, t0: t, ready: false }); b.n += 1; b.nextT = t + 0.45; }
-    b.items.forEach((f, i) => { if (t - f.t0 < 0.4) return; const to = B.stop - i * B.gap, m = Math.min(v, to - f.x); if (m > 0) { f.x += m; run = Math.max(run, m); } f.ready = i === 0 && f.x >= to - 0.5; });
+    if (b.n < n && t > b.nextT && (!last || last.x > B.s + B.gap)) { b.items.push({ j: n - 1 - b.n, x: B.s, t0: t, ready: false }); b.n += 1; b.nextT = t + 0.24; }
+    b.items.forEach((f, i) => { if (t - f.t0 < 0.3) return; const to = B.stop - i * B.gap, m = Math.min(v, to - f.x); if (m > 0) { f.x += m; run = Math.max(run, m); } f.ready = i === 0 && f.x >= to - 0.5; });
   }
   g.beltOff = (g.beltOff || 0) + run; drawBelt(ctx, L, g.beltOff, t, flash);
 }
@@ -467,7 +468,7 @@ function drawKiosk(ctx, g, L, i, t) {
   const at = g.kiosk[i], c = at && at.state === 'kiosk' ? at : null, w = L.kw, x = L.kx[i] * L.W, y = L.ky, r = w * 0.17;
   drawKioskTop(ctx, L, i, { on: !!c, ok: !!c && c.kst === 'ok', a: !c ? '' : c.kst === 'ok' ? '고맙습니다' : c.kst === 'pay' ? '카드 결제 중' : `${countOf(c, c.basket.slice(0, c.kn))}개 담음`, b: !c ? '' : fmtWon(c.kSum) }, t);
   if (!c) return;
-  const n = c.basket.length, e = (t - c.kT) / 0.95, k = e - Math.floor(e), cur = c.kst === 'scan' && e < n ? Math.floor(e) : -1, by = y - r * 0.4;
+  const n = c.basket.length, e = (t - c.kT) / KSCAN, k = e - Math.floor(e), cur = c.kst === 'scan' && e < n ? Math.floor(e) : -1, by = y - r * 0.4;
   drawBasket(ctx, x - w * 0.3, by, r, c.basket.map((id, j) => (cur >= 0 && j > cur ? id : null)), -1, c.qty);
   if (c.kn > 0) drawBag(ctx, x + w * 0.1, by, r, c.basket.slice(0, c.kn));
   if (cur >= 0) { const gx = x - w * 0.3 + w * 0.4 * easeOut(k), gy = by - r * 0.6 - Math.sin(k * Math.PI) * r * 0.9; drawGood(ctx, c.basket[cur], gx, gy, r * 0.5, k * 0.6); drawQty(ctx, gx + r * 0.5, gy + r * 0.3, r * 0.42, qtyIn(c, c.basket[cur])); }
@@ -686,18 +687,17 @@ function Mart({ audio, speak, active, act }) {
     if (i < 0) { if (c.state !== 'selfq') walkTo(c, L.W * L.selfQ - g.custs.filter(o => o !== c && (o.state === 'selfq' || o.goal === 'selfq')).length * L.S * 0.42, 'selfq', 0.95); return; }
     g.kiosk[i] = c; c.k = i; walkTo(c, L.kx[i] * L.W, 'kiosk', L.kyk);
   };
-  const KSCAN = 0.95;
   const kioskStep = (c) => {
     const g = G.current, e = g.t - c.kT, n = c.basket.length;
     if (c.kst === 'scan') {
       const k = Math.min(n, Math.floor(e / KSCAN)); if (k > c.kn) { c.kn = k; c.kSum = wonOf(c, c.basket.slice(0, k)); audio.playFreq(1500, 'sine', 0.05, 0.08); }
-      if (e > n * KSCAN + 0.3) { c.kst = 'pay'; c.kT = g.t; }
-    } else if (c.kst === 'pay' && e > 1.3) {
+      if (e > n * KSCAN + 0.2) { c.kst = 'pay'; c.kT = g.t; }
+    } else if (c.kst === 'pay' && e > 0.8) {
       const was = g.money; c.kst = 'ok'; c.kT = g.t; c.happyUntil = g.t + 1.4; g.money += c.kSum; g.earned += c.kSum; persist();
       audio.playXylophone(1567.98, 0.25); g.parts.push({ kind: 'won', text: `+${fmtWon(c.kSum)}`, x: c.px, y: c.py - g.L.S * 1.25, vx: 0, vy: -26, born: g.t, life: 1.9 });
       if (g.phase === 'none' && Math.floor(g.money / MONEY_GOAL) > Math.floor(was / MONEY_GOAL)) cheer(300);
       sync();
-    } else if (c.kst === 'ok' && e > 1.3) { c.kst = null; g.kiosk[c.k] = null; c.hasBk = false; c.bag = true; g.stackN = Math.min(8, g.stackN + 1); walkTo(c, g.L.doorX, 'door', 0); }
+    } else if (c.kst === 'ok' && e > 0.8) { c.kst = null; g.kiosk[c.k] = null; c.hasBk = false; c.bag = true; g.stackN = Math.min(8, g.stackN + 1); walkTo(c, g.L.doorX, 'door', 0); }
   };
   const arrived = (c) => {
     const g = G.current;
@@ -708,30 +708,30 @@ function Mart({ audio, speak, active, act }) {
     }
     if (c.goal === 'self') {
       const s = c.steps[c.step];
-      if (s && (g.inv[s.item] || 0) <= 0) { c.state = 'look'; c.t0 = g.t; soldOut(c, s.item); later(() => { c.step += 1; advance(c); }, 1600); return; }
-      c.state = 'pick'; c.t0 = g.t; c.happyUntil = g.t + 1.0; later(() => selfPick(c), 380);
+      if (s && (g.inv[s.item] || 0) <= 0) { c.state = 'look'; c.t0 = g.t; soldOut(c, s.item); later(() => { c.step += 1; advance(c); }, 1100); return; }
+      c.state = 'pick'; c.t0 = g.t; c.happyUntil = g.t + 1.0; later(() => selfPick(c), 180);
     }
     else if (c.goal === 'queue') c.state = 'queue';
     else if (c.goal === 'counter') startCounter(c);
     else if (c.goal === 'door') { c.state = 'exit'; c.t0 = g.t; openDoor(); }
     else if (c.goal === 'grab') {   // 문 옆 더미에서 빨간 장바구니 하나 집기
       c.state = 'grab'; c.t0 = g.t; c.happyUntil = g.t + 0.7;
-      later(() => { c.hasBk = true; g.stackN = Math.max(0, g.stackN - 1); audio.playPopSound(); later(() => advance(c), 350); }, 350);
+      later(() => { c.hasBk = true; g.stackN = Math.max(0, g.stackN - 1); audio.playPopSound(); later(() => advance(c), 150); }, 220);
     } else if (c.goal === 'drop') {   // 장바구니는 더미에 돌려놓고, 산 물건은 봉투에
       c.state = 'grab'; c.t0 = g.t;
-      later(() => { c.hasBk = false; c.bag = c.basket.length > 0; g.stackN = Math.min(8, g.stackN + 1); audio.playFreq(500, 'triangle', 0.08, 0.3); audio.playNoise(0.15, 0.15, 2500); later(() => walkTo(c, g.L.doorX, 'door', 0), 350); }, 350);
+      later(() => { c.hasBk = false; c.bag = c.basket.length > 0; g.stackN = Math.min(8, g.stackN + 1); audio.playFreq(500, 'triangle', 0.08, 0.3); audio.playNoise(0.15, 0.15, 2500); later(() => walkTo(c, g.L.doorX, 'door', 0), 150); }, 220);
     }
   };
   const flyTo = (c, cell, ask) => {
     const g = G.current;
     const slot = c.basket.length + g.fly.filter(f => f.c === c).length;
-    g.fly.push({ id: cell.id, n: ask ? 1 : qtyIn(c, cell.id), c, ask, slot, x0: cell.x, y0: cell.base - cell.h * 0.6, t0: g.t, dur: 0.65 });
+    g.fly.push({ id: cell.id, n: ask ? 1 : qtyIn(c, cell.id), c, ask, slot, x0: cell.x, y0: cell.base - cell.h * 0.6, t0: g.t, dur: ask ? 0.65 : 0.42 });
   };
   // 손님이 혼자 고르기
   const selfPick = (c) => {
     const g = G.current, s = c.steps[c.step], cell = s && g.cells.find(k => k.id === s.item);
     if (!cell) { c.step += 1; advance(c); return; }
-    if ((g.inv[cell.id] || 0) <= 0) { c.state = 'look'; soldOut(c, cell.id); later(() => { c.step += 1; advance(c); }, 1600); return; }
+    if ((g.inv[cell.id] || 0) <= 0) { c.state = 'look'; soldOut(c, cell.id); later(() => { c.step += 1; advance(c); }, 1100); return; }
     const n = Math.min(s.n || 1, g.inv[cell.id]); c.qty[cell.id] = n;   // 모자라면 있는 만큼만
     g.inv[cell.id] -= n; persist(); sync();
     audio.playPopSound(); flyTo(c, cell, false);
@@ -742,7 +742,7 @@ function Mart({ audio, speak, active, act }) {
     const bk = basketPos(c);
     if (!f.ask) {
       audio.playXylophone(783.99 + c.basket.length * 120, 0.4); sparkle(bk.x, bk.y - bk.r * 0.4, 5);
-      later(() => { c.step += 1; advance(c); }, 550);
+      later(() => { c.step += 1; advance(c); }, 200);
       return;
     }
     c.askGot.push(f.id);
@@ -772,7 +772,7 @@ function Mart({ audio, speak, active, act }) {
     talk(c, 1.2); audio.playYum();   // 고맙다는 말은 요리를 건넬 때 했다
     c.happyUntil = g.t + 1.6; hearts(c.px, c.py - g.L.S * 1.1, 5);
     sync();
-    later(() => startScan(c), 1100);
+    later(() => startScan(c), 700);
   };
 
   // ── 계산대: 바구니를 올려놓음 → 하나씩 콕 삑 → 영수증 → 현금(서랍·동전) / 카드 ──
@@ -832,15 +832,15 @@ function Mart({ audio, speak, active, act }) {
     const g = G.current, c = counterCust(); if (g.phase !== 'scan' || !c) return;
     g.total = wonOf(c, c.basket);
     say(VOICE.shopTotal(g.total)); talk(c, 1.6);
-    if (g.payBy === 'card') { later(startCard, 1900); return; }
+    if (g.payBy === 'card') { later(startCard, 1300); return; }
     g.receiptT = g.t;
     audio.playNoise(0.8, 0.12, 3500, 2);
     later(() => {
       g.drawerOpen = true; g.drawerT = g.t;
       audio.playXylophone(2093, 0.6); setTimeout(() => audio.playXylophone(2637, 0.5), 90);
       audio.playNoise(0.12, 0.25, 900);
-      later(startPay, 450);
-    }, 1500);
+      later(startPay, 300);
+    }, 1000);
   };
   const startPay = () => {
     const g = G.current, c = counterCust(); if (g.phase !== 'scan' || !c) return;
@@ -868,7 +868,7 @@ function Mart({ audio, speak, active, act }) {
     const g = G.current, cd = g.card, c = counterCust();
     cd.state = 'proc'; cd.t1 = g.t;
     audio.playNoise(0.06, 0.3, 1500);
-    [350, 700, 1050].forEach(ms => later(() => audio.playFreq(1300, 'sine', 0.05, 0.25), ms));
+    [220, 440, 660].forEach(ms => later(() => audio.playFreq(1300, 'sine', 0.05, 0.25), ms));
     later(() => {
       cd.state = 'ok'; cd.t1 = g.t; g.regT = g.t; g.receiptT = g.t;
       g.money += g.total; g.earned += g.total; g.payIn = g.total; persist();   // 카드 결제도 가게 돈으로
@@ -877,8 +877,8 @@ function Mart({ audio, speak, active, act }) {
       say(VOICE.shopCardOk()); talk(c, 1.2);
       const L = g.L; sparkle(L.bx + L.br * 0.3, L.counterY - L.br * 0.2, 10);
       sync();
-      later(() => { cd.state = 'ready'; cd.t1 = g.t; audio.playFreq(700, 'triangle', 0.08, 0.3); sync(); }, 1500);
-    }, 1400);
+      later(() => { cd.state = 'ready'; cd.t1 = g.t; audio.playFreq(700, 'triangle', 0.08, 0.3); sync(); }, 900);
+    }, 900);
     sync();
   };
   const cardBack = () => {
@@ -888,7 +888,7 @@ function Mart({ audio, speak, active, act }) {
     g.served += 1;
     const full = goalHit();
     if (full) cheer(300);
-    endCounter(c, full ? 3300 : 700);
+    endCounter(c, full ? 3300 : 450);
     sync();
   };
   const takeCoin = (coin) => {
@@ -915,7 +915,7 @@ function Mart({ audio, speak, active, act }) {
     const full = goalHit();
     later(() => { g.drawerOpen = false; g.drawerT = g.t; audio.playFreq(330, 'triangle', 0.1, 0.4); audio.playNoise(0.1, 0.25, 700); }, 450);
     if (full) cheer(900);
-    if (c) endCounter(c, full ? 3800 : 1000);
+    if (c) endCounter(c, full ? 3800 : 650);
   };
   // 계산 끝: 바구니를 다시 들고 인사 → 문으로
   const endCounter = (c, wait) => {
@@ -924,7 +924,7 @@ function Mart({ audio, speak, active, act }) {
       if (g.belt) { c.hasBk = false; c.bag = true; g.stackN = Math.min(8, g.stackN + 1); g.belt = null; }   // 벨트 계산대: 봉투에 담아 준 것을 들고 바로 나간다
       g.phase = 'bye'; g.phaseT = g.t; c.happyUntil = g.t + 2; c.bkOn = false; c.bkBack = true; c.bkT = g.t;
       say(VOICE.shopBye()); talk(c, 1.5); sync();
-      later(() => { g.task = null; g.phase = 'none'; g.card = null; g.coinsOut = []; if (c.bag) walkTo(c, g.L.doorX, 'door', 0); else walkTo(c, g.L.stackX - g.L.S * 0.6 * 0.55, 'drop', 0.1); sync(); }, 1300);
+      later(() => { g.task = null; g.phase = 'none'; g.card = null; g.coinsOut = []; if (c.bag) walkTo(c, g.L.doorX, 'door', 0); else walkTo(c, g.L.stackX - g.L.S * 0.6 * 0.55, 'drop', 0.1); sync(); }, 900);
     }, wait);
   };
 
@@ -1147,12 +1147,12 @@ function Mart({ audio, speak, active, act }) {
         c.tasted = true; c.state = 'taste'; c.tT = t; c.food = tasteFood(g.lv, k); pr.give[k] = { t, dir: Math.sign(c.px - x) || 1, n: gv ? gv.n + 1 : 0 }; later(() => { c.mouthUntil = G.current.t + 1; c.happyUntil = G.current.t + 1.4; hearts(c.px, c.py - L.S * c.sc * 1.1, 3); }, 550);
       });
       g.custs.forEach(c => {
-        if (c.state === 'enter' && t - c.t0 >= 0.7) advance(c);
+        if (c.state === 'enter' && t - c.t0 >= 0.5) advance(c);
         else if (c.state === 'walk') {
           const depth = L.laneY - L.backY, dx = (c.txf - c.xf) * L.W, dy = (c.tyk - c.yk) * depth, dist = Math.hypot(dx, dy);
-          const v = L.speed * L.W * (hold ? 0 : dt) * (0.7 + 0.3 * Math.max(0, c.yk));   // 멀리(매대 쪽) 갈수록 천천히 보이게
+          const v = L.speed * WALK * L.W * (hold ? 0 : dt) * (0.7 + 0.3 * Math.max(0, c.yk));   // 멀리(매대 쪽) 갈수록 천천히 보이게
           if (dist <= v) { c.xf = c.txf; c.yk = c.tyk; if (c.way.length) [c.txf, c.tyk] = c.way.shift(); else arrived(c); }
-          else { c.xf += dx / dist * v / L.W; c.yk += dy / dist * v / depth; if (Math.abs(dx) > 1) c.dir = Math.sign(dx); c.wt += dt; }
+          else { c.xf += dx / dist * v / L.W; c.yk += dy / dist * v / depth; if (Math.abs(dx) > 1) c.dir = Math.sign(dx); c.wt += dt * 1.35; }
         } else if (c.state === 'taste') { if (t - c.tT > 2.2) c.state = 'walk'; }
         else if (c.state === 'kiosk') kioskStep(c);
         else if (c.state === 'selfq') { if (L.kx.some((_, k) => !g.kiosk[k])) toKiosk(c); }
@@ -1239,7 +1239,7 @@ function Mart({ audio, speak, active, act }) {
           const ph = walking ? (c.state === 'walk' ? c.wt : t) * 9 : 0;
           const hop = walking && !c.cls ? Math.abs(Math.sin(ph)) * S * 0.06 : 0, rot = walking && !c.cls ? Math.sin(ph) * 0.07 : 0;
           const happy = t < c.happyUntil, mouth = t < c.mouthUntil ? 0.15 + 0.2 * Math.abs(Math.sin(t * 13)) : 0;
-          const reach = c.state === 'pick' ? Math.sin(clamp01((t - c.t0) / 0.9) * Math.PI) * S * 0.12 : 0;
+          const reach = c.state === 'pick' ? Math.sin(clamp01((t - c.t0) / 0.6) * Math.PI) * S * 0.12 : 0;
           const jump = (happy ? Math.abs(Math.sin(t * 6)) * S * 0.05 : 0) + reach;
           ctx.save(); ctx.globalAlpha = c.state === 'enter' ? clamp01((t - c.t0) / 0.35) : c.state === 'exit' ? clamp01((0.7 - (t - c.t0)) / 0.35) : 1;
           ctx.fillStyle = 'rgba(30,30,40,0.18)'; ell(ctx, c.px, c.py, S * 0.4, S * 0.07); ctx.fill();
@@ -1267,7 +1267,7 @@ function Mart({ audio, speak, active, act }) {
 
         // ── 계산대 ──
         {   // 계산대의 유나 (율동의 유나): 찍을 땐 바구니로 손을 뻗고, 인사할 땐 손을 흔든다
-          const sf = g.scanFly, e = sf ? t - sf.t0 : 9, reach = e < 1.05 ? Math.sin(clamp01(e / 1.05) * Math.PI) : 0, wave = g.phase === 'bye' || g.phase === 'thanks', S = L.yS;
+          const sf = g.scanFly, e = sf ? (t - sf.t0) * SCAN_V : 9, reach = e < 1.05 ? Math.sin(clamp01(e / 1.05) * Math.PI) : 0, wave = g.phase === 'bye' || g.phase === 'thanks', S = L.yS;
           if (!drawClerk(ctx, L.yx, L.yy - S * 0.03, S * 0.88, t, { reach, wave, laugh: g.phase === 'pay' })) drawSprite(ctx, g, 'yuna', L.yx, L.yy, S * 1.0, S * 1.12, t, reach > 0 || wave ? 0.034 : 0.07, (c) => drawYunaClerk(c, S, t, { l: [-0.17 - reach * 0.12, 0.2 - reach * 0.07], r: [0.17 - reach * 0.1, 0.2 - reach * 0.05], wave, laugh: wave || g.phase === 'pay' }));
         }
         drawCounterFg(ctx, W, H, L); if (g.promo) { drawPromoTop(ctx, g, L, t); const b = promoBar.current; if (b) b.style.width = `${clamp01((g.promo.until - t) / PROMO_BY_ID[g.promo.id].sec) * 100}%`; }
@@ -1294,7 +1294,7 @@ function Mart({ audio, speak, active, act }) {
           if (c.bkBack && t - c.bkT >= 0.45) c.bkBack = false;
           if (c !== atC || BG) return;
           if (sf) {
-            const e = t - sf.t0, [dx, dy] = BASKET_SLOT[sf.idx], hx = bk.x + dx * bk.r, hy = bk.y + dy * bk.r;
+            const e = (t - sf.t0) * SCAN_V, [dx, dy] = BASKET_SLOT[sf.idx], hx = bk.x + dx * bk.r, hy = bk.y + dy * bk.r;
             const [sx, sy] = regScanPos(L.px, pBase, L.pr), tx = sx, ty = sy - L.br * 0.35;
             let x, y;
             if (e < 0.4) { const k = easeOut(e / 0.4); x = hx + (tx - hx) * k; y = hy + (ty - hy) * k - Math.sin(k * Math.PI) * L.br * 0.6; }
@@ -1302,7 +1302,7 @@ function Mart({ audio, speak, active, act }) {
             else { const k = easeOut((e - 0.65) / 0.4); x = tx + (hx - tx) * k; y = ty + (hy - ty) * k - Math.sin(k * Math.PI) * L.br * 0.6; }
             if (e >= 0.42 && !sf.beeped) { sf.beeped = true; beep(); }
             drawGood(ctx, c.basket[sf.idx], x, y, L.br * 0.45, dx * 0.4); drawQty(ctx, x + L.br * 0.45, y + L.br * 0.3, L.br * 0.36, qtyIn(c, c.basket[sf.idx]));
-            if (e >= 1.05) { g.scanFly = null; if (g.scanned >= c.basket.length) later(checkout, 300); }
+            if (e >= 1.05) { g.scanFly = null; if (g.scanned >= c.basket.length) later(checkout, 150); }
           } else if (g.phase === 'scan' && g.scanned < c.basket.length && t - c.bkT > 0.45) {
             ctx.save(); ctx.font = `${Math.round(L.br * 0.55)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('👆', bk.x + L.br * 0.35, bk.y - L.br * 0.95 + Math.sin(t * 6) * L.br * 0.08); ctx.restore();
@@ -1311,11 +1311,11 @@ function Mart({ audio, speak, active, act }) {
 
         if (BG && atC && g.belt) {
           const c = atC, sf = g.scanFly, n = c.basket.length, side = { x: BG.bag, y: L.counterY + L.d * 0.3, r: L.br * 0.72 }; if (g.scanned || sf) drawBag(ctx, side.x, side.y, side.r, c.basket.slice(n - g.scanned + (sf && sf.beeped ? 1 : 0)));
-          g.belt.items.forEach(f => { const k = clamp01((t - f.t0) / 0.4), id = c.basket[f.j], x = f.x, y = BG.y - BG.r * 0.9, X = k < 1 ? BG.bk + (x - BG.bk) * easeOut(k) : x, Y = k < 1 ? y - Math.sin(k * Math.PI) * L.br * 1.1 : y; beltGood(ctx, c, id, X, Y, BG.r); });
+          g.belt.items.forEach(f => { const k = clamp01((t - f.t0) / 0.3), id = c.basket[f.j], x = f.x, y = BG.y - BG.r * 0.9, X = k < 1 ? BG.bk + (x - BG.bk) * easeOut(k) : x, Y = k < 1 ? y - Math.sin(k * Math.PI) * L.br * 1.1 : y; beltGood(ctx, c, id, X, Y, BG.r); });
           if (sf) {
-            const e = t - sf.t0, id = c.basket[sf.idx], y = BG.y - BG.r * 0.9; if (e >= 0.32 && !sf.beeped) { sf.beeped = true; beep(); }
+            const e = (t - sf.t0) * SCAN_V, id = c.basket[sf.idx], y = BG.y - BG.r * 0.9; if (e >= 0.32 && !sf.beeped) { sf.beeped = true; beep(); }
             const k = clamp01((e - 0.45) / 0.4), x = e < 0.45 ? sf.x + (BG.gx - sf.x) * easeOut(e / 0.32) : BG.gx + (side.x - BG.gx) * easeOut(k); ctx.save(); ctx.globalAlpha = 1 - clamp01((k - 0.8) / 0.2); beltGood(ctx, c, id, x, y - Math.sin(k * Math.PI) * L.br * 0.9 - k * side.r * 0.3, BG.r); ctx.restore();
-            if (e >= 0.88) { g.scanFly = null; if (g.scanned >= n) later(checkout, 300); }
+            if (e >= 0.88) { g.scanFly = null; if (g.scanned >= n) later(checkout, 150); }
           } else if (g.phase === 'scan' && g.belt.items[0] && g.belt.items[0].ready) {
             if (g.belt.want) scanOne();
             else { ctx.save(); ctx.font = `${Math.round(L.br * 0.55)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👆', BG.stop + L.br * 0.3, BG.y + L.br * 0.18 + Math.sin(t * 6) * L.br * 0.08); ctx.restore(); }
