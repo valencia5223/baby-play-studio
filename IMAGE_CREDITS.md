@@ -60,6 +60,10 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `tex/*` (바닥·벽 재질, `real_*` 천·털·나무(`ash_veneer`)·페인트 질감, 유나 청바지 `denim_fabric_04`, `view_*.jpg` 창밖 풍경은 HDRI 를 잘라 만듦) | [Poly Haven](https://polyhaven.com) | CC0 |
 | `thumb/ui_*.png` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D | MIT (© Microsoft Corporation) |
 
+`models/real/*.glb` (청주 사직 푸르지오캐슬의 가구): [Amazon Berkeley Objects (ABO)](https://amazon-berkeley-objects.s3.amazonaws.com/index.html), © Amazon.com, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 면 수와 그림 크기를 줄이고 색·크기를 바꿔 씀. 모델 번호: bedSingle B07H8V14CZ, bedQueen B07B4SCPNQ, sofa B07BW8P2F7, beanbag B07TP4SSTZ, chair B0814TQX2N, kidsTable B07YBHB9QS, oval B01M4OYBOI, desk B07K6S2G6J, nightstand B07S62NQFY, toyShelf B07PJTHFFW, wardrobe B07H8V7P3H, tvStand B07VHNMRY8, globeLamp B082XLWY2S, planter B0831PZJ8X
+
+`tex/view_apt.jpg`: Poly Haven HDRI `buikslotermeerplein` 을 잘라 만듦 (CC0)
+
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
 
 ## 유나마트 엄마·아빠·유나 (`public/mart/mom.webp`, `dad.webp`, `yuna.webp`)와 3D 사람 (`public/room/yuna.glb`, `public/room/people/`)

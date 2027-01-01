@@ -18,7 +18,11 @@ import { RENT, loadRent, letHome, endLet, applicants } from './rentData.js';
 import { OUTFITS, HATS } from './closetData.js';
 import { makeClothes } from './yunaClothes.js';
 import { buildHome, spawnItem, makeBlob, skinPic } from './roomModels.js';
+import { quilt } from './realFurniture.js';
+import openPage from './openPage.jsx';
 import './room.css';
+
+const Tank = openPage(() => import('./AquariumGame.jsx'), '어항을 들여다보는 중이에요');   // 어항을 누르면 '내 어항'(같은 물고기)이 열린다
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -148,7 +152,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       while (i < path.length) { let j = path.length - 1; while (j > i && !f.clear(a, path[j])) j--; out.push(path[j]); a = path[j]; i = j + 1; }
       A.path = out; A.mode = 'walk'; A.then = then || null; return true;
     };
-    const blanketOf = (A) => { if (!A.blanket) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 14, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: A.info ? A.info.top : '#f2c879', roughness: 0.95 })); m.scale.set(1.05, 0.72, 1.2); m.visible = false; A.w.add(m); A.blanket = m; } return A.blanket; };
+    const blanketOf = (A) => { const real = !!g.home.real; if (A.blanket && A.blanket.userData.real !== real) { A.w.remove(A.blanket); A.blanket = null; } if (!A.blanket) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 14, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: A.info ? A.info.top : '#f2c879', roughness: 0.95 })); if (real) { const q = quilt(); m.geometry.dispose(); m.geometry = q.geometry; m.material = q.material; } m.userData.real = real; m.scale.set(1.05, 0.72, 1.2); m.visible = false; A.w.add(m); A.blanket = m; } return A.blanket; };
     // 가구를 치우거나 옮기면 거기 앉아 있던 사람은 일어난다
     const clearOff = (P) => crew().forEach(A => { if (A.act === P || (A.act && kids(P).includes(A.act))) getUp(A); });
     const freeSpot = (A) => { const f = flood(A); if (!f) return; const p = f.pt(f.q[0]), h = g.home; if (blockers().some(b => inside(b, A.x, A.z, -BODY)) || Math.abs(A.x) > h.w / 2 - BODY || Math.abs(A.z) > h.d / 2 - BODY) { A.x = p.x; A.z = p.z; } };
@@ -171,6 +175,7 @@ export default function RoomGame({ audio, speak, onClose }) {
 
     // 가구를 콕: 켜고 끄는 것은 바로, 앉고 눕는 것은 유나가 걸어가서
     const useItem = (P) => {
+      if (P.id === 'aquarium') { peek(P); return; }
       const a = P.it.act; if (!a || !Y.w.visible) return;
       if (a === 'lamp') { P.lit = !P.lit; audio.playFreq(P.lit ? 880 : 520, 'triangle', 0.08, 0.3); applyLight(); store(); return; }
       if (a === 'tv') { P.lit = !P.lit; showTv(P); audio.playFreq(P.lit ? 760 : 420, 'sine', 0.1, 0.3); store(); if (P.lit) happy(); return; }
@@ -185,6 +190,13 @@ export default function RoomGame({ audio, speak, onClose }) {
     const lift = () => { const a = camera.aspect; camera.setViewOffset(a, 1, 0, 0.19, a, 1); };   // 아래쪽 칸에 가리지 않게 화면을 위로 민다
     // 옷장 앞에서 옷 갈아입기: 화면이 유나 가까이로 가고, 아래쪽에 옷 고르는 칸이 열린다
     const openCloset = (P) => { if (g.closet) return; Y.rush = false; g.closet = { near: g.near, pitch: g.pitch, yaw: g.yaw }; g.near = true; g.pitch = 20 * DEG; g.yaw = P.r + 0.4; Y.rot = g.yaw; Y.next = 1e9; lift(); g.dirty = true; clo.current(); };
+    // 어항 들여다보기: 화면이 어항으로 다가간 뒤 어항 속이 열린다. 닫으면 보던 자리로 돌아온다
+    const peek = (P) => {
+      if (g.peek) return; select(null); g.peek = { near: g.near, ox: g.ox, oz: g.oz, zoom: g.zoom, pitch: g.pitch, yaw: g.yaw };
+      g.near = false; g.ox = P.x; g.oz = P.z; g.zoom = Math.min(g.zoom, 4.2 / g.dist); g.pitch = 32 * DEG; g.yaw = P.r + 0.35; g.dirty = true; if (audio.playBubblePop) audio.playBubblePop();
+      later(() => { if (g.peek && !panelRef.current) tankRef.current(); else unpeek(); }, 950);
+    };
+    const unpeek = () => { const c = g.peek; if (!c) return; g.peek = null; Object.assign(g, c); g.dirty = true; };
     const closeCloset = () => { const c = g.closet; if (!c) return; g.closet = null; g.near = c.near; g.pitch = c.pitch; g.yaw = c.yaw; Y.next = 3; camera.clearViewOffset(); g.dirty = true; };
     const goUse = (P, A) => {
       const a = P.it.act, me = A === Y; if (A.mode === 'act') getUp(A); A.goal = P;
@@ -432,7 +444,8 @@ export default function RoomGame({ audio, speak, onClose }) {
     const applyLight = () => {
       const n = g.night;
       scene.background.copy(n ? NIGHT : DAY); scene.environmentIntensity = n ? 0.26 : 0.55; hemi.intensity = n ? 0.62 : 0.9; hemi.color.set(n ? '#8fa3d8' : '#ffffff'); sun.color.set(n ? '#8ea6e6' : '#ffe9c8'); sun.intensity = n ? 0.8 : 4.2; fill.intensity = n ? 0.25 : 1.15;
-      if (g.H) g.H.setNight(n);
+      if (g.H) g.H.setNight(n); still.ao = !!(g.home && g.home.real);
+      if (still.ao) { scene.environmentIntensity = n ? 0.3 : 0.62; hemi.intensity = n ? 0.5 : 0.62; fill.intensity = n ? 0.2 : 0.8; if (!n) { sun.color.set('#ffedd2'); sun.intensity = 4.6; } }   // 실사 집: 밝고 어두운 차이를 더 뚜렷하게
       const src = []; if (g.H && g.H.firePos) src.push({ p: g.H.firePos, i: n ? 3.4 : 1.2, c: '#ff9a4a' });
       g.items.forEach(P => { if (P.glow) { P.glow.emissiveIntensity = P.lit ? (P.it.act !== 'lamp' ? 1.6 : n ? 1.1 : 0.7) : 0; if (P.lit && P.it.act === 'lamp') src.push({ p: P.grp.position.clone().add(new THREE.Vector3(0, P.lightY, 0)), i: (n ? 4.2 : 1.1) * (P.it.kind === 'floor' ? 1.3 : 0.8), c: '#ffc987' }); } });
       const on = src.length > 0; lamps.forEach((l, i) => { l.visible = on; const q = src[i]; l.intensity = q ? q.i : 0; if (q) { l.position.copy(q.p); l.color.set(q.c); } }); g.dirty = true;
@@ -441,7 +454,7 @@ export default function RoomGame({ audio, speak, onClose }) {
 
     // ── 가구 넣기 ──
     const addItem = async (id, rec) => {
-      const tok = g.token, m = await spawnItem(id); if (!alive || tok !== g.token) return null;
+      const tok = g.token, m = await spawnItem(id, !!(g.home && g.home.real)); if (!alive || tok !== g.token) return null;
       const it = ITEM_BY_ID[id], P = { uid: rec ? rec.uid : `i${Date.now().toString(36)}${g.uid++}`, id, it, w: m.w, h: m.h, d: m.d, glow: m.glow, screen: m.screen, door: m.door, spin: m.spin, body: m.obj, lightY: m.lightY, x: 0, z: 0, y: 0, r: 0, on: null, side: null, ...(rec ? { x: rec.x, z: rec.z, y: rec.y || 0, r: rec.r || 0, on: rec.on, side: rec.side, lit: !!rec.lit } : {}) };
       P.grp = new THREE.Group(); P.grp.add(m.obj); if (it.kind === 'floor' || it.kind === 'top') { P.blob = makeBlob(m.w, m.d, it.kind === 'top' ? 0.35 : 0.5); P.blob.visible = !P.on; P.grp.add(P.blob); }
       if (it.act === 'robot') m.obj.traverse(o => { o.castShadow = false; });   // 돌아다녀서 그림자는 바닥 그늘만
@@ -661,7 +674,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       // 고른 친구만 남긴다 (새로 고른 친구는 차례로 들어오고, 뺀 친구는 집에 간다)
       invite: (ids) => { const out = visiting.filter(v => !ids.includes(v)), add = ids.filter(v => !visiting.includes(v)); out.forEach(guestOut); visiting = [...ids]; add.forEach((v, i) => guestIn(v, i)); g.dirty = true; g.lastTouch = performance.now(); },
       who: (what) => { const A = g.who; if (!A) return; if (what === 'bye') { pickWho(null); say(VOICE.roomGuestBye()); float('👋', 2, A); guestOut(A.info.id); } else if (what === 'snack') snack(A); else if (what === 'party') party(); else if (what === 'ball') petBall(A); else petCare(A, what); },
-      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset,
+      closet: () => { const P = g.items.find(q => q.it.act === 'dress'); if (P) { Y.rush = true; goUse(P, Y); } }, closeCloset, unpeek,
       dress: () => { if (!Y.clothes) return; Y.clothes.set(S.current.closet.wear).then(() => { if (!alive) return; float('✨', 3); Y.happy = 0; Y.rot0 = g.yaw; Y.twirl = 1.3; g.dirty = true; g.lastTouch = performance.now(); }).catch(() => tell('옷을 가져오지 못했어요. 인터넷 연결을 확인해 주세요')); },
       noWho: () => pickWho(null), petIn: (id) => { if (g.home) petIn(id, true); }, petBusy: () => !!(g.who && (g.who.busy || g.ball)),
       night: () => { g.night = !g.night; applyLight(); reshadow(); audio.playFreq(g.night ? 392 : 660, 'sine', 0.18, 0.3); if (g.night && !g.items.some(P => P.lit && P.glow)) say(VOICE.roomNight()); setUi(u => ({ ...u, night: g.night })); },
@@ -824,6 +837,8 @@ export default function RoomGame({ audio, speak, onClose }) {
   const open = (p) => { audio.playPopSound(); if (p === 'estate') say(VOICE.roomHello()); setWant(null); setSell(false); setPanel(p); if (E.current) { E.current.done(); E.current.noWho(); } };
   const close = () => { audio.playFreq(440, 'sine', 0.08, 0.25); setPanel(null); if (E.current) E.current.wake(); };
 
+  const tankRef = useRef(null); tankRef.current = () => open('tank');
+  useEffect(() => { if (panel === 'tank') return () => { audio.interruptVoice(); if (E.current) E.current.unpeek(); }; }, [panel]);   // eslint-disable-line react-hooks/exhaustive-deps
   const clo = useRef(null); clo.current = () => { open('closet'); say(VOICE.roomCloset()); };
   useEffect(() => { if (panel !== 'closet' && E.current) E.current.closeCloset(); }, [panel]);
 
@@ -985,6 +1000,7 @@ export default function RoomGame({ audio, speak, onClose }) {
           <div className="room-goods">{PETS.map(p => { const own = s.pets.some(q => q.id === p.id), lock = !own && p.cage && !cageFree(p.cage); return <button key={p.id} disabled={own} className={lock ? 'is-lock' : ''} onClick={() => askPet(p)}><img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong><em className={own || (!lock && canPay(p.price, ui.money)) ? '' : 'is-poor'}>{own ? '우리 가족' : lock ? `${ITEM_BY_ID[p.cage].name}이 있어야 해요` : fmtWon(p.price)}</em></button>; })}</div>
         </div>}
 
+        {panel === 'tank' && <div className="room-panel room-tank"><button className="room-x is-back" onClick={close}>방으로 돌아가기</button><Tank audio={audio} speak={say} room /></div>}
         {panel === 'stash' && <div className="room-panel">
           <div className="room-panel-head"><h3>보관함</h3><p>{!s.stash.length ? '비어 있어요. 방에서 가구를 고르고 ‘보관함에 넣기’를 누르면 여기 들어와요.' : sell ? '당근에 팔 물건을 눌러 주세요. 산 값의 절반을 받아요.' : '하나씩 누르거나, 자동으로 한 번에 놓아요'}</p>
             {s.stash.length > 0 && !sell && <button className="room-x is-auto" onClick={autoPut}><b>✨</b>자동으로 놓기</button>}

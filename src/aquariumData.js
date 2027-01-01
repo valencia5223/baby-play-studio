@@ -505,8 +505,8 @@ export const decorFits = (id, tank) => !DECOR_BY_ID[id]?.only || DECOR_BY_ID[id]
 // 기본 물고기(처음 받는 치어 종류)를 상점에서 더 살 때 가격
 export const STARTER_FISH_PRICE = 50;
 
-// 사서 넣는 물고기·바다 친구는 제한 없음. 저절로 태어나는 아기만 breed 마리까지 (끝없이 불어나 느려지지 않게)
-export const LIMITS = { breed: 40, decor: 10 };
+// 어항마다 buy 마리까지만 살 수 있다(태어난 아기도 함께 센다, 이미 더 많으면 그대로 둔다). 저절로 태어나는 아기는 breed 마리까지
+export const LIMITS = { buy: { fresh: 30, sea: 30 }, breed: 40, decor: 10 };
 
 // ── 번식 ──
 // 구피·플래티는 새끼를 낳는 난태생, 나머지는 알을 낳는다.
@@ -727,7 +727,7 @@ export function saveGame(game) {
   SHARED_FIELDS.forEach(k => { st[k] = game[k]; });
   const t = st.tanks[tank];
   TANK_FIELDS.forEach(k => { t[k] = game[k]; });
-  st.tank = tank;
+  if (!game.guest) st.tank = tank;   // 유나의 방에서 들여다볼 때는 '내 어항'에서 보던 어항을 바꾸지 않는다
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) { /* 저장 실패는 무시 */ }
 }
 

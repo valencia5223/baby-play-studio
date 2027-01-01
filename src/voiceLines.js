@@ -128,6 +128,7 @@ export const VOICE = {
   aquaWaterChange: () => '새 물로 갈아줬어요! 물고기들이 신나요!',
   aquaClean: () => '반짝반짝 깨끗해졌어요!',
   aquaPearl: () => '반짝반짝 조개를 찾았어요!',
+  aquaFull: () => '어항이 꽉 찼어요! 친구를 자연으로 보내 주면 새 친구가 올 수 있어요!',
   aquaNeedMore: () => '조개가 조금 더 필요해요!',
   aquaGrow: (species, stage) => (species.growLines && species.growLines[stage]) || `와아! ${attachJosa(species.name, '이/가')} ${stage === 'juvenile' ? '어린 물고기로' : '다 큰 물고기로'} 자랐어요!`,
   aquaNewFish: (species) => (species.babyName
@@ -816,7 +817,7 @@ export function collectVoiceLines({ animals, fruits, vehicles, feedAnimals, food
   puzzles.forEach(t => lines.push(VOICE.puzzleStart(t), VOICE.puzzleDone(t)));
   oceanCreatures.forEach(c => lines.push(VOICE.itemSound(c)));
   lines.push(VOICE.aquaWelcome(), VOICE.aquaWelcomeBack(), VOICE.aquaHungry(), VOICE.aquaDirty(), VOICE.aquaFeed(),
-    VOICE.aquaWaterChange(), VOICE.aquaClean(), VOICE.aquaPearl(), VOICE.aquaNeedMore(), VOICE.aquaNotSick(), VOICE.aquaHealMode(), VOICE.aquaNight(), VOICE.aquaTankFresh(), VOICE.aquaTankSea(), VOICE.aquaSleepTap(), VOICE.aquaHermitMove(), VOICE.aquaDolphinJump());
+    VOICE.aquaWaterChange(), VOICE.aquaClean(), VOICE.aquaPearl(), VOICE.aquaNeedMore(), VOICE.aquaFull(), VOICE.aquaNotSick(), VOICE.aquaHealMode(), VOICE.aquaNight(), VOICE.aquaTankFresh(), VOICE.aquaTankSea(), VOICE.aquaSleepTap(), VOICE.aquaHermitMove(), VOICE.aquaDolphinJump());
   FISH_SPECIES.forEach(sp => {
     lines.push(VOICE.aquaGrow(sp, 'juvenile'), VOICE.aquaGrow(sp, 'adult'), VOICE.aquaNewFish(sp), VOICE.aquaSadFish(sp), VOICE.aquaRelease(sp), VOICE.aquaShiny(sp), VOICE.aquaSick(sp), VOICE.aquaHeal(sp));
     if (sp.babyName) {

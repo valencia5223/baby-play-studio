@@ -2237,7 +2237,8 @@ function WaterMeter({ value }) {
 }
 
 // ═══════════════════════════════ 본체 ═══════════════════════════════
-export default function AquariumGame({ audio, speak }) {
+// room: 유나의 방 어항으로 들여다볼 때. 민물 어항만 보이고 상점은 없다 (물고기는 '내 어항'에서 산다)
+export default function AquariumGame({ audio, speak, room = false }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
   const lightRef = useRef(null);
@@ -2262,7 +2263,7 @@ export default function AquariumGame({ audio, speak }) {
   const [full, setFull] = useState(false);   // 전체화면 (지원하면 진짜 전체화면, 아니면 화면을 꽉 채우기)
   const [light, setLight] = useState(3);            // 조명 단계 (처음엔 가장 밝게 켜짐)
   const lightLvlRef = useRef(3);                     // 어항을 바꿔도 조명 단계는 그대로
-  const [tank, setTank] = useState(loadTankChoice);  // 'fresh' 민물 / 'sea' 바다
+  const [tank, setTank] = useState(() => (room ? 'fresh' : loadTankChoice()));  // 'fresh' 민물 / 'sea' 바다
 
   const setMode = (m) => { modeRef.current = m; setModeState(m); };
 
@@ -2283,7 +2284,7 @@ export default function AquariumGame({ audio, speak }) {
     const light = initLightLayer(lightRef.current);
 
     const switching = !!simRef.current;   // 어항을 바꿔서 다시 시작하는 중
-    const game = loadGame(tank);
+    const game = loadGame(tank); game.guest = room;
     const fresh = tank === 'fresh';
     const offline = catchUpOffline(game);
     saveGame(game);   // 꺼둔 동안 생긴 변화(아픔·성장)를 바로 저장
@@ -4095,7 +4096,8 @@ export default function AquariumGame({ audio, speak }) {
     const s = simRef.current; if (!s) return;
     const game = s.game;
     const price = kind === 'fish' ? FISH_BY_ID[id].price || STARTER_FISH_PRICE : DECOR_BY_ID[id].price;
-    const full = kind === 'decor' && game.decor.length >= LIMITS.decor;   // 물고기·바다 친구는 제한 없음
+    if (kind === 'fish' && game.fish.length >= LIMITS.buy[tank]) { showToast(`🙅 ${TANKS[tank].name}에는 ${LIMITS.buy[tank]}마리까지 살 수 있어요`); s.say('full', VOICE.aquaFull(), 3); return; }
+    const full = kind === 'decor' && game.decor.length >= LIMITS.decor;
     if (full) { showToast('🙅 어항이 꽉 찼어요!'); return; }
     // 상어 가족(unique)은 종류마다 한 마리만 살 수 있다
     if (kind === 'fish' && FISH_BY_ID[id].unique && game.fish.some(f => f.sp === id)) { showToast(`🦈 ${FISH_BY_ID[id].name}는 우리 어항에 벌써 있어요!`); return; }
@@ -4174,6 +4176,7 @@ export default function AquariumGame({ audio, speak }) {
   const stop = (e) => e.stopPropagation();
   const sim = simRef.current;
   const infoFish = info && sim ? sim.game.fish.find(f => f.uid === info) : null;
+  const isFull = !!sim && sim.game.fish.length >= LIMITS.buy[tank];   // 더 살 자리가 없다
   const pointsNow = sim ? sim.game.points : hud.points;
 
   return (
@@ -4195,7 +4198,7 @@ export default function AquariumGame({ audio, speak }) {
           🐚 {hud.points}
         </div>
         {/* 어항 고르기: 민물 / 바다 (아기도 누르기 쉽게 큰 그림 버튼) */}
-        <div role="tablist" aria-label="어항 고르기" style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.18)', borderRadius: '20px', padding: '4px' }}>
+        {!room && <div role="tablist" aria-label="어항 고르기" style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.18)', borderRadius: '20px', padding: '4px' }}>
           {TANK_IDS.map(id => {
             const on = tank === id;
             return (
@@ -4211,7 +4214,7 @@ export default function AquariumGame({ audio, speak }) {
               </button>
             );
           })}
-        </div>
+        </div>}
         <WaterMeter value={hud.clean} />
         {night && <div title="밤 (저녁 8시 ~ 아침 7시)" style={{ fontSize: '1.9rem', lineHeight: 1, filter: 'drop-shadow(0 0 6px #fde68a)' }}>🌙</div>}
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginLeft: 'auto' }}>
@@ -4242,7 +4245,7 @@ export default function AquariumGame({ audio, speak }) {
           <IconButton icon={<BandageIcon />} label="치료" color="#f43f5e" keepColor badge={hud.sick} active={mode === 'heal'} onClick={() => { const m = mode === 'heal' ? 'play' : 'heal'; setMode(m); if (m === 'heal' && simRef.current) simRef.current.say('healmode', VOICE.aquaHealMode(), 3); }} />
           <IconButton icon="🧽" label="청소" color="#10b981" active={mode === 'clean'} onClick={() => setMode(mode === 'clean' ? 'play' : 'clean')} />
           <IconButton icon="🚿" label="물갈이" color="#0ea5e9" onClick={() => { if (simRef.current) simRef.current.startWaterChange(); }} />
-          <IconButton icon="🛒" label="상점" color="#8b5cf6" onClick={() => setShopOpen(true)} />
+          {!room && <IconButton icon="🛒" label="상점" color="#8b5cf6" onClick={() => setShopOpen(true)} />}
           <IconButton icon="🎨" label="꾸미기" color="#ec4899" active={mode === 'decorate'} onClick={() => setMode(mode === 'decorate' ? 'play' : 'decorate')} />
         </div>
       </div>
@@ -4440,7 +4443,7 @@ export default function AquariumGame({ audio, speak }) {
                 <button onClick={() => sellDecor(d.uid)} style={{ border: 'none', background: '#fecaca', borderRadius: '8px', fontWeight: 900, cursor: 'pointer' }}>✕ +{Math.floor(DECOR_BY_ID[d.id].price / 2)}🐚</button>
               </div>
             ))}
-            {!placed.decor.length && <span style={{ fontWeight: 800, color: '#64748b' }}>상점에서 장식을 사 보세요!</span>}
+            {!placed.decor.length && <span style={{ fontWeight: 800, color: '#64748b' }}>{room ? '‘내 어항’ 상점에서 장식을 사 보세요!' : '상점에서 장식을 사 보세요!'}</span>}
           </div>
         )}
 
@@ -4463,9 +4466,10 @@ export default function AquariumGame({ audio, speak }) {
                   }}>{label}</button>
                 ))}
               </div>
+              {shopTab === 'fish' && isFull && <div style={{ margin: '10px 14px 0', padding: '10px 14px', borderRadius: '14px', background: '#fef3c7', color: '#92400e', fontWeight: 900 }}>어항이 꽉 찼어요. 다 큰 친구를 자연으로 보내 주면 새 친구를 데려올 수 있어요.</div>}
               <div style={{ padding: '12px 14px 16px', overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' }}>
                 {shopTab === 'fish' && FISH_SPECIES.filter(sp => habitatOf(sp.id) === tank).sort((a, b) => (a.price || STARTER_FISH_PRICE) - (b.price || STARTER_FISH_PRICE)).map(sp => {
-                  const price = sp.price || STARTER_FISH_PRICE;
+                  const price = sp.price || STARTER_FISH_PRICE, can = pointsNow >= price && !isFull;
                   return (
                     <div key={sp.id} style={{ border: '2px solid #e2e8f0', borderRadius: '18px', padding: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', background: sp.sea ? '#eff6ff' : '#f0f9ff' }}>
                       <FishPreview species={sp} growth={sp.babyName ? 0.15 : 1} />
@@ -4473,7 +4477,7 @@ export default function AquariumGame({ audio, speak }) {
                       <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b' }}>{sp.desc}</div>
                       {sp.unique && sim && sim.game.fish.some(f => f.sp === sp.id)
                         ? <div style={{ marginTop: '6px', width: '100%', borderRadius: '12px', padding: '8px', fontWeight: 900, textAlign: 'center', background: '#dcfce7', color: '#15803d', fontSize: '0.85rem' }}>✅ 우리 어항에 있어요</div>
-                        : <button onClick={() => buy('fish', sp.id)} style={{ marginTop: '6px', width: '100%', border: 'none', borderRadius: '12px', padding: '8px', fontWeight: 900, cursor: 'pointer', background: pointsNow >= price ? (sp.sea ? '#0ea5e9' : '#8b5cf6') : '#cbd5e1', color: '#ffffff' }}>🐚 {price}</button>}
+                        : <button onClick={() => buy('fish', sp.id)} style={{ marginTop: '6px', width: '100%', border: 'none', borderRadius: '12px', padding: '8px', fontWeight: 900, cursor: 'pointer', background: can ? (sp.sea ? '#0ea5e9' : '#8b5cf6') : '#cbd5e1', color: '#ffffff' }}>🐚 {price}</button>}
                       {sp.unique && <div style={{ fontSize: '0.7rem', fontWeight: 900, color: '#0369a1' }}>한 마리만 데려올 수 있어요</div>}
                     </div>
                   );
@@ -4487,7 +4491,7 @@ export default function AquariumGame({ audio, speak }) {
                 ))}
               </div>
               <div style={{ padding: '0 16px 14px', fontSize: '0.8rem', fontWeight: 800, color: '#64748b' }}>
-                ✨ 아주 가끔 특별한 색깔의 이로치가 나와요 · 물고기·바다 친구 {sim ? sim.game.fish.length : 0}마리 · 장식 {placed.decor.length}/{LIMITS.decor}
+                ✨ 아주 가끔 특별한 색깔의 이로치가 나와요 · {tank === 'fresh' ? '민물 친구' : '바다 친구'} {sim ? sim.game.fish.length : 0}/{LIMITS.buy[tank]}마리 · 장식 {placed.decor.length}/{LIMITS.decor}
               </div>
             </div>
           </div>
