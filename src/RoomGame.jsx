@@ -293,7 +293,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     // ── 놀러 온 친구 · 반려동물 ──
     const LANE = { gecko: [0.02, 0.085, 1.3], skink: [0.2, -0.03, -1.2], turtle: [0.26, 0.09, -1], chameleon: [-0.17, -0.06, 0], agama: [0.12, 0.03, 1.2], flygecko: [-0.1, 0.02, -1.3], pinkgecko: [-0.04, 0.045, 1.5], painted: [-0.22, 0.07, 1.2], corn: [0.08, -0.03, 1.4], ballpy: [0.16, 0.06, -1.4] };   // 사육장 안에서 처음 서는 자리 [x, z, 방향]
     const actor = (rig, o) => { const A = { w: new THREE.Group(), y: rig, x: 0, z: 0, rot: 0, mode: 'idle', path: [], phase: Math.random() * 6, next: 2, act: null, until: 0, ...o }; A.w.add(rig.root); rig.root.rotation.order = 'YXZ'; A.blob = makeBlob(o.pet ? PET_BLOB[o.pet.id] : 0.3, o.pet ? PET_BLOB[o.pet.id] * 1.2 : 0.26, 0.42); scene.add(A.w, A.blob); return A; };
-    const PET_BLOB = { dog: 0.13, cat: 0.12, rabbit: 0.09, hamster: 0.075, chick: 0.07, gecko: 0.08, skink: 0.07, chameleon: 0.08, turtle: 0.08, agama: 0.07, flygecko: 0.06, pinkgecko: 0.06, painted: 0.06, corn: 0.05, ballpy: 0.05, hedgehog: 0.08 };
+    const PET_BLOB = { dog: 0.16, cat: 0.14, rabbit: 0.11, hamster: 0.075, chick: 0.07, gecko: 0.08, skink: 0.07, chameleon: 0.08, turtle: 0.08, agama: 0.07, flygecko: 0.06, pinkgecko: 0.06, painted: 0.06, corn: 0.05, ballpy: 0.05, hedgehog: 0.08 };
     // 사육장 안: 동물이 서는 바닥 높이 y, 돌아다니는 칸(가운데 cx·cz, 반쪽 너비 hw·hd), 쳇바퀴·숨는 집 자리 (가구 안쪽 좌표, 앞이 +z)
     const CAGE = { terrarium: { y: 0.524, cx: 0, cz: -0.012, hw: 0.19, hd: 0.065 }, hedgeHouse: { y: 0.1, cx: 0.02, cz: 0.07, hw: 0.14, hd: 0.12, wheel: [0.26, -0.12], den: [-0.21, 0.0] } };
     // 같은 사육장이 여럿이면 들어온 차례대로 하나씩. 없으면 null (숨어 있다)
@@ -367,12 +367,13 @@ export default function RoomGame({ audio, speak, onClose }) {
       else if (A.hold > 0) { A.hold -= dt; if (A.eat) nod = 0.45 + Math.sin(t * 13) * 0.16; else { A.rot += Math.sin(t * 15) * dt * 1.4; h = Math.abs(Math.sin(t * 9)) * 0.015; } if (A.hold <= 0) { const f = A.done; A.done = null; A.eat = false; if (f) f(); } }
       else if (A.nap > 0) { A.nap -= dt; low = 1; nod = 0.12; A.z3 = (A.z3 || 0) - dt; if (A.z3 <= 0) { A.z3 = 2.2; float('💤', 1, A); } if (A.nap <= 0) A.inDen = false; }
       else { if (A.happy > 0) h = Math.abs(Math.sin(t * 9)) * (y.flat ? 0.012 : 0.07); else { if (A.sit && !two && !y.flat) tilt = -0.55; A.next -= dt; if (A.next <= 0 && !g.ball) { if (C) cageNext(A, Z); else petNext(A); } } }
+      if (g.who === A && !C && A.mode !== 'walk' && !A.busy && !(A.nap > 0) && !g.ball) { const q = Math.atan2(Math.sin(g.yaw + 0.45 - A.rot), Math.cos(g.yaw + 0.45 - A.rot)); A.rot += q * Math.min(1, dt * 3); A.next = Math.max(A.next, 1.5); }   // 골라 두면 이쪽을 보고 얌전히 있는다
       if (y.tick) y.tick(dt, trot ? 1 : 0, { nap: A.nap > 0 });
       A.phase += dt * (C ? (A.wheel > 0 ? 22 : 4 + A.pet.pace * 40) : A.run ? 18 : 11); const s = Math.sin(A.phase) * 0.6 * Math.min(1, trot);
       const ez = Math.min(1, dt * 7); y.tl = (y.tl || 0) + (tilt - (y.tl || 0)) * ez; y.lo = (y.lo || 0) + (low - (y.lo || 0)) * ez; tilt = y.tl;
-      L.forEach((p, i) => { p.rotation.x = two ? (i ? -s : s) * 1.2 : (i === 0 || i === 3 ? s : -s) - y.tl - (i > 1 ? y.tl * -2.4 : 0) - y.lo * 1.35; });
+      if (!y.pose) L.forEach((p, i) => { p.rotation.x = two ? (i ? -s : s) * 1.2 : (i === 0 || i === 3 ? s : -s) - y.tl - (i > 1 ? y.tl * -2.4 : 0) - y.lo * 1.35; });
       const [fy, fz] = y.front; y.body.rotation.x = y.tl; y.body.position.y = fy - fy * Math.cos(y.tl) + fz * Math.sin(y.tl) - y.lie * y.lo; y.body.position.z = 0.6 * (fz * (1 - Math.cos(y.tl)) - fy * Math.sin(y.tl));   // 앞발은 바닥에 둔 채 엉덩이만 내려앉는다
-      y.head.rotation.set(nod - tilt, 0, Math.sin(t * 1.3 + A.phase * 0.05) * 0.08); y.tail.rotation.y = Math.sin(t * (y.flat ? 2.2 : A.happy > 0 || A.run ? 18 : 6)) * (y.wag != null ? y.wag : A.pet.id === 'chick' ? 0.1 : 0.5);
+      if (y.pose) y.pose(t, dt, { phase: A.phase, trot, run: A.run, happy: A.happy > 0, tl: y.tl, lo: y.lo, nod }); else { y.head.rotation.set(nod - tilt, 0, Math.sin(t * 1.3 + A.phase * 0.05) * 0.08); y.tail.rotation.y = Math.sin(t * (y.flat ? 2.2 : A.happy > 0 || A.run ? 18 : 6)) * (y.wag != null ? y.wag : 0.5); }
       if (trot) h = Math.abs(Math.sin(A.phase)) * (A.pet.id === 'rabbit' ? 0.05 : y.flat ? 0.002 : two ? 0.016 : 0.008) * sc;
       if (C) { const cs = Math.cos(C.r), sn = Math.sin(C.r); A.x = C.x + cs * A.lx + sn * A.lz; A.z = C.z - sn * A.lx + cs * A.lz; A.rot = C.r + A.lr; A.w.position.set(A.x, C.grp.position.y + Z.y + h, A.z); }
       else A.w.position.set(A.x, h, A.z);
@@ -544,10 +545,14 @@ export default function RoomGame({ audio, speak, onClose }) {
 
     // ── 카메라 ──
     const look = new THREE.Vector3(), tmp = new THREE.Vector3();
-    const aim = (dist) => { const h = g.home; look.set(g.px, (h ? h.h * 0.2 : 1) * (g.near ? 0.7 : 1), g.pz); camera.position.set(look.x + Math.sin(g.yaw) * Math.cos(g.pitch) * dist, look.y + Math.sin(g.pitch) * dist, look.z + Math.cos(g.yaw) * Math.cos(g.pitch) * dist); camera.lookAt(look); camera.updateMatrixWorld(); };
+    // 반려동물을 고르면 그 아이 가까이 다가가 얼굴이 보이게 낮은 눈높이로 본다 (g.pl: 다가간 정도 0~1). 공놀이할 때는 물러난다
+    const petEye = () => { const A = g.who; return A && A.pet && !A.pet.cage && !g.ball && !g.sel && !g.closet && !g.peek && g.pets.includes(A) ? A : null; };
+    // 벽·가구에 안 가리는 쪽에서 본다: 지금 방향부터 조금씩 돌려 보며 동물 앞이 트인 곳을 찾는다
+    const clearYaw = (A) => { const o = new THREE.Vector3(A.x, 0.28, A.z), d = new THREE.Vector3(), r = new THREE.Raycaster(); r.layers.enableAll(); r.camera = camera; r.far = 1.15; const list = [g.H.root, ...g.items.map(q => q.grp)]; let best = g.yaw, far = -1; for (const a of [0, 30, -30, 60, -60, 90, -90, 125, -125, 160]) { const w = g.yaw + a * DEG; let m = 9; for (const e of [-0.16, 0.16]) { d.set(Math.sin(w + e), 0.12, Math.cos(w + e)).normalize(); r.set(o, d); const q = r.intersectObjects(list, true)[0]; m = Math.min(m, q ? q.distance : 9); } if (m > far + 0.05) { far = m; best = w; } if (m === 9) break; } return best; };
+    const aim = (dist) => { const h = g.home, k = g.pl || 0, pt = g.pitch + (Math.min(g.pitch, 27 * DEG) - g.pitch) * k, y0 = (h ? h.h * 0.2 : 1) * (g.near ? 0.7 : 1); look.set(g.px, y0 + (0.1 - y0) * k, g.pz); camera.position.set(look.x + Math.sin(g.yaw) * Math.cos(pt) * dist, look.y + Math.sin(pt) * dist, look.z + Math.cos(g.yaw) * Math.cos(pt) * dist); const nr = 0.1 + (dist * 0.66 - 0.1) * Math.min(1, k / 0.55) ** 2; if (Math.abs(camera.near - nr) > 1e-4) { camera.near = nr; camera.updateProjectionMatrix(); } camera.lookAt(look); camera.updateMatrixWorld(); };
     const fitCam = () => {   // 방 전체가 딱 들어오는 거리
       if (!g.home) return; const cl = !!g.closet; if (cl) camera.clearViewOffset(); const { w, d, h } = g.home, pts = [[-1, -1, 0], [1, -1, 0], [-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]].map(([x, z, y]) => new THREE.Vector3(x * w / 2, y * h, z * d / 2));
-      const { yaw, pitch, px, pz } = g; g.px = g.pz = 0; g.yaw = 40 * DEG; g.pitch = 42 * DEG; let lo = 3, hi = 60;
+      const { yaw, pitch, px, pz } = g; g.px = g.pz = 0; g.pl = 0; g.yaw = 40 * DEG; g.pitch = 42 * DEG; let lo = 3, hi = 60;
       for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; aim(m); const ok = pts.every(p => { tmp.copy(p).project(camera); return Math.abs(tmp.x) < 0.95 && Math.abs(tmp.y) < 0.9; }); if (ok) hi = m; else lo = m; }
       g.yaw = yaw; g.pitch = pitch; g.dist = hi * (g.home.see || 1); g.px = px; g.pz = pz; if (cl) lift(); g.dirty = true;
     };
@@ -691,8 +696,9 @@ export default function RoomGame({ audio, speak, onClose }) {
         else { ring.scale.set(P.w + 0.16, P.d + 0.16, 1); ring.position.set(P.x, P.y + 0.012, P.z); ring.rotation.set(-Math.PI / 2, 0, P.r); }
       }
       {   // 가까이 보기: 유나가 화면 가운데에서 꽤 벗어났을 때만 따라간다 (카메라가 멈춰 있어야 저장한 화면을 쓴다)
-        const f = g.near ? Y : { x: g.ox, z: g.oz }, k = act && act.pinch ? 1 : 1 - Math.exp(-dt * 3.5), z = g.near ? nearZoom() : g.zoom, far = Math.hypot(f.x - g.px, f.z - g.pz);
-        if (!g.near || far > 0.8) follow = true; if (follow) { if (far < 0.02) { follow = false; if (!g.near) { g.px = f.x; g.pz = f.z; } } else { g.px += (f.x - g.px) * k; g.pz += (f.z - g.pz) * k; } }
+        const pe = petEye(), f = pe || (g.near ? Y : { x: g.ox, z: g.oz }), k = act && act.pinch ? 1 : 1 - Math.exp(-dt * 3.5), z = pe ? clamp((pe.busy ? 3.6 : pe.pet.id === 'hamster' || pe.pet.id === 'chick' ? 1.7 : 2.5) / g.dist * (g.near ? g.zoom : 1), 0.05, 1) : g.near ? nearZoom() : g.zoom, far = Math.hypot(f.x - g.px, f.z - g.pz);
+        if (!g.near || pe || far > 0.8) follow = true; if (pe !== g.peWas) { g.peWas = pe; g.yawTo = pe ? clearYaw(pe) : null; } if (g.yawTo != null) { if (act || Math.abs(g.yawTo - g.yaw) < 0.004) g.yawTo = null; else g.yaw += (g.yawTo - g.yaw) * (1 - Math.exp(-dt * 3)); }
+        { const q = pe ? (pe.busy ? 0.55 : 1) : 0, l = g.pl || 0; g.pl = Math.abs(q - l) < 0.003 ? q : l + (q - l) * (1 - Math.exp(-dt * 3.5)); } if (follow) { if (far < 0.02) { follow = false; if (!g.near) { g.px = f.x; g.pz = f.z; } } else { g.px += (f.x - g.px) * k; g.pz += (f.z - g.pz) * k; } }
         g.zz = Math.abs(z - g.zz) < 0.002 ? z : g.zz + (z - g.zz) * (act ? 1 : k * 1.6);
       }
       if (g.H.setView(g.yaw)) { g.dirty = true; g.items.forEach(P => { if (P.it.kind === 'wall') P.grp.visible = g.H.sides[P.side || 'b'].see; }); }

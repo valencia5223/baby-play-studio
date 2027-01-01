@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeStatic } from './advMerge.js';
 import { makeFurPet } from './petModel.js';
+import { makeRealPet, REAL_PETS } from './realPets.js';
 import { makeReptile } from './reptiles.js';
 import { REPTILES } from './friendsData.js';
 import { fur as furMat, boxUV } from './roomBase.js';
@@ -112,4 +113,4 @@ export function makeGuest(f) {
 }
 
 // 반려동물: { root, body, legs, head, tail }
-export const makeRoomPet = (id) => (REPTILES.some(p => p.id === id) ? makeReptile(id) : makeFurPet(id));
+export const makeRoomPet = (id) => (REPTILES.some(p => p.id === id) ? makeReptile(id) : REAL_PETS.includes(id) ? makeRealPet(id) : makeFurPet(id));

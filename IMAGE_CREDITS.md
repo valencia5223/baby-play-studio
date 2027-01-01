@@ -83,6 +83,16 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `painted.glb` | [Model 64A - Eastern Painted Turtle](https://sketchfab.com/3d-models/154214dec4c14e959e975aa8d17b1578), DigitalLife3D |
 | `pinkgecko.glb` | [Model 78A - Lupersaurus macgregori](https://sketchfab.com/3d-models/5addde4a2ba8456889db59d90157dc21), DigitalLife3D |
 
+`models/pet/*.glb` (반려동물, 모두 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 자세를 굳히고 면 수·크기를 바꾼 뒤 털과 움직임을 붙여 씀):
+
+| 파일 | 작품·작성자 |
+|---|---|
+| `dog.glb` | [Retriever](https://sketchfab.com/3d-models/6ff3ec85501e444db8d0161c0dcfaedb), FainoDS |
+| `cat.glb` | [Kitten](https://sketchfab.com/3d-models/4ae3704cd65b423ab994545988d4db1a), FainoDS |
+| `rabbit.glb` | [Rabbit Rigged](https://sketchfab.com/3d-models/e7213589744d436b9d96e2dbb31198a5), FourthGreen |
+| `chick.glb` | [Animated Chick](https://sketchfab.com/3d-models/8fffaef7902c4823834dd783a99c4316), FourthGreen |
+| `hamster.glb` | [Guinea pig](https://sketchfab.com/3d-models/e2613341a1664ddfbaccdbb9fb8ee362), Jom (몸통만 써서 햄스터 몸매·털색으로 바꿈) |
+
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
 
 ## 유나마트 엄마·아빠·유나 (`public/mart/mom.webp`, `dad.webp`, `yuna.webp`)와 3D 사람 (`public/room/yuna.glb`, `public/room/people/`)

@@ -1,0 +1,107 @@
+// 🐶🐱 진짜 같은 반려동물 (유나의 방): 실제처럼 만든 모형(CC BY, IMAGE_CREDITS.md)에 뼈대와 털을 입힌다
+//  - makeRealPet(id) 는 바로 빈 묶음을 돌려주고 모형은 받는 대로 들어온다(ready). 앞이 +z, 발바닥이 y 0, 단위 m
+//  - 모형은 키를 1로 맞춰 둔 한 덩어리(skin 털 있는 몸 · bare 눈). 뼈 자리와 털 길이는 SPEC 에 같은 단위로 적는다
+//  - 털은 겉을 조금씩 키운 여러 겹에 점무늬로 구멍을 낸 것(petModel.js 의 furTex). 몸과 털이 한 덩어리라 그리기 한 번
+//  - pose(t, dt, s): 걷기·앉기·엎드리기·두리번거리기를 뼈로 만든다 (RoomGame 의 petPose 가 부른다)
+import * as THREE from 'three';
+import { loadGLB } from './glbImages.js';
+import { furTex } from './petModel.js';
+
+const ss = THREE.MathUtils.smoothstep, SH = 9, C = (h) => new THREE.Color(h), mix = (a, b, k) => a.clone().lerp(b, Math.min(1, Math.max(0, k)));
+// leg: [어깨·엉덩이 z, y, 무릎 z, y, 발 z, 굵기] · bald: 털이 없는 곳 [|x|, y, z, 반지름] · fur: 털 길이(키에 대한 비율) · tile: 털의 촘촘함
+const gold = C('#bb7c42'), deep = C('#8f5a30'), white = C('#fffaf0'), pink = C('#eeb0a6');
+const SPEC = {
+  dog: { h: 0.4, front: [0.39, 0.48, 0.37, 0.22, 0.4, 0.15], back: [-0.44, 0.56, -0.4, 0.3, -0.47, 0.17], neck: [0.5, 0.68, 0.55, 0.4], tail: [-0.5, 0.77], tile: 22, lie: 0.33,
+    fur: (x, y, z) => 0.024 * (1 - ss(z, 0.68, 0.82) * 0.75) * (0.35 + 0.65 * ss(y, 0.06, 0.2)) + 0.014 * ss(-z, 0.5, 0.7), bald: [[0, 0.7, 0.93, 0.075]] },
+  cat: { h: 0.35, front: [0.17, 0.36, 0.17, 0.17, 0.19, 0.12], back: [-0.38, 0.44, -0.37, 0.22, -0.42, 0.14], neck: [0.27, 0.66, 0.4, 0.6], tail: [-0.45, 0.68], tile: 20, lie: 0.24,
+    fur: (x, y, z) => 0.038 * (1 - ss(z, 0.4, 0.5) * 0.75) * (0.3 + 0.7 * ss(y, 0.05, 0.16)) * (1 - ss(y, 0.84, 0.9) * ss(z, 0, 0.1) * 0.6), bald: [[0, 0.655, 0.56, 0.05]], whisk: [0.07, 0.635, 0.53, 0.2] },
+  rabbit: { h: 0.28, front: [0.17, 0.3, 0.24, 0.16, 0.3, 0.12], back: [-0.27, 0.34, -0.2, 0.14, -0.3, 0.2], neck: [0.25, 0.58, 0.4, 0.5], tail: [-0.49, 0.37], tile: 9, lie: 0.07, hop: true, rest: 0.36,
+    fur: (x, y, z) => 0.034 * (1 - ss(z, 0.47, 0.54) * 0.7) * (0.35 + 0.65 * ss(y, 0.04, 0.12)) * (1 - ss(y, 0.76, 0.84) * 0.8) + 0.03 * ss(-z, 0.48, 0.54), bald: [[0.1, 0.72, 0.46, 0.055], [0, 0.66, 0.56, 0.035]], whisk: [0.05, 0.63, 0.53, 0.2] },
+  chick: { h: 0.19, two: [-0.09, 0.27], neck: [0.25, 0.72, 0.3, 0.7], tail: [-0.36, 0.6], tile: 8, lie: 0.2,
+    fur: (x, y, z) => 0.05 * ss(y, 0.24, 0.34) * (1 - ss(z, 0.3, 0.42) * 0.6), bald: [[0.11, 0.9, 0.36, 0.05], [0, 0.84, 0.46, 0.09]] },
+  // 기니피그 모형을 햄스터 몸매로 줄이고(shape) 금빛·흰 털을 입힌다
+  hamster: { h: 0.115, front: [0.2, 0.3, 0.26, 0.16, 0.32, 0.12], back: [-0.24, 0.2, -0.24, 0.1, -0.24, 0.12], neck: [0.16, 0.62, 0.8, 0.3], tail: [-0.62, 0.3], tile: 16, lie: 0.07,
+    shape: (p) => { if (p.z < 0.1) p.z = 0.1 + (p.z - 0.1) * 0.78; const e = ss(p.y, 0.88, 0.96) * ss(Math.abs(p.x), 0.12, 0.2); p.x *= 1 + e * 0.12; p.y += e * 0.05; },
+    fur: (x, y, z) => 0.075 * ss(y, 0.08, 0.2) * (1 - ss(z, 0.52, 0.7) * 0.82) * (1 - ss(y, 0.9, 0.97) * ss(Math.abs(x), 0.12, 0.2)), bald: [[0, 0.73, 0.79, 0.045]], whisk: [0.1, 0.62, 0.7, 0.26],
+    col: (x, y, z) => { const ear = ss(y, 0.9, 0.96) * ss(Math.abs(x), 0.12, 0.2), low = 1 - ss(y - 0.12 * ss(z, 0.1, 0.6), 0.3, 0.44); return mix(mix(mix(gold, deep, ss(y, 0.75, 0.95) * 0.6), white, Math.max(low, ss(z, 0.64, 0.72) * (1 - ss(Math.hypot(x * 1.15, y - 0.52), 0.15, 0.24)) * 0.95)), pink, Math.max(ear * 0.75, 1 - ss(y, 0.05, 0.12), 1 - ss(Math.hypot(x, (y - 0.735) * 1.2, z - 0.78), 0.035, 0.07))); } }
+};
+export const REAL_PETS = Object.keys(SPEC);
+const store = new Map(), get = (id) => { if (!store.has(id)) store.set(id, loadGLB(`/room/models/pet/${id}.glb`).catch(e => { store.delete(id); throw e; })); return store.get(id); };
+
+const furMat = (map) => {
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: !map, roughness: 0.95, metalness: 0, envMapIntensity: 0.9 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.dots = { value: furTex() };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sh; attribute vec2 fuv; varying vec2 vSh, vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSh = sh; vF = fuv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D dots; varying vec2 vSh, vF;').replace('#include <color_fragment>', `#include <color_fragment>
+      vec4 hq = texture2D(dots, vF); if (vSh.x > 0.01 && (hq.r < vSh.x || vSh.y < 0.06)) discard;
+      diffuseColor.rgb *= mix(1., mix(0.6, 1.16, pow(vSh.x, 0.7)) * mix(0.84, 1.14, hq.g), smoothstep(0.05, 0.5, vSh.y));
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 0.8) * vec3(1.02, 1.05, 1.12);   // 방의 노란 햇빛에 털이 너무 주황색이 되지 않게`);
+  };
+  m.customProgramCacheKey = () => 'petreal' + !!map; return m;
+};
+
+export function makeRealPet(id) {
+  const Q = SPEC[id], h = Q.h, root = new THREE.Group(), body = new THREE.Group(), list = [], bone = (par, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); par.add(b); list.push(b); return b; };
+  root.add(body); const trunk = bone(body, 0, 0, 0), [nz, ny, , nr] = Q.neck, head = bone(trunk, 0, ny, nz), [tz, ty] = Q.tail, tail = bone(trunk, 0, ty, tz), tip = bone(tail, 0, 0, 0);
+  const legs = [], knees = []; (Q.two ? [[1, Q.two[0], Q.two[1]], [-1, Q.two[0], Q.two[1]]] : [[1, ...Q.front], [-1, ...Q.front], [1, ...Q.back], [-1, ...Q.back]]).forEach(([s, z, y, kz, ky]) => { const b = bone(trunk, s * (Q.two ? 0.1 : 0.11), y, z); legs.push(b); knees.push(ky != null ? bone(b, 0, ky - y, kz - z) : null); });
+  trunk.scale.setScalar(h); let dead = false; const own = [];
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.12; root.add(hit);   // 작아도 손가락으로 누르기 쉽게
+  const R = { root, body, head, tail, legs, knees, kind: id, front: [0, (Q.front ? Q.front[4] : 0) * h], lie: Q.lie * h, real: true, dispose: () => { dead = true; own.forEach(o => o.dispose()); } };
+  if (id === 'hamster') { R.flat = true; R.wag = 0.05; }
+
+  // 뼈마다 얼마나 따라 움직일지: 목 앞은 머리, 꼬리 뒤는 꼬리, 다리 둘레는 다리. 나머지는 몸통
+  const weigh = (x, y, z) => {
+    const w = new Map(), put = (b, v) => { if (v > 0.002) w.set(list.indexOf(b), v); };
+    const hd = ss((z - nz) * 0.62 + (y - ny) * 0.78, -0.1 * (nr + 0.5), 0.13 * (nr + 0.5)) * (Q.two ? ss(y, 0.6, 0.72) : ss(y, ny - 0.3, ny - 0.12)); let left = 1 - hd; put(head, hd);
+    const tl = Math.hypot(z - tz, y - ty), tw = (Q.two || id === 'hamster' ? ss(tz - z, 0, 0.1) : ss(tz - z + Math.max(0, y - ty - 0.06) * 2, 0, 0.07)) * (y > ty - 0.13 ? 1 : 0) * left; left -= tw; const t2 = ss(tl, 0.1, 0.34); put(tail, tw * (1 - t2)); put(tip, tw * t2);
+    (Q.two ? [[...Q.two, Q.two[0], 0, Q.two[0], 0.14]] : [Q.front, Q.back]).forEach(([lz, ly, kz, ky, fz, r], i) => {
+      const side = (i * 2) + (x > 0 ? 0 : 1), ax = Q.two ? lz : y > ky ? kz + (lz - kz) * Math.min(1, (y - ky) / (ly - ky)) : fz + (kz - fz) * (y / ky), k = (1 - ss(y, ly * (Q.two ? 0.85 : 0.72), ly * 1.12)) * (1 - ss(Math.abs(z - ax), r, r * 1.7)) * ss(Math.abs(x), 0.005, 0.05) * left;
+      if (k <= 0) return; left -= k; const b = knees[side] ? 1 - ss(y, ky - 0.05, ky + 0.06) : 0; put(legs[side], k * (1 - b)); if (knees[side]) put(knees[side], k * b);
+    });
+    put(trunk, left); const a = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = a.reduce((p, q) => p + q[1], 0); while (a.length < 4) a.push([0, 0]); return a.map(([i, v]) => [i, v / sum]);
+  };
+  const build = (src, fur) => {
+    const G0 = src.geometry, pos = G0.attributes.position, uv = G0.attributes.uv, n = pos.count, P = [], v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i); if (Q.shape) Q.shape(v); P.push(v.clone()); }
+    // 이음새에서도 매끈하게: 같은 자리의 점끼리 법선을 모은다
+    const key = new Map(), at = P.map(p => { const k = `${Math.round(p.x * 1500)},${Math.round(p.y * 1500)},${Math.round(p.z * 1500)}`; if (!key.has(k)) key.set(k, new THREE.Vector3()); return key.get(k); }), ix = G0.index.array, e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    for (let t = 0; t < ix.length; t += 3) { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]]; e1.subVectors(P[b], P[a]); e2.subVectors(P[c], P[a]).cross(e1).negate(); at[a].add(e2); at[b].add(e2); at[c].add(e2); }
+    new Set(at).forEach(k => k.normalize()); const W = P.map(p => weigh(p.x, p.y, p.z)), L = fur ? SH : 1, o = { p: [], n: [], u: [], f: [], s: [], c: [], si: [], sw: [], ix: [] };
+    const len = P.map(p => { let l = fur ? Q.fur(p.x, p.y, p.z) : 0; if (fur) bald.forEach(([x, y, z, r]) => { l *= ss(Math.hypot(Math.abs(p.x) - x, p.y - y, p.z - z), r, r * 1.7); }); return l; }), top = Math.max(...len, 1e-6), cols = Q.col && fur ? P.map(p => Q.col(p.x, p.y, p.z)) : null;
+    for (let k = 0; k < L; k++) {
+      const t = L > 1 ? k / (L - 1) : 0; for (let i = 0; i < n; i++) { const p = P[i], g = at[i], l = len[i], dn = -0.35 * g.y - 0.75 * g.z, T = t * l, B = t * t * l * 0.9; o.p.push(p.x - g.x * dn * B + g.x * T, p.y + (-0.35 - g.y * dn) * B + g.y * T, p.z + (-0.75 - g.z * dn) * B + g.z * T); o.n.push(g.x, g.y, g.z); o.u.push(uv.getX(i), uv.getY(i)); o.f.push(uv.getX(i) * Q.tile, uv.getY(i) * Q.tile); o.s.push(t * 0.95, l / top); if (cols) o.c.push(cols[i].r, cols[i].g, cols[i].b); W[i].forEach(([b, w]) => { o.si.push(b); o.sw.push(w); }); }
+      for (let t2 = 0; t2 < ix.length; t2++) o.ix.push(ix[t2] + k * n);
+    }
+    const G = new THREE.BufferGeometry(), F = (a, s) => new THREE.Float32BufferAttribute(a, s); G.setAttribute('position', F(o.p, 3)); G.setAttribute('normal', F(o.n, 3)); G.setAttribute('uv', F(o.u, 2)); G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(o.si, 4)); G.setAttribute('skinWeight', F(o.sw, 4)); if (fur) { G.setAttribute('fuv', F(o.f, 2)); G.setAttribute('sh', F(o.s, 2)); } if (cols) G.setAttribute('color', F(o.c, 3)); G.setIndex(o.ix); return G;
+  };
+  const bald = [...Q.bald];
+  R.ready = get(id).then(g => {
+    if (dead) return R; root.updateMatrixWorld(true); const keep = list.map(b => b.rotation.clone()); list.forEach(b => b.rotation.set(0, 0, 0)); trunk.updateMatrixWorld(true);
+    const skel = new THREE.Skeleton(list, list.map(b => { const m = new THREE.Matrix4(); let q = b; const chain = []; while (q !== trunk) { chain.push(q); q = q.parent; } chain.reverse().forEach(c => m.multiply(new THREE.Matrix4().makeTranslation(c.position.x, c.position.y, c.position.z))); return m.invert(); })); own.push(skel);
+    const eye = g.scene.getObjectByName('bare'), skin = g.scene.getObjectByName('skin');
+    if (eye) { const p = eye.geometry.attributes.position, c = [0, 0, 0], v = new THREE.Vector3(); let r = 0, m = 0; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) { v.fromBufferAttribute(p, i); if (Q.shape) Q.shape(v); c[0] += v.x; c[1] += v.y; c[2] += v.z; m++; } c.forEach((q, i) => { c[i] = q / m; }); for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) { v.fromBufferAttribute(p, i); if (Q.shape) Q.shape(v); r = Math.max(r, Math.hypot(v.x - c[0], v.y - c[1], v.z - c[2])); } bald.push([...c, r * 1.05]); }
+    const add = (src, mat, fur) => { const G = build(src, fur), m = new THREE.SkinnedMesh(G, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = false; own.push(G, mat); body.add(m); return m; };
+    const map = skin.material.map; if (map) map.anisotropy = 4; const fm = furMat(map); if (id === 'chick') fm.color.setRGB(1.35, 1.28, 0.95); add(skin, fm, true);
+    if (eye) add(eye, new THREE.MeshStandardMaterial({ map: id === 'hamster' ? null : map, color: id === 'hamster' ? '#140d0a' : '#ffffff', roughness: 0.06, metalness: 0 }), false);
+    if (Q.whisk) { const [x, y, z, l] = Q.whisk, m = new THREE.MeshBasicMaterial({ color: id === 'rabbit' ? '#f3e6d6' : '#ffffff' }); own.push(m); [-1, 1].forEach(k => [-1, 0, 1].forEach(i => { const f = (a, b, c) => new THREE.Vector3(a, b - ny, c - nz), G = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([f(k * x, y + i * 0.014, z), f(k * (x + l * 0.55), y + i * 0.045 + 0.012, z - l * 0.1), f(k * (x + l), y + i * 0.08 - 0.02, z - l * 0.4)]), 8, 0.0016, 4); own.push(G); head.add(new THREE.Mesh(G, m)); })); }
+    list.forEach((b, i) => b.rotation.copy(keep[i])); return R;
+  }).catch(e => { console.warn('반려동물 모형을 못 받았어요', id, e); return R; });
+
+  // s: phase 걸음 · trot 걷는 정도 · run · tl 앉을 때 몸 기울기(음수) · lo 엎드린 정도 · nod 고개 · happy
+  const turn = Math.random() * 9; let look = 0;
+  R.pose = (t, dt, s) => {
+    const go = Math.min(1, s.trot), sit = Math.min(1, -s.tl / 0.55), lo = s.lo, set = (i, a, b) => { legs[i].rotation.x = a; if (knees[i]) knees[i].rotation.x = b; };
+    if (Q.two) legs.forEach((l, i) => { const a = s.phase + i * Math.PI; l.rotation.x = Math.sin(a) * 0.7 * go - lo * 1.3; });
+    else if (Q.hop) { const a = s.phase, k = Math.sin(a) * go; [0, 1].forEach(i => set(i, Q.rest * (1 - go * 0.5) - k * 0.55 - s.tl - lo * 0.9, Math.max(0, Math.cos(a)) * 0.5 * go)); [2, 3].forEach(i => set(i, k * 0.55 - s.tl * 0.9, Math.max(0, -k) * 0.5)); trunk.rotation.x = -Math.cos(a) * 0.13 * go; }
+    else legs.forEach((l, i) => {
+      const a = s.phase + (i === 0 || i === 3 ? 0 : Math.PI), w = Math.sin(a) * (s.run ? 0.62 : 0.42) * go, k = Math.max(0, -Math.cos(a)) * (s.run ? 1 : 0.65) * go;
+      if (i < 2) set(i, w - s.tl - lo * 1.45, k + lo * 0.08); else set(i, w - sit * 0.75 - lo * 1.15, k + sit * 1.5 + lo * 2.2);
+    });
+    look += (Math.max(-0.5, Math.min(0.5, Math.sin(t * 0.37 + turn) * 0.9 + Math.sin(t * 0.83 + turn) * 0.4)) * (1 - lo) * (1 - go * 0.8) - look) * Math.min(1, dt * 3);
+    head.rotation.set(s.nod - s.tl + lo * 0.25, look, Math.sin(t * 1.3 + turn) * 0.05 + lo * 0.18);
+    const wag = id === 'dog' ? Math.sin(t * (s.happy || s.run ? 18 : 6)) * (s.happy || s.run ? 0.55 : 0.28) * (1 - lo) : id === 'cat' ? Math.sin(t * 1.4 + turn) * 0.25 : Math.sin(t * 5) * 0.06;
+    tail.rotation.set(id === 'dog' ? sit * 0.75 + 0.35 * (1 - lo) : id === 'cat' ? -sit * 0.5 - lo * 0.9 : 0, wag, 0); tip.rotation.y = wag * 0.6;
+    const br = 1 + Math.sin(t * (lo > 0.5 ? 1.6 : 2.6) + turn) * 0.006; trunk.scale.set(h * br, h * br, h);
+  };
+  R.pose(0, 1, { phase: 0, trot: 0, tl: 0, lo: 0, nod: 0 }); return R;
+}
