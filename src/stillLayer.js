@@ -43,6 +43,7 @@ export function makeStill(renderer, scene) {
       const bg = scene.background; scene.background = null; quad.visible = true; cam.layers.set(1); cam.layers.enable(3); movers.forEach(r => r && r.traverse(o => { if (!o.isLight && o.layers.mask !== 2) o.layers.set(1); }));   // 나중에 붙은 물건(말풍선·새 옷)도
       renderer.render(scene, cam); scene.background = bg; quad.visible = false; all(cam); return true;
     },
+    reset: free,   // 저장해 둔 화면을 버리고 다시 그린다
     dispose() { free(); flat.dispose(); mat.dispose(); quad.geometry.dispose(); }
   };
   return api;

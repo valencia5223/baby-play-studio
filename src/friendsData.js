@@ -33,6 +33,12 @@ export const PETS = [
   { id: 'skink', name: '붉은눈 도마뱀', price: 300000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.07 },
   { id: 'chameleon', name: '카멜레온', price: 450000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0 },
   { id: 'turtle', name: '거북이', price: 350000, food: 'lettuce', icon: '🥬', cage: 'terrarium', pace: 0.035 },
+  { id: 'agama', name: '아가마 도마뱀', price: 250000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.08 },
+  { id: 'flygecko', name: '초록 도마뱀', price: 280000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.07, night: true },
+  { id: 'pinkgecko', name: '분홍 도마뱀', price: 280000, food: 'fishfood', icon: '🦗', cage: 'terrarium', pace: 0.07, night: true },
+  { id: 'painted', name: '비단거북', price: 400000, food: 'lettuce', icon: '🥬', cage: 'terrarium', pace: 0.03 },
+  { id: 'corn', name: '콘스네이크', price: 500000, food: 'egg', icon: '🥚', cage: 'terrarium', pace: 0.05 },
+  { id: 'ballpy', name: '볼파이톤', price: 600000, food: 'egg', icon: '🥚', cage: 'terrarium', pace: 0.035, night: true },
   { id: 'hedgehog', name: '고슴도치', price: 250000, food: 'catfood', icon: '🐛', cage: 'hedgeHouse', pace: 0.12, night: true }
 ];
 export const REPTILES = PETS.filter(p => p.cage === 'terrarium');   // 파충류 사육장 하나에 다 같이 산다 (반려동물 마릿수에는 안 셈). 사육장을 누르면 안을 들여다보고 거기서 데려온다

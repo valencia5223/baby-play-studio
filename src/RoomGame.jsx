@@ -109,7 +109,9 @@ export default function RoomGame({ audio, speak, onClose }) {
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.02;
     const scene = new THREE.Scene(), DAY = new THREE.Color('#dde7f0'), NIGHT = new THREE.Color('#2b3358'); scene.background = DAY.clone();
-    const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env;
+    const makeEnv = () => { const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(new RoomEnvironment(), 0.04); pm.dispose(); return rt; }; let envRT = makeEnv(); scene.environment = envRT.texture;
+    // 아이패드에서 사육장을 다녀오면 사람·동물이 새까맣게 나오던 문제: 그래픽 상태를 처음부터 다시 맞추고 빛 정보와 몸 질감을 새로 올린다
+    const heal = () => { renderer.resetState(); const o = envRT; envRT = makeEnv(); scene.environment = envRT.texture; o.dispose(); const seen = new Set(); everyone().forEach(A => A.w.traverse(q => [].concat(q.material || []).forEach(m => { if (seen.has(m)) return; seen.add(m); ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'].forEach(k => { const x = m[k]; if (x && x.image && !seen.has(x.source)) { seen.add(x.source); x.needsUpdate = true; } }); }))); if (g.H) still.reset(); reshadow(); };
     const hemi = new THREE.HemisphereLight('#ffffff', '#d8c3a8', 0.9); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#ffe9c8', 4.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3; scene.add(sun, sun.target);
     const fill = new THREE.DirectionalLight('#fff7ea', 1.15); fill.position.set(4, 5, 6); scene.add(fill);
@@ -178,8 +180,9 @@ export default function RoomGame({ audio, speak, onClose }) {
     const happy = (sec = 2, A = Y) => { A.happy = sec; float('💖', 2, A); };
 
     // 가구를 콕: 켜고 끄는 것은 바로, 앉고 눕는 것은 유나가 걸어가서
+    const PEEK = ['aquarium', 'terrarium'];
     const useItem = (P) => {
-      if (P.id === 'aquarium' || P.id === 'terrarium') { peek(P); return; }
+      if (PEEK.includes(P.id)) return;   // 어항·사육장은 도구 줄의 '들여다보기'로 연다 (옮기기·보관함도 고를 수 있게)
       const a = P.it.act; if (!a || !Y.w.visible) return;
       if (a === 'lamp') { P.lit = !P.lit; audio.playFreq(P.lit ? 880 : 520, 'triangle', 0.08, 0.3); applyLight(); store(); return; }
       if (a === 'tv') { P.lit = !P.lit; showTv(P); audio.playFreq(P.lit ? 760 : 420, 'sine', 0.1, 0.3); store(); if (P.lit) happy(); return; }
@@ -202,11 +205,11 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const openTerra = async () => {
       const k = g.terraKey = {}; try {
-        const { makeTerra } = await import('./terraView.js'), T = await makeTerra({ renderer, env, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
+        const { makeTerra } = await import('./terraView.js'), T = await makeTerra({ renderer, makeEnv, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
         if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; setUi(u => ({ ...u, terra: true }));
       } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
     };
-    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; reshadow(); } setUi(u => ({ ...u, terra: false })); };
+    const closeTerra = () => { g.terraKey = null; if (g.terra) { g.terra.dispose(); g.terra = null; heal(); } setUi(u => ({ ...u, terra: false })); };
     const terraCare = (what, id) => {   // 사육장 안에서 돌보기 (밥 · 물 · 쓰다듬기)
       const T = g.terra, r = rec(id); if (!T || !r) return false; const done = (k, list) => { list.forEach(q => { rec(q)[k] = Date.now(); }); saveRoom(S.current); setUi(u => ({ ...u, tick: (u.tick || 0) + 1 })); };
       if (what === 'feed') { if (!T.feed(id, () => { done('fed', [id]); audio.playYum(); })) return false; say(VOICE.roomPetFeed()); return true; }
@@ -278,9 +281,9 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
 
     // ── 놀러 온 친구 · 반려동물 ──
-    const LANE = { gecko: [0.02, 0.085, 1.3], skink: [0.2, -0.03, -1.2], turtle: [0.26, 0.09, -1], chameleon: [-0.17, -0.06, 0] };   // 사육장 안에서 처음 서는 자리 [x, z, 방향]
+    const LANE = { gecko: [0.02, 0.085, 1.3], skink: [0.2, -0.03, -1.2], turtle: [0.26, 0.09, -1], chameleon: [-0.17, -0.06, 0], agama: [0.12, 0.03, 1.2], flygecko: [-0.1, 0.02, -1.3], pinkgecko: [-0.04, 0.045, 1.5], painted: [-0.22, 0.07, 1.2], corn: [0.08, -0.03, 1.4], ballpy: [0.16, 0.06, -1.4] };   // 사육장 안에서 처음 서는 자리 [x, z, 방향]
     const actor = (rig, o) => { const A = { w: new THREE.Group(), y: rig, x: 0, z: 0, rot: 0, mode: 'idle', path: [], phase: Math.random() * 6, next: 2, act: null, until: 0, ...o }; A.w.add(rig.root); rig.root.rotation.order = 'YXZ'; A.blob = makeBlob(o.pet ? PET_BLOB[o.pet.id] : 0.3, o.pet ? PET_BLOB[o.pet.id] * 1.2 : 0.26, 0.42); scene.add(A.w, A.blob); return A; };
-    const PET_BLOB = { dog: 0.13, cat: 0.12, rabbit: 0.09, hamster: 0.075, chick: 0.07, gecko: 0.08, skink: 0.07, chameleon: 0.08, turtle: 0.08, hedgehog: 0.08 };
+    const PET_BLOB = { dog: 0.13, cat: 0.12, rabbit: 0.09, hamster: 0.075, chick: 0.07, gecko: 0.08, skink: 0.07, chameleon: 0.08, turtle: 0.08, agama: 0.07, flygecko: 0.06, pinkgecko: 0.06, painted: 0.06, corn: 0.05, ballpy: 0.05, hedgehog: 0.08 };
     // 사육장 안: 동물이 서는 바닥 높이 y, 돌아다니는 칸(가운데 cx·cz, 반쪽 너비 hw·hd), 쳇바퀴·숨는 집 자리 (가구 안쪽 좌표, 앞이 +z)
     const CAGE = { terrarium: { y: 0.524, cx: 0, cz: -0.012, hw: 0.19, hd: 0.065 }, hedgeHouse: { y: 0.1, cx: 0.02, cz: 0.07, hw: 0.14, hd: 0.12, wheel: [0.26, -0.12], den: [-0.21, 0.0] } };
     // 같은 사육장이 여럿이면 들어온 차례대로 하나씩. 없으면 null (숨어 있다)
@@ -498,7 +501,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       }
       P.x = 0; P.z = 0.2; return settle(P);
     };
-    const select = (P, mv = false) => { g.sel = P; g.mv = mv && P ? P : null; if (P) g.who = null; setUi(u => ({ ...u, ...(P ? { who: null } : {}), sel: P ? { mv, fresh: P.fresh || 0, uid: P.uid, name: P.it.name, turn: P.it.kind !== 'wall' && P.id !== 'rugRound' } : null })); g.dirty = true; };
+    const select = (P, mv = false) => { g.sel = P; g.mv = mv && P ? P : null; if (P) g.who = null; setUi(u => ({ ...u, ...(P ? { who: null } : {}), sel: P ? { mv, fresh: P.fresh || 0, uid: P.uid, name: P.it.name, turn: P.it.kind !== 'wall' && P.id !== 'rugRound', peek: PEEK.includes(P.id) } : null })); g.dirty = true; };
     const removeItem = (P) => {
       clearOff(P);
       kids(P).forEach(c => { c.on = null; c.y = 0; if (c.blob) c.blob.visible = true; });
@@ -602,7 +605,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       if (act.pinch) { if (!ptrs.size) act = null; return; }
       const a = act; if (a.P && a.moved) drop(a.P); act = null; if (a.moved || g.closet || e.type === 'pointercancel') return;
       if (a.P) return;   // 옮기는 중인 가구를 콕 누른 것
-      if (a.who) { select(null); const C = a.who.pet && a.who.pet.cage === 'terrarium' && cageOf(a.who); if (C) { audio.playFreq(660, 'sine', 0.07, 0.25); peek(C); } else tapWho(a.who); return; } pickWho(null);
+      if (a.who) { select(null); const C = a.who.pet && a.who.pet.cage === 'terrarium' && cageOf(a.who); if (C) { audio.playFreq(660, 'sine', 0.07, 0.25); select(C); } else tapWho(a.who); return; } pickWho(null);
       if (a.tapP) { audio.playFreq(660, 'sine', 0.07, 0.25); select(a.tapP); useItem(a.tapP); }
       else if (g.H && g.H.toilet && (aimRay(e), ray.intersectObject(g.H.toilet.g, true).length)) { select(null); audio.playFreq(660, 'sine', 0.07, 0.25); if (!(Y.act && Y.act.fix)) { const T = g.H.toilet; goUse({ ...T, fix: true, uid: 'wc', y: 0, on: null, grp: T.g, h: 0.75, body: T.g, it: { act: 'wc', kind: 'floor' } }, Y); } }
       else { select(null); aimRay(e); const p = floorAt(0), h = g.home; if (p && Math.abs(p.x) < h.w / 2 && Math.abs(p.z) < h.d / 2) { if (Y.mode === 'act') getUp(); walkTo(p.x, p.z); } }
@@ -720,6 +723,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       turn: () => { const P = g.sel; if (!P) return; clearOff(P); holdKids(P); const from = { x: P.x, z: P.z, r: P.r, on: P.on, y: P.y }; P.r = (P.r + Math.PI / 4) % TAU; const [x, z] = limit(P, P.x, P.z); if (!P.on) { P.x = x; P.z = z; } if (!settle(P)) Object.assign(P, from); if (P.blob) P.blob.visible = !P.on; place(P); moveKids(P); audio.playFreq(740, 'triangle', 0.08, 0.3); if (P.glow) applyLight(); reshadow(); store(); },
       stash: () => { const P = g.sel; if (!P) return; if (P.it.act === 'cage' && g.pets.some(A => cageOf(A) === P)) later(() => tell('사육장을 다시 놓으면 반려동물이 돌아와요'), 3400); removeItem(P); S.current.stash.push(P.id); select(null); applyLight(); reshadow(); store(); saveRoom(S.current); audio.playPopSound(); say(VOICE.roomStash()); sync(); },
       near: () => { g.near = !g.near; g.zoom = 1; g.ox = g.oz = 0; g.dirty = true; g.lastTouch = performance.now(); audio.playPopSound(); setUi(u => ({ ...u, near: g.near })); },
+      look: () => { const P = g.sel; if (P) peek(P); },
       move: () => { const P = g.sel; if (!P) return; select(P, true); audio.playPopSound(); say(VOICE.roomMoveMode()); },
       done: () => { const P = g.sel; if (P) { P.fresh = 0; if (P.isNew) { P.isNew = false; later(() => wow(P), 300); } } select(null); },   // 다 놓으면 친구들이 구경하러 온다
       // 방금 산 가구: '다 됐어요'를 누르기 전까지는 취소하면 산 값을 그대로 돌려준다
@@ -731,10 +735,11 @@ export default function RoomGame({ audio, speak, onClose }) {
     if (import.meta.env.DEV) window.__room = Object.assign(E.current, { flood, blockers, inside, floorMap, makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp, still, stat: () => ({ kept, step, dprI }) });
     if (S.current.cur) openHome(S.current.cur); else { setUi(u => ({ ...u, busy: false })); say(VOICE.roomHello()); }
     const hidden = () => { g.dirty = true; last = performance.now(); }; document.addEventListener('visibilitychange', hidden);
+    const again = () => later(heal, 60); cv.addEventListener('webglcontextrestored', again);   // 메모리가 모자라 그래픽이 꺼졌다 돌아왔을 때
     return () => {
-      alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect(); document.removeEventListener('visibilitychange', hidden);
+      alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); cv.removeEventListener('webglcontextrestored', again);
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('wheel', onWheel);
-      closeTerra(); if (g.H) g.H.dispose(); still.dispose(); env.dispose(); renderer.dispose(); E.current = null;
+      closeTerra(); if (g.H) g.H.dispose(); still.dispose(); envRT.dispose(); renderer.dispose(); E.current = null;
     };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -900,6 +905,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         {home && !panel && !ui.busy && <button className="room-near" onClick={() => E.current.near()}>{ui.near ? '집 전체 보기' : '유나 가까이 보기'}</button>}
         {ui.sel && !panel && <div className="room-tools">
           <span>{ui.sel.mv ? '손으로 끌어서 옮겨요' : ui.sel.name}</span>
+          {ui.sel.peek && !ui.sel.mv && !ui.sel.fresh && <button className="is-peek" onClick={() => E.current.look()}>들여다보기</button>}
           {!ui.sel.mv && <button className="is-move" onClick={() => E.current.move()}>옮기기</button>}
           {ui.sel.turn && <button onClick={() => E.current.turn()}>돌리기</button>}
           {ui.sel.fresh ? <button className="is-refund" onClick={() => E.current.cancel()}><img src="/room/thumb/ui_money.png" alt="" />취소하고 환불</button> : <button onClick={() => E.current.stash()}>보관함에 넣기</button>}
@@ -1043,7 +1049,7 @@ export default function RoomGame({ audio, speak, onClose }) {
           <button className="room-x is-back" onClick={close}>방으로 돌아가기</button>
           {!ui.terra ? <p>사육장을 들여다보는 중이에요</p> : <div className="terra-dock">
             <div className="terra-pets">{REPTILES.map(p => { const r = s.pets.find(q => q.id === p.id), hungry = r && Date.now() - r.fed > HUNGRY_MS, dry = r && Date.now() - r.bath > DIRTY_MS; return <button key={p.id} className={r ? (tsel === p.id ? 'is-on' : '') : 'is-new'} onClick={() => { if (r) { setTsel(p.id); E.current.terraCare('pat', p.id); } else askPet(p); }}>
-              <img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong>{r ? <em>{petStage(r.grow)}{(hungry || dry) && <i>{hungry ? p.icon : ''}{dry ? '💧' : ''}</i>}</em> : <em className={canPay(p.price, ui.money) ? 'is-price' : 'is-poor'}>{fmtWon(p.price)}</em>}</button>; })}</div>
+              <img src={`/room/thumb/p_${p.id}.jpg`} alt="" />{(hungry || dry) && <i>{hungry ? p.icon : ''}{dry ? '💧' : ''}</i>}<strong>{p.name}</strong>{r ? <em>{petStage(r.grow)}</em> : <em className={canPay(p.price, ui.money) ? 'is-price' : 'is-poor'}>{fmtWon(p.price)}</em>}</button>; })}</div>
             {tsel && <div className="terra-care"><button onClick={() => terraDo('feed')}><b>{PET_BY_ID[tsel].icon}</b>밥 주기</button><button onClick={() => terraDo('mist')}><b>💧</b>물 뿌리기</button><button onClick={() => terraDo('pat')}><b>🖐️</b>쓰다듬기</button></div>}
           </div>}
         </div>}

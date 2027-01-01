@@ -74,6 +74,10 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 | `skink.glb` | [Crocodile Skink](https://sketchfab.com/3d-models/3d341f0c1f5747a1909a099fbfa798a0), soidev (받침 쿠션을 뺌) |
 | `chameleon.glb` | [Chameleon](https://sketchfab.com/3d-models/3877371976754df68d2b93a181bd4893), Abner Wu |
 | `turtle.glb` | [Tortoise](https://sketchfab.com/3d-models/4342335b75384cd6b4c62551f393c2ce), sproutdemo |
+| `agama.glb` | [Model 59A - Sling tailed Agama](https://sketchfab.com/3d-models/22f56f22ae564cdc8ef0242c7b08456b), DigitalLife3D |
+| `flygecko.glb` | [Model 57A - Flying Gecko](https://sketchfab.com/3d-models/aa155baa4fe641579bb88e8d07b871a4), DigitalLife3D |
+| `painted.glb` | [Model 64A - Eastern Painted Turtle](https://sketchfab.com/3d-models/154214dec4c14e959e975aa8d17b1578), DigitalLife3D |
+| `pinkgecko.glb` | [Model 78A - Lupersaurus macgregori](https://sketchfab.com/3d-models/5addde4a2ba8456889db59d90157dc21), DigitalLife3D |
 
 나머지 가구·가전 모형(`src/kidsFurniture.js`)과 가구점·부동산 사진(`thumb/*.jpg`)은 직접 만든 것
 
