@@ -19,11 +19,13 @@ const tiles = (n, m, tones, grout, gap, seed, off) => canvasTex(512, 512, (c, w,
 });
 const bathT = () => memo('bath', () => tiles(2, 2, ['#c9c5be', '#c4c0b9', '#cdc9c2'], '#a8a49d', 3, 11));
 const balT = () => memo('bal', () => tiles(3, 3, ['#b9b0a4', '#b3aa9e', '#beb6aa'], '#8f887e', 4, 29));
+const paveT = () => memo('pave', () => tiles(2, 2, ['#aaa7a1', '#a4a19b', '#b0ada7'], '#77746f', 4, 53));
 const subT = () => memo('sub', () => tiles(3, 8, ['#f3f1ec', '#eeece7', '#f6f4f0'], '#d3cfc8', 3, 17, true));
 const stoneT = () => memo('stone', () => canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#ebe8e2'; c.fillRect(0, 0, w, h); veins(c, w, h, 40, 7, '150,140,128'); speck(c, w, h, 5200, 9, 0.16); }));
 export const REAL_SKIN = {
   realBath: { id: 'realBath', part: 'bare', draw: bathT, size: 1.2 },
   realBalcony: { id: 'realBalcony', part: 'bare', draw: balT, size: 1.2 },
+  realPave: { id: 'realPave', part: 'bare', draw: paveT, size: 1.2 },
   realLawn: { id: 'realLawn', part: 'bare', draw: lawnTex, size: 1.9 },
   tatami: { id: 'tatami', part: 'bare', draw: tatamiTex, size: 1.82 }
 };
@@ -104,5 +106,6 @@ export function smallThings({ back, left, right, home, yard }) {
   const out = (g, x) => { put(g, rbox(0.12, 0.075, 0.009, 0.003), w, x, 0.3, 0.005); [-0.028, 0.028].forEach(k => put(g, cyl(0.019, 0.019, 0.003, 22), line, x + k, 0.3, 0.0105, [PI / 2, 0, 0])); };
   sw(left, -dz - 0.72); put(left, rbox(0.22, 0.15, 0.022, 0.006), w, -dz - 0.95, 1.4, 0.012); put(left, new THREE.PlaneGeometry(0.15, 0.1), d, -dz - 0.965, 1.4, 0.0236);   // 현관 옆 월패드
   const ok = (s, L) => (x) => Math.abs(x) < L / 2 - 0.3 && !home.win.some(q => q[0] === s && q[3] < 0.45 && Math.abs(x - q[1]) < q[2] / 2 + 0.1);   // 바닥까지 오는 창 앞은 비움
-  [-5.6, -0.5, 3.7].filter(ok('b', home.w)).forEach(x => out(back, x)); [-3.9, 2.2].filter(ok('l', home.d)).forEach(x => out(left, -x)); [-3.2, ...(yard ? [] : [3.4])].forEach(x => out(right, x)); if (!yard) sw(right, 1.2);
+  const low = (s, x) => home.rooms.some(({ out: o, r: [a, b, e, f] }) => o && (s === 'b' ? b < -home.d / 2 + 0.1 && x > a - 0.1 && x < e + 0.1 : a < -home.w / 2 + 0.1 && x > b - 0.1 && x < f + 0.1));   // 테라스 담장에는 콘센트가 없다
+  [-5.6, -0.5, 3.7].filter(x => !low('b', x)).filter(ok('b', home.w)).forEach(x => out(back, x)); [-3.9, 2.2].filter(z => !low('l', z) && !home.town).filter(ok('l', home.d)).forEach(x => out(left, -x)); [-3.2, ...(yard ? [] : [3.4])].forEach(x => out(right, x)); if (!yard) sw(right, 1.2);
 }

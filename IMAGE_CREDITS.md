@@ -70,6 +70,8 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 
 `tex/view_tokyo.jpg`: [Skyscrapers of Shinjuku 2009 January (revised).jpg](https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January_(revised).jpg), Morio, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 후지산 쪽을 잘라 밝기를 조절함(도쿄 집 창밖)
 
+`tex/view_maple.jpg`: Poly Haven HDRI `nagoya_wall_path` 을 잘라 만듦 (CC0, 용인 타운하우스 창밖)
+
 `tex/view_apt.jpg`: Poly Haven HDRI `buikslotermeerplein` 을 잘라 만듦 (CC0)
 
 `models/terra/*.glb`(사육장 안)·`models/yard/*.glb`(양평집 마당)·`tex/terra_sand_*.jpg`·`tex/view_alps.jpg`: [Poly Haven](https://polyhaven.com), CC0. 면 수와 그림 크기를 줄이고 잎 개수·크기를 바꿈. 원본: rock_face_01, rock_07, rock_09, dead_quiver_trunk, crystalline_iceplant, cheiridopsis_succulent, fern_02, anthurium_botany_01, namaqualand_stones_01, sand_03, tree_small_02, searsia_lucida, outdoor_table_chair_set_01, flower_gazania, periwinkle_plant, HDRI alps_field

@@ -7,7 +7,7 @@ import { canvasTex, std, fabric, put, rbox, cyl, loadTex, real as scanned, rnd, 
 import { mergeStatic } from './advMerge.js';
 
 const PI = Math.PI, store = new Map();
-const glb = (n) => { if (!store.has(n)) store.set(n, loadGLB(`/room/models/yard/${n}.glb`).then(g => g.scene).catch(e => { store.delete(n); console.warn('마당 모형을 못 받았어요', n, e); return null; })); return store.get(n); };
+export const glb = (n) => { if (!store.has(n)) store.set(n, loadGLB(`/room/models/yard/${n}.glb`).then(g => g.scene).catch(e => { store.delete(n); console.warn('마당 모형을 못 받았어요', n, e); return null; })); return store.get(n); };
 const iron = () => std('#26282b', 0.55, { metalness: 0.5 });
 let lawnT = null, paveT = null;
 export const lawnTex = () => lawnT || (lawnT = canvasTex(512, 512, (c, w, h) => {
@@ -18,10 +18,19 @@ export const lawnTex = () => lawnT || (lawnT = canvasTex(512, 512, (c, w, h) => 
 const pave = () => paveT || (paveT = canvasTex(256, 256, (c, w, h) => { const r = rnd(8); c.fillStyle = '#a7a298'; c.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = r() > 0.5 ? 225 : 70; c.fillStyle = `rgba(${v},${v - 4},${v - 12},${r() * 0.2})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); } }));
 
 // 모형 놓기: 높이(또는 가로)를 맞추고 바닥에 앉힌다
-const sit = (root, src, size, x, z, { r = 0, by = 'y', tint, y = 0, shadow = true } = {}) => {
+export const sit = (root, src, size, x, z, { r = 0, by = 'y', tint, y = 0, shadow = true } = {}) => {
   if (!src) return null; const o = src.clone(true), b = new THREE.Box3().setFromObject(o, true), s = b.getSize(new THREE.Vector3()), k = size / s[by], g = new THREE.Group(); o.position.set(by === 'y' && src.userData.trunk ? 0 : -(b.min.x + b.max.x) / 2, -b.min.y, by === 'y' && src.userData.trunk ? 0 : -(b.min.z + b.max.z) / 2);
   o.traverse(q => { if (q.isMesh) { q.castShadow = shadow; q.receiveShadow = true; q.material = q.material.clone(); if (tint) q.material.color.set(tint); q.userData.keep = true; } }); g.add(o); g.scale.setScalar(k); g.position.set(x, y, z); g.rotation.y = r; root.add(g); return g;
 };
+
+export function grassBlades(G, [x0, z0, x1, z1], n, rd, skip) {
+  // 잔디 잎: 한 포기 = 잎 6장
+  const q = new THREE.BufferGeometry(), P = [], C = []; for (let i = 0; i < 6; i++) { const a = rd() * 7, R = rd() * 0.03, px = Math.cos(a * 3) * R, pz = Math.sin(a * 3) * R, h = 0.022 + rd() * 0.022, lx = Math.cos(a + 1) * 0.014, lz = Math.sin(a + 1) * 0.014, w = 0.0034; P.push(px - Math.sin(a) * w, 0, pz + Math.cos(a) * w, px + Math.sin(a) * w, 0, pz - Math.cos(a) * w, px + lx, h, pz + lz); C.push(0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 1.15, 1.15, 1.15); }
+  q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  const grass = new THREE.InstancedMesh(q, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), tone = ['#7d9a48', '#8fa957', '#64833a', '#9db063', '#73913f']; let k = 0;
+  while (k < n) { const x = x0 + rd() * (x1 - x0), z = z0 + rd() * (z1 - z0); if (skip(x, z)) continue; const s = 0.8 + rd() * 0.7; M.compose(v.set(x, 0, z), Q.setFromEuler(e.set(0, rd() * 7, 0)), sc.set(s, s, s)); grass.setMatrixAt(k, M); grass.setColorAt(k, col.set(tone[Math.floor(rd() * 5)])); k++; }
+  grass.receiveShadow = true; grass.frustumCulled = false; grass.userData.keep = true; grass.raycast = () => {}; G.add(grass);
+}
 
 // 마당: 집에 붙은 쪽은 나무 데크, 나머지는 잔디. 바깥 두 변(앞·오른쪽)에 나무 울타리와 화단
 export async function makeYard({ root, home, r: [x0, z0, x1, z1], solids }) {
@@ -32,12 +41,7 @@ export async function makeYard({ root, home, r: [x0, z0, x1, z1], solids }) {
   put(U, new THREE.BoxGeometry(dw, 0.012, nb * 0.125), gapM, x0 + 0.025 + dw / 2, 0.006, z0 + 0.05 + nb * 0.0625).castShadow = false; for (let i = 0; i < nb; i++) put(U, new THREE.BoxGeometry(dw, 0.012, 0.117), plank, x0 + 0.025 + dw / 2, 0.014, z0 + 0.05 + (i + 0.5) * 0.125).castShadow = false;
   // 옆문에서 나오는 디딤돌
   const stones = []; if (side != null) { const m = std('#ffffff', 0.9, { map: pave() }); for (let i = 0; i < 4; i++) { const x = x0 + 0.42 + i * 0.62, z = side - (i > 1 ? (i - 1) * 0.34 : 0); stones.push([x, z]); const s = put(U, rbox(0.46, 0.02, 0.4, 0.012), m, x, 0.004, z, [0, (rd() - 0.5) * 0.25, 0]); s.castShadow = false; } }
-  // 잔디 잎: 한 포기 = 잎 6장
-  const n = 3400, q = new THREE.BufferGeometry(), P = [], C = []; for (let i = 0; i < 6; i++) { const a = rd() * 7, R = rd() * 0.03, px = Math.cos(a * 3) * R, pz = Math.sin(a * 3) * R, h = 0.022 + rd() * 0.022, lx = Math.cos(a + 1) * 0.014, lz = Math.sin(a + 1) * 0.014, w = 0.0034; P.push(px - Math.sin(a) * w, 0, pz + Math.cos(a) * w, px + Math.sin(a) * w, 0, pz - Math.cos(a) * w, px + lx, h, pz + lz); C.push(0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 1.15, 1.15, 1.15); }
-  q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  const grass = new THREE.InstancedMesh(q, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), tone = ['#7d9a48', '#8fa957', '#64833a', '#9db063', '#73913f']; let k = 0;
-  while (k < n) { const x = x0 + 0.06 + rd() * (x1 - x0 - 0.14), z = deckZ + 0.03 + rd() * (z1 - deckZ - 0.1); if (stones.some(([a, b]) => Math.abs(x - a) < 0.24 && Math.abs(z - b) < 0.21)) continue; const s = 0.8 + rd() * 0.7; M.compose(v.set(x, 0, z), Q.setFromEuler(e.set(0, rd() * 7, 0)), sc.set(s, s, s)); grass.setMatrixAt(k, M); grass.setColorAt(k, col.set(tone[Math.floor(rd() * 5)])); k++; }
-  grass.receiveShadow = true; grass.frustumCulled = false; grass.userData.keep = true; grass.raycast = () => {}; G.add(grass);
+  grassBlades(G, [x0 + 0.06, deckZ + 0.03, x1 - 0.08, z1 - 0.07], 3400, rd, (x, z) => stones.some(([a, b]) => Math.abs(x - a) < 0.24 && Math.abs(z - b) < 0.21));
   // 나무 울타리
   const wood = scanned('oak', '#a88e74', 0.75, 0.9, 1.1), F = U, H = 0.74, slat = (len, x, z, turn) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = turn; for (let i = 0; i < 5; i++) put(g, new THREE.BoxGeometry(len, 0.115, 0.018), wood, 0, 0.105 + i * 0.132, 0); const c = Math.round(len / 1.35); for (let i = 0; i <= c; i++) put(g, new THREE.BoxGeometry(0.07, H + 0.02, 0.07), wood, -len / 2 + 0.035 + (len - 0.07) * i / c, H / 2, -0.03); put(g, new THREE.BoxGeometry(len + 0.02, 0.025, 0.1), wood, 0, H + 0.01, -0.02); F.add(g); };
   slat(x1 - x0 - 0.04, (x0 + x1) / 2, z1 - 0.06, PI); slat(z1 - z0 - 0.06, x1 - 0.06, (z0 + z1) / 2, -PI / 2);
@@ -73,7 +77,10 @@ export function realFire(g, h) {
     c.globalCompositeOperation = 'lighter'; const r = rnd(17); for (let i = 0; i < 46; i++) { const x = q * (0.5 + (r() - 0.5) * 0.62), hh = q * (0.34 + r() * 0.56) * (1 - Math.abs(x / q - 0.5) * 1.3), w = 7 + r() * 16, s = (r() - 0.5) * 30, gr = c.createLinearGradient(0, q, 0, q - hh); gr.addColorStop(0, 'rgba(255,190,90,0.30)'); gr.addColorStop(0.45, 'rgba(255,120,30,0.24)'); gr.addColorStop(1, 'rgba(200,40,5,0)'); c.fillStyle = gr; c.filter = 'blur(2px)'; c.beginPath(); c.moveTo(x - w, q); c.bezierCurveTo(x - w * 1.2, q - hh * 0.4, x + s - w * 0.3, q - hh * 0.6, x + s, q - hh); c.bezierCurveTo(x + s + w * 0.3, q - hh * 0.6, x + w * 1.2, q - hh * 0.4, x + w, q); c.fill(); }
   }, { repeat: false }), fire = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.5), new THREE.MeshBasicMaterial({ map: fl, transparent: true, depthWrite: false, toneMapped: false })); fire.position.set(0, 0.42, 0.3); g.add(fire); return fire;
 }
-let brickT = null; const loadTexSoon = () => brickT || {};
+let brickT = null; export const brickSkin = () => brickT || {};
+// 벽돌 무늬를 실제 크기(1.1m)로 입힌 상자
+export const brickUV = (q, mat, x, y, z) => { const p = q.attributes.position, n = q.attributes.normal, uv = q.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i) + x) / 1.1, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i) + y) / 1.1); const m = new THREE.Mesh(q, mat); m.position.set(x, y, z); m.receiveShadow = true; return m; };
+const loadTexSoon = () => brickT || {};
 export const yardReady = async () => { if (!brickT) { const [map, normalMap, roughnessMap] = await Promise.all([loadTex('brick_wall_003_diff.jpg', { srgb: true }), loadTex('brick_wall_003_nor.jpg'), loadTex('brick_wall_003_rough.jpg')]); brickT = { map, normalMap, roughnessMap }; } };
 
 // 욕조 · 세면장 (크기·자리는 예전 욕실과 같다). 물 높이 0.42
