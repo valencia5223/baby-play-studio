@@ -328,7 +328,7 @@ class BabySoundEngine {
   }
 
   // 🎙️ Safari / iOS WebKit 호환 decodeAudioData 헬퍼 (Promise + Callback + 1.5s 타임아웃 안전가드)
-  async decodeAudio(arrayBuffer) {
+  async decodeAudio(arrayBuffer, maxMs = 1500) {
     await this.ensureAudioContext();
     if (!this.ctx) return null;
     // 풀기는 재생용 AudioContext 상태와 상관없는 OfflineAudioContext 로 (재생용이 멈춰 있어도 풀 수 있게)
@@ -343,7 +343,7 @@ class BabySoundEngine {
           isSettled = true;
           resolve(null);
         }
-      }, 1500);
+      }, maxMs);
 
       const onSuccess = (decoded) => {
         if (!isSettled) {
@@ -374,7 +374,7 @@ class BabySoundEngine {
   }
 
   // 🎙️ Web Audio API 버퍼 캐싱 및 디코딩 (아이패드 딜레이 0초 보장)
-  async getVoiceBuffer(url) {
+  async getVoiceBuffer(url, maxMs = 1500) {
     if (this.voiceBufferCache.has(url)) {
       return this.voiceBufferCache.get(url);
     }
@@ -394,17 +394,18 @@ class BabySoundEngine {
       const store = isRemoteVoice(fullUrl) && typeof caches !== 'undefined' ? await quick(caches.open(REMOTE_VOICE_CACHE)) : null;
       if (store) resp = await quick(store.match(fullUrl));
       if (!resp) {
-        resp = await fetch(fullUrl, { cache: 'force-cache' });
+        resp = await fetch(fullUrl, { cache: this.badFiles && this.badFiles.has(fullUrl) ? 'reload' : 'force-cache' });   // 지난번에 못 푼 파일은 저장된 것 말고 새로 받는다
         if (!resp.ok) return null;
         if (store) store.put(fullUrl, resp.clone()).catch(() => { });
       }
       const arrayBuffer = await resp.arrayBuffer();
-      const audioBuffer = await this.decodeAudio(arrayBuffer);
+      const audioBuffer = await this.decodeAudio(arrayBuffer, maxMs);
       if (audioBuffer) {
         this.voiceBufferCache.set(url, audioBuffer);
         this.voiceBufferCache.set(fullUrl, audioBuffer);
         return audioBuffer;
       }
+      (this.badFiles = this.badFiles || new Set()).add(fullUrl);
       return null;
     } catch (e) {
       return null;
@@ -690,7 +691,7 @@ class BabySoundEngine {
   // 🎧 녹음한 효과음 파일 하나 틀기 (분무기·귀뚜라미 …)
   async playClip(url, vol = 1) {
     if (this.muted) return;
-    const buf = await this.getVoiceBuffer(url); if (!buf || this.muted) return;
+    const buf = await this.getVoiceBuffer(url, 6000); if (!buf || this.muted) return;
     const build = (ctx, out, now) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(out); s.start(now); };
     if (this.elementMode) { this._renderPlay(`c${url}|${vol}`, buf.duration, build); return; }
     if (this.ctx) try { build(this.ctx, this.out(), this.ctx.currentTime + 0.005); } catch (e) { }
@@ -699,7 +700,9 @@ class BabySoundEngine {
   // 🌿 배경 소리(사육장의 풀벌레 소리): 끝과 처음을 겹쳐 이음새 없이 되풀이한다. stopAmbience 를 부를 때까지 이어지고, 소리 끄기·다른 앱으로 나가기를 따른다
   async startAmbience(url, vol = 1) {
     this.stopAmbience(); this.ambUrl = url; this.ambVol = vol;
-    const buf = await this.getVoiceBuffer(url); if (!buf || this.ambUrl !== url || !this.ctx) return;
+    // 3D 를 그리느라 바쁜 아이패드는 긴 녹음을 푸는 데 오래 걸린다 → 넉넉히 기다리고, 그래도 안 되면 몇 번 더 해 본다
+    let buf = null; for (let i = 0; i < 4 && !buf; i++) { if (i) await new Promise(r => setTimeout(r, 1500)); if (this.ambUrl !== url) return; buf = await this.getVoiceBuffer(url, 15000); }
+    if (!buf || this.ambUrl !== url || !this.ctx) return;
     const rate = buf.sampleRate, x = Math.floor(rate * 1.5), n = buf.length - x, s = buf.getChannelData(0), loop = this.ctx.createBuffer(1, n, rate), d = loop.getChannelData(0);
     for (let i = 0; i < n; i++) { const k = Math.min(1, i / x); d[i] = k < 1 ? s[i] * Math.sin(k * Math.PI / 2) + s[n + i] * Math.cos(k * Math.PI / 2) : s[i]; }
     if (this.elementMode) {

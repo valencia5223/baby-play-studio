@@ -10,7 +10,7 @@ const GREEN = ['turtle', 'painted'], SNAKE = ['corn', 'ballpy'];   // 상추 먹
 const START = { gecko: [-0.08, 0.2], skink: [0.44, 0.0], turtle: [0.28, 0.24], chameleon: [-0.3, -0.2], agama: [0.12, 0.06], flygecko: [-0.34, 0.03], pinkgecko: [0.6, 0.18], painted: [-0.28, 0.3], corn: [0.1, 0.34], ballpy: [-0.62, 0.32] };
 const BLOCK = [[-0.5, 0.2, 0.13], [-0.12, -0.12, 0.1]];   // 물그릇 · 가지 밑동 [x, z, 반지름]
 const SND = '/room/sound/';   // 실제로 녹음한 소리 (IMAGE_CREDITS.md)
-export const TERRA_SOUND = (night) => [`${SND}terra_${night ? 'night' : 'day'}.mp3`, night ? 0.8 : 0.5];
+export const TERRA_SOUND = (night) => [`${SND}terra_${night ? 'insects' : 'stream'}.mp3`, night ? 0.6 : 0.9];
 // 동물 소리: 뱀은 쉿- · 거북이는 느릿한 숨소리 · 도마뱀은 혀를 차듯 짹짹짹
 export const reptileSound = (audio, id) => { if (SNAKE.includes(id)) audio.playNoise(0.9, 0.3, 5200, 0.7); else if (GREEN.includes(id)) audio.playNoise(0.45, 0.3, 700, 0.9); else [0, 130, 260].forEach(ms => setTimeout(() => audio.playNoise(0.06, 0.55, 2100, 4), ms)); };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;

@@ -47,7 +47,7 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 
 ## 유나의 방 · 파충류 사육장 (`public/room/sound/`)
 - Mixkit (https://mixkit.co/free-sound-effects/), Mixkit Sound Effects Free License. 앞뒤만 잘라 씀
-  - `terra_day.mp3` Crickets and insects in the wild ambience (39) · `terra_night.mp3` Summer night crickets (1787) · `cricket.mp3` Cricket chirp (1927) · `mist.mp3` Air freshener spray (1890) · `rustle.mp3` Dry leaves rustling (2430)
+  - `terra_stream.mp3`(낮) Natural ambience with flowing water and birds (61) · `terra_insects.mp3`(밤) Night forest with insects (2414) · `cricket.mp3` Cricket chirp (1927) · `mist.mp3` Air freshener spray (1890) · `rustle.mp3` Dry leaves rustling (2430)
 
 ## 화면 테마 (아이콘·글꼴)
 

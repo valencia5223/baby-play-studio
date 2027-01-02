@@ -215,9 +215,9 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const openTerra = async () => {
       const k = g.terraKey = {}; try {
-        const { makeTerra, TERRA_SOUND, reptileSound } = await import('./terraView.js'), T = await makeTerra({ renderer, makeEnv, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
-        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; T.sound = (id) => reptileSound(audio, id); audio.startAmbience(...TERRA_SOUND(g.night)); still.reset(); setUi(u => ({ ...u, terra: true }));
-      } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
+        const { makeTerra, TERRA_SOUND, reptileSound } = await import('./terraView.js'); if (!alive || g.terraKey !== k) return; audio.startAmbience(...TERRA_SOUND(g.night)); const T = await makeTerra({ renderer, makeEnv, audio, emo, night: g.night, ids: REPTILES.filter(p => rec(p.id)).map(p => p.id) });
+        if (!alive || g.terraKey !== k) { T.dispose(); return; } T.resize(wrap.clientWidth, wrap.clientHeight); g.terra = T; T.sound = (id) => reptileSound(audio, id); still.reset(); setUi(u => ({ ...u, terra: true }));
+      } catch (e) { console.warn('사육장을 못 열었어요', e); if (alive && g.terraKey === k) { audio.stopAmbience(); tell('사육장을 열지 못했어요. 인터넷 연결을 확인해 주세요'); terraRef.fail(); } }
     };
     const closeTerra = () => { g.terraKey = null; audio.stopAmbience(); if (g.terra) { g.terra.dispose(); g.terra = null; (g.newPets || []).forEach(id => petIn(id, true)); g.newPets = null; revive(true); /* 사육장에서 산 친구는 나올 때 방에 들인다 (한꺼번에 두 벌을 만들면 아이패드 그래픽 메모리가 모자람) */ } setUi(u => ({ ...u, terra: false })); };
     const terraCare = (what, id) => {   // 사육장 안에서 돌보기 (밥 · 물 · 쓰다듬기)
