@@ -20,7 +20,7 @@
 //  - 아빠 차를 누르면 시동 → 다른 한 사람(엄마 또는 아빠)이 오고 → 아빠가 유나를 운전석 뒤 카시트에 앉히고(g.mode 'board', 대본 g.script)
 //    아빠는 운전석, 엄마는 조수석 뒤 → 운전(g.mode 'drive'): 화살표로 움직이고 찻길(makeRoadCheck)·열린 차단기로만 다닌다. 🅿️ 로 제자리에 주차하고 내림
 // ═════════════════════════════════════════════════════════════════════════════
-import { freeGL } from './glFree.js';
+import { freeGL } from './glFree.js'; import { dropPics } from './dropPics.js';
 import React, { useEffect, useRef, useState } from 'react';
 const DaycareRoom = React.lazy(() => import('./DaycareRoom.jsx'));
 const ToyCenter = React.lazy(() => import('./ToyCenter.jsx'));
@@ -1007,6 +1007,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     let alive = true; const timers = [];
     const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
     const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
+    dropPics();   // 다른 메뉴가 쌓아 둔 그림을 비우고 시작
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true });   // stencil: 어린이집 계단 구덩이 자리는 땅을 그리지 않음
     // 아이패드 · 핸드폰(터치 기기)은 가볍게: 그림자 지도 1024 · 부드러운 그림자 끔 · 해상도는 프레임이 늦으면 한 단계씩 낮춤
     const LOW = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /iPad|iPhone|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

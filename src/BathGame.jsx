@@ -5,7 +5,7 @@
 //  - 장난감: 처음엔 욕조 위 벽 선반에 나란히. 끌어서 욕조에 놓으면 퐁당 물에 떠다니고, 욕조 밖에 놓으면 선반으로 돌아간다.
 //    누르면 소리(상어는 아기상어 멜로디). 비눗방울은 누르면 터진다. 물을 누르면 물결
 //  - 좌표: 미터, y 위, 욕조 가운데가 원점. 뒷벽 z=-0.42, 왼쪽 벽 x=-0.84. 카메라는 앞(+z)에서 욕조를 내려다본다. 욕조 긴 쪽이 x
-import { freeGL } from './glFree.js';
+import { freeGL } from './glFree.js'; import { dropPics } from './dropPics.js';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -557,6 +557,7 @@ function BathScene({ audio, speak, animals, friendId, onAgain, onChange }) {
     const say = (t) => { try { speak(t); } catch { /* 무시 */ } };
 
     // ── 렌더러 · 장면 ──
+    dropPics();   // 다른 메뉴가 쌓아 둔 그림을 비우고 시작
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.95;   // ACES 보다 색이 덜 바램

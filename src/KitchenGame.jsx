@@ -8,6 +8,7 @@
 //  - 실패는 없다: 재료를 누르거나 끌어다 놓으면 무조건 들어간다. 손님이 좋아하는 재료(fav)를 넣으면 더 기뻐한다
 //  - 음성은 남성 아나운서 MP3 (VOICE.kitchen*, npm run voices)
 // ═════════════════════════════════════════════════════════════════════════════
+import { onDrop } from './dropPics.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { KITCHEN_GUESTS, GUEST_BY_ID, INGREDIENTS, KITCHEN_MENUS, MENU_BY_ID, SANDWICH_MAX, SKEWER_SLOTS, PIZZA_MAX, ICE_FLAVORS, ICE_MAX, KIMBAP_MAX, KIMBAP_SLICES, DECO_MAX, JUICE_MAX, COOKIE_CUTTERS, COOKIE_MAX, RB_MAX, RB_PRESS, DONUT_GLAZES,
   OMU_SAUCES, COTTON_MAX, MANDU_MAX, MANDU_PLEATS, HOTDOG_ROLLS, BURGER_MAX, TG_TOP, JELLY_TOP, JELLY_MAX, PATTY_N, KATSU_CUTS,
@@ -51,7 +52,7 @@ function gloss(c, x, y, rx, ry, a = 0.55, rot = 0) {
 }
 
 // 재료 그림 저장소: key 마다 ref 크기로 한 번 그려 두고 크기만 바꿔 복사
-const spriteCache = new Map();
+const spriteCache = new Map(); onDrop(() => { spriteCache.forEach(cv => { cv.width = cv.height = 0; }); spriteCache.clear(); });
 function stamp(ctx, key, ref, box, fn, x, y, size, rot = 0, alpha = 1) {
   let cv = spriteCache.get(key);
   if (!cv) {
@@ -5696,6 +5697,7 @@ function MenuIcon({ menu }) {
     const st = SAMPLE[menu]();
     const [yk, size] = ICON_POS[menu];
     drawFood(ctx, menu, st, W / 2, H * yk, size, 0);
+    return () => { c.width = c.height = 0; };   // 떠난 메뉴판 그림은 바로 비운다
   }, [menu]);
   return <canvas ref={ref} style={{ width: 150, maxWidth: '100%', aspectRatio: '150 / 120', display: 'block' }} />;
 }

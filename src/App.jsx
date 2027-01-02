@@ -47,6 +47,7 @@ const BathGame = openPage(() => import('./BathGame.jsx'));   // 3D 목욕 놀이
 const ShopGame = openPage(() => import('./ShopGame.jsx'));
 import { settleBranches } from './branchData.js';
 import { settleRent } from './rentData.js';
+import { backTab, reopen } from './graphicsReset.js';
 import { loadShop, MART_LV } from './shopData.js';
 import MartMark, { MART_HUE } from './MartMark.jsx';
 const RoomGame = openPage(() => import('./RoomGame.jsx'), '집으로 가는 중이에요');   // 유나의 방(3D)도 열 때만 불러온다
@@ -417,6 +418,12 @@ class BabySoundEngine {
     });
   }
 
+  // 풀어 둔 음성은 1초에 0.2~0.4MB 라 끝없이 모으면 아이패드 메모리가 모자란다: 24MB 를 넘으면 오래된 것부터 버린다 (다시 쓸 때 저장된 파일에서 금방 푼다)
+  _trimVoices() {
+    const size = (b) => b.length * b.numberOfChannels * 4, seen = new Set(this.voiceBufferCache.values()); let sum = 0; seen.forEach(b => { sum += size(b); });
+    for (const b of seen) { if (sum <= 24e6 || seen.size < 2) break; seen.delete(b); sum -= size(b); this.voiceBufferCache.forEach((v, k) => { if (v === b) this.voiceBufferCache.delete(k); }); }
+  }
+
   // 🎙️ Web Audio API 버퍼 캐싱 및 디코딩 (아이패드 딜레이 0초 보장)
   async getVoiceBuffer(url, maxMs = 1500) {
     if (this.voiceBufferCache.has(url)) {
@@ -447,6 +454,7 @@ class BabySoundEngine {
       if (audioBuffer) {
         this.voiceBufferCache.set(url, audioBuffer);
         this.voiceBufferCache.set(fullUrl, audioBuffer);
+        this._trimVoices();
         return audioBuffer;
       }
       (this.badFiles = this.badFiles || new Set()).add(fullUrl);
@@ -3748,7 +3756,8 @@ const PLAY_FIRST_TAB = 'kitchen';
 export default function App() {
   // 'cards' = 생생 카드 고르기 화면 (그 안에서 animal·fruit·vehicle 로 들어간다)
   const [pageMode, setPageMode] = useState(() => { try { return localStorage.getItem('bps_page') === 'play' ? 'play' : 'learn'; } catch { return 'learn'; } });   // 'play' 놀이터 · 'learn' 배움터
-  const [activeTab, setActiveTab] = useState(() => (pageMode === 'learn' ? 'cards' : PLAY_FIRST_TAB));
+  const [activeTab, setActiveTab] = useState(() => backTab(pageMode) || (pageMode === 'learn' ? 'cards' : PLAY_FIRST_TAB));
+  const hereRef = useRef(null); hereRef.current = [pageMode, activeTab];
   // 놀이터 ↔ 배움터를 오가면 각 페이지에서 마지막으로 보던 탭으로 돌아간다 (동요 · 그림책은 두 페이지가 같이 씀)
   const lastTabRef = useRef({ learn: 'cards', play: PLAY_FIRST_TAB });
   useEffect(() => { const settle = () => { settleBranches(); settleRent(); }; settle(); const id = setInterval(settle, 5000); return () => clearInterval(id); }, []);   // 전국 유나마트 지점이 버는 돈 + 세준 집의 월세
@@ -4085,7 +4094,7 @@ export default function App() {
     const handleGlobalUnlock = (e) => {
       audioEngine.onUserGesture(e);
     };
-    const acts = ['touchstart', 'pointerdown', 'touchend', 'click'], lost = () => audioEngine.graphicsLost();   // 놀이가 이벤트를 막아도 듣도록 capture 로
+    const acts = ['touchstart', 'pointerdown', 'touchend', 'click'], lost = () => { if (!reopen(...hereRef.current)) audioEngine.graphicsLost(); };   // 놀이가 이벤트를 막아도 듣도록 capture 로
     acts.forEach(k => window.addEventListener(k, handleGlobalUnlock, { passive: true, capture: true })); window.addEventListener('webglcontextlost', lost, true);
 
     return () => {

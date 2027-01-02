@@ -4,6 +4,7 @@
 //  - 아이패드 프로 1세대 기준 성능: 그림자는 가구가 바뀔 때만 한 번 계산(autoUpdate 끔), 바뀐 것이 없으면 다시 그리지 않고
 //    유나만 움직일 땐 30프레임(한동안 안 만지면 15), 느리면 해상도를 한 단계씩 낮춤, 창을 열면 그리기를 멈춤
 import { freeGL } from './glFree.js';
+import { dropPics } from './dropPics.js';
 import { freshImages, isBlack } from './glbImages.js';
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -108,6 +109,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     let alive = true, raf = 0; const timers = new Set();
     const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms); timers.add(id); return id; };
 
+    dropPics();   // 요리 놀이 등이 쌓아 둔 그림을 비우고 시작
     // ── 렌더러 · 빛 ──
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -119,7 +121,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     // 겉그림까지 원본에서 새로 풀어 입힌 뒤, 그래도 유나가 새까맣게 나오면 몇 번 더 되살린다 (glbImages.js)
     const revive = async (every, n = 0) => {
       if (g.terra) { g.terra.fresh(); return; } await freshImages([...everyone().map(A => A.w), ...(every ? [...g.items.map(P => P.grp), g.H && g.H.root] : [])]); if (!alive || g.terra || g.parked) return; heal();
-      later(() => { if (g.terra || g.parked || !g.H || n > 3 || renderer.getContext().isContextLost() || !isBlack(renderer, scene, Y.w)) return; console.warn('유나가 검게 그려져서 다시 되살려요', n); revive(true, n + 1); }, 500 + n * 900);
+      later(() => { if (g.terra || g.parked || !g.H || n > 3 || renderer.getContext().isContextLost() || ![Y, ...g.pets].some(A => A.w.visible && isBlack(renderer, scene, A.w))) return; console.warn('누군가 검게 그려져서 다시 되살려요', n); revive(true, n + 1); }, 500 + n * 900);
     };
     // 어항을 보는 동안은 방이 쓰던 큰 그림판(화면·저장해 둔 화면·그림자)을 비워 둔다
     const park = () => { if (g.parked || g.terra) return; g.parked = true; still.reset(); renderer.setPixelRatio(1); renderer.setSize(8, 8, false); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } };
@@ -330,7 +332,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     };
     const rec = (id) => S.current.pets.find(p => p.id === id);
     const hungry = (A) => Date.now() - rec(A.pet.id).fed > HUNGRY_MS, dirty = (A) => Date.now() - rec(A.pet.id).bath > DIRTY_MS;
-    const petIn = (id, fresh) => { const A = actor(makeRoomPet(id), { pet: PET_BY_ID[id] }); A.full = A.y.root.scale.x; growTo(A); g.pets.push(A); if (A.pet.cage) { const Z = CAGE[A.pet.cage]; A.lx = Z.cx; A.lz = Z.cz; A.lr = Math.random() * TAU; const ln = LANE[id]; if (ln) { A.lx = ln[0]; A.lz = ln[1]; A.lr = ln[2]; } A.next = 1.5; A.w.visible = false; if (fresh) later(() => { happy(2.4, A); petSound(A); }, 500); return A; } if (fresh) { atDoor(A); const [x, z] = near(A, Y, 0.5); walkTo(x, z, () => { faceTo(A, Y); happy(2.4, A); }, A); } else { A.x = (Math.random() - 0.5) * g.home.w * 0.5; A.z = g.home.d * 0.22; freeSpot(A); } return A; };
+    const petIn = (id, fresh) => { const A = actor(makeRoomPet(id), { pet: PET_BY_ID[id] }); A.full = A.y.root.scale.x; growTo(A); g.pets.push(A); if (A.y.ready) A.y.ready.then(() => { if (alive && g.lostAt && Date.now() - g.lostAt < 20000) revive(true); }); if (A.pet.cage) { const Z = CAGE[A.pet.cage]; A.lx = Z.cx; A.lz = Z.cz; A.lr = Math.random() * TAU; const ln = LANE[id]; if (ln) { A.lx = ln[0]; A.lz = ln[1]; A.lr = ln[2]; } A.next = 1.5; A.w.visible = false; if (fresh) later(() => { happy(2.4, A); petSound(A); }, 500); return A; } if (fresh) { atDoor(A); const [x, z] = near(A, Y, 0.5); walkTo(x, z, () => { faceTo(A, Y); happy(2.4, A); }, A); } else { A.x = (Math.random() - 0.5) * g.home.w * 0.5; A.z = g.home.d * 0.22; freeSpot(A); } return A; };
     const petSound = (A) => { const id = A.pet.id; if (A.pet.snd) audio.playItemSound({ id: A.pet.snd }); else if (id === 'hedgehog') [0, 170].forEach(ms => later(() => audio.playNoise(0.1, 0.1, 2400), ms)); else if (A.pet.cage) [0, 160].forEach((ms, i) => later(() => audio.playFreq(620 - i * 90, 'sine', 0.09, 0.16), ms)); else [0, 130, 260].forEach((ms, i) => later(() => audio.playFreq(id === 'chick' ? 2300 + (i % 2) * 400 : 1500 + i * 180, 'sine', 0.07, 0.22), ms)); };
     const petNext = (A) => {
       A.next = 3 + Math.random() * 4; A.sit = false; const q = Math.random(), h = g.home, far = Math.hypot(A.x - Y.x, A.z - Y.z);
@@ -756,7 +758,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     if (import.meta.env.DEV) window.__room = Object.assign(E.current, { isBlack: () => [isBlack(renderer, scene, Y.w), ...isBlack.last], flood, blockers, inside, floorMap, makeGuest, makeRoomPet, FRIEND_BY_ID, goUse, getUp, still, stat: () => ({ kept, step, dprI }) });
     if (S.current.cur) openHome(S.current.cur); else { setUi(u => ({ ...u, busy: false })); say(VOICE.roomHello()); }
     const hidden = () => { g.dirty = true; last = performance.now(); }; document.addEventListener('visibilitychange', hidden);
-    const again = () => later(() => revive(true), 60); cv.addEventListener('webglcontextrestored', again);   // 메모리가 모자라 그래픽이 꺼졌다 돌아왔을 때
+    const again = () => later(() => { g.lostAt = Date.now(); revive(true); }, 60); cv.addEventListener('webglcontextrestored', again);   // 메모리가 모자라 그래픽이 꺼졌다 돌아왔을 때
     return () => {
       alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); cv.removeEventListener('webglcontextrestored', again);
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('wheel', onWheel);
