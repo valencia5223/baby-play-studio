@@ -739,7 +739,7 @@ export default function StoryBook({ audio, playLine, stopLine, lullabyUrl }) {
     if (!minutes || !lullabyUrl) return;
     try {
       const a = new Audio(lullabyUrl); a.loop = true; a.volume = 0.35;
-      a.muted = !!audio.muted;
+      audio.track(a);
       a.play().catch(() => { });
       lullabyRef.current = a;
       const end = Date.now() + minutes * 60000;

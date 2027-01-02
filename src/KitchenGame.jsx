@@ -4666,8 +4666,8 @@ export default function KitchenGame({ audio, speak, order = null, onDone, onCanc
   const lyricRef = useRef(null);   // 아래 가사 칸 (색칠 진행을 직접 바꾼다)
   const stopSong = () => { const a = songRef.current; if (a) { try { a.pause(); } catch { /* 무시 */ } } const g = G.current; if (g && g.lyricK != null) { g.lyricK = null; sync(); } };
   const playSong = () => {
-    if (audio.muted) return;
     if (!songRef.current) songRef.current = new Audio();
+    audio.track(songRef.current);
     const a = songRef.current;
     a.onloadedmetadata = () => { if (a.currentTime < SONG_FROM - 0.5) a.currentTime = SONG_FROM; };
     a.src = `${BDAY_MP3}#t=${SONG_FROM}`; a.volume = 0;

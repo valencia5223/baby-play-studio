@@ -539,7 +539,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       bump.forEach(P => { holdKids(P); if (settle(P)) { place(P); moveKids(P); } else { removeItem(P); S.current.stash.push(P.id); } }); 
       const off = g.items.filter(P => P.it.kind === 'wall' && !fits(P)); off.forEach(P => { if (settle(P)) place(P); else { removeItem(P); S.current.stash.push(P.id); } }); if (bump.length || off.length) store();   // 창·문 자리와 겹친 벽 장식도
       const R = Math.max(home.w, home.d); const far = Math.max(1, R / 12); sun.position.set(-7.2 * far, 7.4 * far, -5.6 * far); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -R * 0.85, right: R * 0.85, top: R * 0.8, bottom: -R * 0.8, near: 1, far: 26 * far }); sun.shadow.camera.updateProjectionMatrix();
-      [Y.x, Y.z] = [[0.3, home.d * 0.28], [0, 0.4], [-1.5, 0], [0, -home.d * 0.2]].find(([x, z]) => !home.rooms.some(({ r: [a, b, c, e] }) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < e + 0.4)) || [0, 0]; Y.mode = 'idle'; const f = flood(); if (f) { const p = f.pt(f.q[0]); Y.x = p.x; Y.z = p.z; } visiting = visiting.slice(0, home.guests); visiting.forEach(v => guestIn(v, 0, true)); { const ps = S.current.pets, rep = (p) => PET_BY_ID[p.id].cage === 'terrarium'; [...ps.filter(p => !rep(p)).slice(0, home.pets), ...ps.filter(rep)].forEach(p => petIn(p.id)); } Y.w.visible = Y.blob.visible = true;
+      [Y.x, Y.z] = [[0.3, home.d * 0.28], [0, 0.4], [-1.5, 0], [0, -home.d * 0.2]].find(([x, z]) => !home.rooms.some(({ r: [a, b, c, e] }) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < e + 0.4)) || [0, 0]; Y.mode = 'idle'; const f = flood(); if (f) { const p = f.pt(f.q[0]); Y.x = p.x; Y.z = p.z; } visiting = visiting.slice(0, home.guests); visiting.forEach(v => guestIn(v, 0, true)); { const ps = S.current.pets, rep = (p) => !!PET_BY_ID[p.id].cage; [...ps.filter(p => !rep(p)).slice(0, home.pets), ...ps.filter(rep)].forEach(p => petIn(p.id)); } Y.w.visible = Y.blob.visible = true;
       g.zoom = 1.15; g.near = true; g.ox = g.oz = 0; g.px = Y.x; g.pz = Y.z; g.yaw = 40 * DEG; g.pitch = 42 * DEG; H.setView(g.yaw); fitCam(); applyLight(); reshadow(); setUi(u => ({ ...u, busy: false, near: true }));   // 처음에는 유나 가까이에서 시작한다 (집 전체는 버튼으로)
     };
 
@@ -825,7 +825,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     S.current.pets.push({ id: p.id, fed: Date.now(), bath: Date.now(), grow: 0 }); saveRoom(S.current); audio.playFanfare(); say(VOICE.roomPetNew(p)); E.current.petIn(p.id); if (panel === 'terra') { setTsel(p.id); E.current.terraAdd(p.id); } else setPanel(null); E.current.wake(); sync();
   };
   // 사육장에 사는 동물: 지금 집에 빈 사육장이 있어야 데려온다
-  const petFull = (p, h) => p.cage !== 'terrarium' && S.current.pets.filter(q => PET_BY_ID[q.id].cage !== 'terrarium').length >= h.pets;   // 파충류는 사육장에 살아서 마릿수에 안 센다
+  const freePets = () => S.current.pets.filter(q => !PET_BY_ID[q.id].cage).length, petFull = (p, h) => !p.cage && freePets() >= h.pets;   // 사육장·고슴도치 집에 사는 친구는 마릿수에 안 센다
   const cageFree = (id) => !!S.current.cur && (id === 'terrarium' ? S.current.layouts[S.current.cur].items.some(i => i.id === id) : S.current.layouts[S.current.cur].items.filter(i => i.id === id).length > S.current.pets.filter(q => PET_BY_ID[q.id].cage === id).length);
   const askPet = (p) => {
     const h = HOME_BY_ID[S.current.cur]; if (petFull(p, h)) { audio.playFreq(220, 'triangle', 0.18, 0.35); say(VOICE.roomPetFull()); tell(`이 집에는 반려동물이 ${h.pets}마리까지 살 수 있어요`); return; }
@@ -1059,7 +1059,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         </div>}
 
         {panel === 'pets' && home && <div className="room-panel">
-          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요. 밥은 유나마트에서 가져와요. 파충류는 사육장을 눌러서 데려와요.</p><button className="room-x" onClick={close}>닫기</button></div>
+          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요 (지금 {freePets()}마리, 사육장·고슴도치 집 친구는 빼고 세요). 밥은 유나마트에서 가져와요. 파충류는 사육장을 눌러서 데려와요.</p><button className="room-x" onClick={close}>닫기</button></div>
           <div className="room-goods">{FREE_PETS.map(([t, list]) => [<h4 key={t}>{t}</h4>, ...list.map(p => { const own = s.pets.some(q => q.id === p.id); return <button key={p.id} disabled={own} onClick={() => askPet(p)}><img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong><em className={own || canPay(p.price, ui.money) ? '' : 'is-poor'}>{own ? '우리 가족' : fmtWon(p.price)}</em></button>; })])}</div>
         </div>}
 

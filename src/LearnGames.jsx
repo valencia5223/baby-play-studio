@@ -688,7 +688,7 @@ function AbcSong({ audio, onSongStart }) {
   }, []);
   const toggle = () => {
     const el = ref.current; if (!el) return;
-    if (el.paused) { if (onSongStart) onSongStart(); el.muted = !!audio.muted; el.play().catch(() => {}); setPlaying(true); }
+    if (el.paused) { if (onSongStart) onSongStart(); audio.track(el); el.play().catch(() => {}); setPlaying(true); }
     else { el.pause(); setPlaying(false); }
   };
   const restart = () => { const el = ref.current; if (!el) return; el.currentTime = 0; if (el.paused) toggle(); };

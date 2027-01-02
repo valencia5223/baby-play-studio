@@ -475,7 +475,7 @@ function buildSlurp(ctx, out, now, seed) {
   }
 }
 function startMotor(audio) {
-  if (audio.muted || audio.elementMode) return null;
+  if (audio.elementMode) return null;
   try {
     audio.init(); const ctx = audio.ctx; if (!ctx) return null;
     if (ctx.state === 'suspended') ctx.resume().catch(() => { });
@@ -758,7 +758,7 @@ export default function HospitalGame({ audio, speak }) {
       }
       // 모터: 켜 둔 동안 계속 (콧구멍에 대면 부하가 걸린 소리)
       const load = g.inNose != null;
-      if (g.power && !audio.muted) {
+      if (g.power) {
         if (audio.elementMode) { if (t - g.humT > 0.56) { g.humT = t; playMotorChunk(audio, load); } }
         else {
           if (!motorRef.current) { motorRef.current = startMotor(audio); g.load = false; }

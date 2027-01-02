@@ -432,7 +432,7 @@ function LineIcon({ kind }) {
   );
 }
 
-export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
+export default function DanceGame({ audio, songs = [], onSongStart, stopVoice }) {
   const [view, setView] = useState('list');   // list | play
   const dance = { id: 'tongtong', title: '통통통통 영감님', match: '통통통통' };
   const song = songs.find(s => s.title.includes(dance.match));
@@ -517,7 +517,7 @@ export default function DanceGame({ songs = [], onSongStart, stopVoice }) {
   const begin = () => {
     if (!song) return;
     stopAudio(); stopVoice?.(); onSongStart?.();
-    const au = new Audio(song.url); audioRef.current = au; setEnded(false);
+    const au = audio.track(new Audio(song.url)); audioRef.current = au; setEnded(false);
     if (import.meta.env.DEV) window.__danceAudio = au;   // 개발 화면 확인용
     au.onended = () => { audioRef.current = null; setPlaying(false); setEnded(true); setSyncing(false); };
     au.play().then(() => setPlaying(true)).catch(() => setPlaying(false));

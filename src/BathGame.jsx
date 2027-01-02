@@ -394,7 +394,7 @@ function buildDryer(ctx, out, now, dur, load) {
   return { master, osc, osc2, bp, ng, hg, lp, nodes };
 }
 function startDryer(audio) {
-  if (audio.muted || audio.elementMode) return null;
+  if (audio.elementMode) return null;
   try {
     audio.init(); const ctx = audio.ctx; if (!ctx) return null;
     if (ctx.state === 'suspended') ctx.resume().catch(() => { });

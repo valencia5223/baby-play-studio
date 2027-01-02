@@ -139,8 +139,26 @@ class BabySoundEngine {
   out() {
     const ctx = this.ctx;
     if (this._out && this._outCtx === ctx) return this._out;
-    this._out = this._master(ctx, ctx.destination); this._outCtx = ctx;
+    this._gate = ctx.createGain(); this._gate.gain.value = this.muted ? 0 : 1; this._gate.connect(ctx.destination);   // 음소거 문: 소리는 계속 흐르고 여기서만 막는다 (setMuted)
+    this._out = this._master(ctx, this._gate); this._outCtx = ctx;
     return this._out;
+  }
+  // 🔇 음소거: 나오던 소리를 멈추지 않고 출력만 막는다. 그래서 다시 켜면 나오던 음성·배경 소리·노래가 그대로 이어진다
+  //    (예전에는 음소거 중에 시작된 소리가 아예 재생되지 않아, 소리를 켜도 한참 조용했다). 버튼을 누른 그 터치 안에서 부를 것
+  setMuted(on) {
+    if (this.muted === on) return;
+    this.muted = on;
+    if (on) cancelNativeSpeech(); else this.onUserGesture();
+    if (this._gate && this._outCtx === this.ctx) this._gate.gain.value = on ? 0 : 1;
+    [this.sharedVoiceAudio, this.currentAudio, ...(this.fxPool || []), ...(this.tracked || [])].forEach(a => { if (a) a.muted = on; });
+    this.syncAmbience();
+    if (!on) this.playXylophone(784, 0.5);   // 켜졌다는 소리
+  }
+  // 게임이 따로 만든 <audio>(노래·자장가)도 음소거를 따르게 맡긴다
+  track(a) {
+    a.muted = this.muted;
+    this.tracked = [...(this.tracked || []).filter(q => q !== a), a].slice(-16);
+    return a;
   }
   _master(ctx, dest) {
     try {
@@ -198,8 +216,12 @@ class BabySoundEngine {
     this.init();
     if (this.elementMode) this._unlockFxPool();   // 효과음용 <audio> 를 터치 안에서 깨워 둔다
     const ctx = this.ctx;
-    if (!ctx || ctx.state === 'running') { this.wakeTry = null; return; }
     const now = Date.now();
+    // 'running' 이라는데 시계가 멈춰 있으면(아이패드에서 가끔) 죽은 것 → 아래에서 새로 만든다
+    const C = this.clock, stuck = !!ctx && ctx.state === 'running' && !!C && C.ctx === ctx && now - C.at > 600 && ctx.currentTime === C.t;
+    if (ctx && (!C || C.ctx !== ctx || now - C.at > 600)) this.clock = { ctx, at: now, t: ctx.currentTime };
+    if (!ctx || (ctx.state === 'running' && !stuck)) { this.wakeTry = null; return; }
+    if (stuck) this.wakeTry = { ctx, at: 0 };
     if (!this.wakeTry || this.wakeTry.ctx !== ctx) { this.wakeTry = { ctx, at: now }; return; }   // init() 이 방금 resume() 을 불렀다
     if (now - this.wakeTry.at < 600) return;
     try { ctx.close().catch(() => { }); } catch (e) { }
@@ -267,6 +289,7 @@ class BabySoundEngine {
         }
 
         audio.volume = 1;
+        this.track(audio);
         audio.currentTime = 0;
         audio.play().then(() => {
           this.currentAudio = audio;
@@ -305,6 +328,7 @@ class BabySoundEngine {
         a.onended = () => { if (this.voicePlayToken === token) { this.elementVoiceOn = false; if (onEnded) onEnded(); } };
         a.onerror = () => resolve(false);
         a.volume = 1;
+        a.muted = this.muted;
         a.src = url;
         const p = a.play();
         if (p && typeof p.then === 'function') p.then(() => resolve(true), () => { this.elementVoiceOn = false; resolve(false); });
@@ -452,7 +476,6 @@ class BabySoundEngine {
   // 버퍼를 못 받거나 오디오가 잠겨 있으면 fallbackFn(브라우저 TTS)으로 대체한다.
   async playVoiceClip(url, fallbackFn = null) {
     this.stopVoice();
-    if (this.muted) return;
     const token = this.voicePlayToken;
     this.init();
     if (this.elementMode) { await this._playVoiceElementMode(url, token, null, fallbackFn); return; }
@@ -479,7 +502,6 @@ class BabySoundEngine {
   // 🌙 그림책: 음성 하나를 재생하고, 다 읽으면 onEnded 를 부른다 (다음 쪽으로 넘기기용)
   async playClipThen(url, onEnded, fallbackFn = null, timeoutMs = 4000, gain = 1) {
     this.stopVoice();
-    if (this.muted) return;
     const token = this.voicePlayToken;
     this.init();
     if (this.elementMode) { await this._playVoiceElementMode(url, token, onEnded, fallbackFn); return; }
@@ -546,7 +568,7 @@ class BabySoundEngine {
     const play = (url) => {
       const pool = this.fxPool || [];
       const a = pool.length ? pool[(this.fxNext = ((this.fxNext || 0) + 1) % pool.length)] : new Audio();
-      try { a.src = url; a.volume = 1; a.play().catch(() => { }); } catch (e) { }
+      try { a.src = url; a.volume = 1; a.muted = this.muted; a.play().catch(() => { }); } catch (e) { }
     };
     if (this.fxUrls.has(key)) { play(this.fxUrls.get(key)); return; }
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -710,11 +732,11 @@ class BabySoundEngine {
       if (this.ambWav) URL.revokeObjectURL(this.ambWav);
       this.ambWav = this._wavUrl(d, rate, v => Math.tanh(v * vol * MASTER_GAIN)); this.ambEl.src = this.ambWav; this.syncAmbience(); return;
     }
-    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = loop; src.loop = true; g.gain.value = 0; src.connect(g); g.connect(this.out()); src.start(); this.amb = { src, g, ctx: this.ctx }; this.syncAmbience();
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = loop; src.loop = true; g.gain.value = vol; src.connect(g); g.connect(this.out()); src.start(); this.amb = { src, g, ctx: this.ctx }; this.syncAmbience();
   }
   syncAmbience() {
-    const on = !!this.ambUrl && !this.muted && !(typeof document !== 'undefined' && document.hidden);
-    if (this.amb) try { const t = this.amb.ctx.currentTime, p = this.amb.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(on ? this.ambVol : 0, t, 0.35); } catch (e) { }
+    const seen = !(typeof document !== 'undefined' && document.hidden), on = !!this.ambUrl && !this.muted && seen;
+    if (this.amb) this.amb.g.gain.value = seen ? this.ambVol : 0;   // 음소거는 출력 문(_gate)이 막는다
     else if (this.elementMode && this.ambEl && this.ambWav) try { if (on) this.ambEl.play().catch(() => { }); else this.ambEl.pause(); } catch (e) { }
   }
   stopAmbience() {
@@ -2354,6 +2376,7 @@ function cancelNativeSpeech() {
 
 // 브라우저 기본 TTS (MP3가 없는 문장 / MP3 재생 실패 시 대체용)
 function speakNativeKorean(spokenText, { pitch = 1.0, rate = 0.95 } = {}) {
+  if (audioEngine.muted) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     const utterance = new SpeechSynthesisUtterance(spokenText);
@@ -4020,7 +4043,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    audioEngine.muted = !soundEnabled; audioEngine.syncAmbience();
+    audioEngine.setMuted(!soundEnabled);
   }, [soundEnabled]);
   useEffect(() => { const f = () => audioEngine.syncAmbience(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
 
@@ -4541,7 +4564,7 @@ export default function App() {
             }}>
               <Smartphone size={15} /> {isIpadFrame ? 'iPad 규격' : '전체화면'}
             </button>
-            <button onClick={() => setSoundEnabled(!soundEnabled)} title={soundEnabled ? '소리 켜짐' : '음소거'} style={{
+            <button onClick={() => { audioEngine.setMuted(soundEnabled); setSoundEnabled(!soundEnabled); }} title={soundEnabled ? '소리 켜짐' : '음소거'} style={{
               display: 'flex', alignItems: 'center', gap: '5px', padding: '0 12px', height: '34px', borderRadius: '17px', whiteSpace: 'nowrap',
               border: 'none', background: soundEnabled ? '#ffffff' : 'transparent',
               color: soundEnabled ? '#3f8f6a' : '#a1958c', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer'
@@ -4903,7 +4926,7 @@ export default function App() {
           {/* ===== 🏠 유나의 방 (RoomGame.jsx, 유나마트에서 번 돈을 쓴다) ===== */}
           {activeTab === 'room' && <RoomGame audio={audioEngine} speak={speakNaturalKorean} onClose={() => { audioEngine.interruptVoice(); audioEngine.playPopSound(); setActiveTab('shop'); }} />}
           {activeTab === 'radish' && <RadishGame audio={audioEngine} speak={speakNaturalKorean} />}
-          {activeTab === 'dance' && <DanceGame songs={LOCAL_NURSERY_SONGS} stopVoice={() => audioEngine.interruptVoice()} onSongStart={() => { if (songPlayerOn) stopSongPlayer(); }} />}
+          {activeTab === 'dance' && <DanceGame audio={audioEngine} songs={LOCAL_NURSERY_SONGS} stopVoice={() => audioEngine.interruptVoice()} onSongStart={() => { if (songPlayerOn) stopSongPlayer(); }} />}
           {activeTab === 'story' && (
             <StoryBook
               audio={audioEngine}

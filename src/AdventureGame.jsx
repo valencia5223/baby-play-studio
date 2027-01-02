@@ -2478,7 +2478,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
     try { audio.interruptVoice && audio.interruptVoice(); } catch { /* 무시 */ }
     let done = false, tm = null;
     const next = () => { if (done) return; done = true; clearTimeout(tm); if (kidVoiceRef.current !== a) return; apiRef.current.dadSongAsk?.(); setSongPick(true); };
-    const a = new Audio('/adventure/kid-song.mp3'); kidVoiceRef.current = a;
+    const a = audio.track(new Audio('/adventure/kid-song.mp3')); kidVoiceRef.current = a;
     a.onended = next; a.onerror = next; tm = setTimeout(next, 4500);
     if (audio.muted) next(); else a.play().catch(next);
   };
