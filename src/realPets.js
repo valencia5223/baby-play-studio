@@ -32,8 +32,8 @@ Object.assign(SPEC, {
   bulldog: { as: 'dog', h: 0.35, front: [0.16, 0.45, 0.17, 0.22, 0.22, 0.16], back: [-0.43, 0.5, -0.46, 0.28, -0.42, 0.17], neck: [0.26, 0.68, 0.5, 0.5], tail: [-0.56, 0.72], tile: 26, lie: 0.3, stub: true,
     fur: (x, y, z) => 0.011 * (1 - ss(z, 0.5, 0.62) * 0.8) * (0.4 + 0.6 * ss(y, 0.05, 0.16)), bald: [[0, 0.76, 0.67, 0.06]] },
   dachs: { as: 'dog', h: 0.27, front: [0.3, 0.36, 0.27, 0.2, 0.36, 0.15], back: [-0.64, 0.42, -0.68, 0.22, -0.6, 0.15], neck: [0.5, 0.74, 0.6, 0.5], tail: [-0.74, 0.66], tile: 26, lie: 0.19,
-    fur: (x, y, z) => 0.016 * (1 - ss(z, 0.75, 0.9) * 0.8) * (0.4 + 0.6 * ss(y, 0.05, 0.16)), bald: [[0, 0.78, 1.04, 0.06]], eye: [0.067, 0.9, 0.782, 0.026] },
-  husky: { as: 'dog', h: 0.43, front: [0.2, 0.44, 0.19, 0.22, 0.26, 0.12], back: [-0.23, 0.46, -0.32, 0.22, -0.26, 0.15], neck: [0.25, 0.62, 0.35, 0.5], tail: [-0.3, 0.52], tile: 24, lie: 0.3, iris: '#8fc4ea', big: 1.45,
+    fur: (x, y, z) => 0.016 * (1 - ss(z, 0.75, 0.9) * 0.8) * (0.4 + 0.6 * ss(y, 0.05, 0.16)), bald: [[0, 0.78, 1.04, 0.06]], eye: [0.075, 0.892, 0.77, 0.03] },
+  husky: { as: 'dog', h: 0.43, front: [0.2, 0.44, 0.19, 0.22, 0.26, 0.12], back: [-0.23, 0.46, -0.32, 0.22, -0.26, 0.15], neck: [0.25, 0.62, 0.35, 0.5], tail: [-0.3, 0.52], tile: 24, lie: 0.3,
     fur: (x, y, z) => 0.046 * (1 - ss(z, 0.38, 0.5) * 0.72) * (0.35 + 0.65 * ss(y, 0.06, 0.2)) * (1 - ss(y, 0.84, 0.9) * 0.7) + 0.022 * ss(-z, 0.32, 0.45), bald: [[0, 0.7, 0.58, 0.04]],
     // 얼굴: 이마·귀·콧등 위쪽은 짙은 회색, 눈 둘레·볼·주둥이는 흰색
     col: (x, y, z) => {
@@ -43,22 +43,35 @@ Object.assign(SPEC, {
       else d = ss(y, 0.47, 0.54) * (1 - ss(z, 0.12, 0.2) * (1 - ss(y, 0.62, 0.72)));
       const sh = 0.5 + 0.5 * Math.sin(x * 31 + y * 17) * Math.sin(z * 23 + y * 29); return mix(mix(mix(snow, C('#d3cec6'), sh * 0.6 + ss(-z, 0.1, 0.4) * 0.3), mix(steel, C('#565b63'), sh), d), noseD, 1 - ss(H(x, y - 0.7, z - 0.58), 0.036, 0.055));
     } },
-  shiba: { as: 'dog', h: 0.38, front: [0.16, 0.46, 0.15, 0.25, 0.17, 0.12], back: [-0.29, 0.46, -0.36, 0.22, -0.33, 0.14], neck: [0.2, 0.64, 0.3, 0.5], tail: [-0.36, 0.63], tile: 15, lie: 0.3, curl: true, eye: [0.058, 0.835, 0.347, 0.02],
+  shiba: { as: 'dog', h: 0.38, front: [0.16, 0.46, 0.15, 0.25, 0.17, 0.12], back: [-0.29, 0.46, -0.36, 0.22, -0.33, 0.14], neck: [0.2, 0.64, 0.3, 0.5], tail: [-0.36, 0.63], tile: 15, lie: 0.3, curl: true, eye: [0.054, 0.815, 0.33, 0.028],
     fur: (x, y, z) => 0.032 * (1 - ss(z, 0.3, 0.42) * 0.72) * (0.35 + 0.65 * ss(y, 0.05, 0.18)) * (1 - ss(y, 0.86, 0.92) * 0.7) + 0.02 * ss(-z, 0.34, 0.42), bald: [[0, 0.765, 0.455, 0.035]] },
-  corgi: { as: 'dog', src: 'shiba', h: 0.33, front: [0.19, 0.28, 0.18, 0.15, 0.2, 0.12], back: [-0.35, 0.28, -0.42, 0.13, -0.39, 0.14], neck: [0.25, 0.5, 0.35, 0.5], tail: [-0.45, 0.47], tile: 15, lie: 0.15, stub: true, eye: [0.066, 0.655, 0.375, 0.02], lum: 0.45,
+  corgi: { as: 'dog', src: 'shiba', h: 0.33, front: [0.19, 0.28, 0.18, 0.15, 0.2, 0.12], back: [-0.35, 0.28, -0.42, 0.13, -0.39, 0.14], neck: [0.25, 0.5, 0.35, 0.5], tail: [-0.45, 0.47], tile: 15, lie: 0.15, stub: true, eye: [0.062, 0.635, 0.355, 0.028], lum: 0.45,
     // 시바 모형의 다리를 반으로 줄이고, 허리는 길게, 꼬리는 짧게, 귀는 크게
     shape: (p) => { const t = ss(Math.max(-0.36 - p.z, p.y - 0.64 - Math.max(0, p.z + 0.15) * 3), 0.0, 0.05) * (p.z < -0.12 && p.y > 0.5 ? 1 : 0); if (t) { p.x *= 1 - t * 0.6; p.y += (0.62 - p.y) * t * 0.85; p.z += (-0.37 - p.z) * t * 0.85; } const e = ss(p.y, 0.88, 0.99); p.y = p.y < 0.4 ? p.y * 0.55 : p.y - 0.18; p.y += e * 0.05; p.x *= 1.14 + e * 0.14; p.z *= p.z < 0.1 ? 1.24 : 1.08; },
     fur: (x, y, z) => 0.03 * (1 - ss(z, 0.34, 0.46) * 0.72) * (0.35 + 0.65 * ss(y, 0.04, 0.12)) * (1 - ss(y, 0.72, 0.8) * 0.7) + 0.02 * ss(-z, 0.34, 0.46), bald: [[0, 0.6, 0.49, 0.036]],
     col: (x, y, z) => { const ax = Math.abs(x), w = Math.max(1 - ss(y, 0.14, 0.2), ss(z, 0.12, 0.24) * (1 - ss(y + ax * 0.5, 0.48, 0.56)), (1 - ss(ax - (y < 0.66 ? (0.66 - y) * 0.45 : 0), 0.012, 0.03)) * ss(z, 0.28, 0.33) * (y > 0.5 ? 1 : 0), (1 - ss(ax, 0.14, 0.2)) * (1 - ss(y, 0.2, 0.25))); return mix(mix(foxy, snow, w), noseD, 1 - ss(H(x, y - 0.6, z - 0.49), 0.03, 0.045)); } },
-  cheese: { as: 'cat', h: 0.37, tint: [1.5, 1.42, 1.15], front: [0.33, 0.35, 0.33, 0.2, 0.36, 0.1], back: [-0.3, 0.38, -0.36, 0.17, -0.23, 0.13], neck: [0.5, 0.54, 0.6, 0.3], tail: [-0.37, 0.64], tile: 24, lie: 0.2, eye: [0.043, 0.636, 0.665, 0.016, '#d9a63a'],
+  cheese: { as: 'cat', h: 0.37, tint: [1.5, 1.42, 1.15], front: [0.33, 0.35, 0.33, 0.2, 0.36, 0.1], back: [-0.3, 0.38, -0.36, 0.17, -0.23, 0.13], neck: [0.5, 0.54, 0.6, 0.3], tail: [-0.37, 0.64], tile: 24, lie: 0.2, eye: [0.0465, 0.609, 0.643, 0.026],
     fur: (x, y, z) => 0.018 * (1 - ss(z, 0.52, 0.64) * 0.75) * (0.35 + 0.65 * ss(y, 0.04, 0.14)), bald: [[0, 0.575, 0.7, 0.025]], whisk: [0.035, 0.56, 0.68, 0.11, '#ffffff', 0.001] },
   meerkat: { h: 0.4, up: true, neck: [0.06, 0.8], tail: [0.0, 0.3], tile: 20, lie: 0, fur: (x, y, z) => 0.014 * (1 - ss(z, 0.14, 0.2) * ss(y, 0.8, 0.85) * 0.8) * (0.4 + 0.6 * ss(y, 0.03, 0.1)), bald: [[0, 0.91, 0.255, 0.03]] }
 });
+// 눈 [크기 배수, 홍채 색, 바깥으로 돌아간 각도, 묻는 정도, 눈꺼풀 색, 눈꺼풀이 내려온 정도, 눈을 납작하게(아몬드 모양)]. 눈 자리는 모형의 눈구멍에서 잰 값(SPEC 의 eye). 여기 없는 친구는 모형의 눈을 그대로 쓴다
+const EYES = {
+  cat: [1.55, '#b9812f', 0.3, 0.95, '#6f655b', 1.02], calico: [1.55, '#8f9f4c', 0.3, 0.95, '#d9d3ca', 1.0], tuxedo: [1.55, '#c79c34', 0.3, 0.95, '#1c1a1d', 1.0], siam: [1.55, '#4a90d6', 0.3, 0.95, '#3f2f27', 1.0], cheese: [1, '#b08f38', 0.2, 0, '#6e4526', 0],
+  corgi: [1, '#56301a', 0.25, 0, '#5a3a22', 0, 0.86], shiba: [1, '#56301a', 0.25, 0, '#4f2e1b', 0, 0.86], husky: [1.6, '#78b4e2', 0.5, 0.8, '#8b9097', 1.05], dachs: [1, '#633718', 0.3, 0, '#2b211c', 0, 0.86], bulldog: [1.25, '#5d351b', 0.42, 0.85, '#c9b8a8', 0.95]
+};
+const irisTex = (color) => {
+  const c = document.createElement('canvas'), n = 160; c.width = c.height = n; const x = c.getContext('2d'), h = n / 2, base = new THREE.Color(color), at = (k) => '#' + base.clone().multiplyScalar(k).getHexString(), dark = base.r + base.g + base.b < 0.25;
+  x.fillStyle = '#120c0a'; x.fillRect(0, 0, n, n); const g = x.createRadialGradient(h, h * 1.12, h * 0.1, h, h, h * 0.8); g.addColorStop(0, at(1.6)); g.addColorStop(0.55, at(1.15)); g.addColorStop(0.86, at(0.6)); g.addColorStop(1, '#120c0a'); x.fillStyle = g; x.beginPath(); x.arc(h, h, h * 0.8, 0, 7); x.fill();
+  for (let i = 0; i < 90; i++) { const a = i * 2.399, q = 0.4 + (i * 0.618 % 1) * 0.3; x.strokeStyle = i % 2 ? 'rgba(255,240,200,0.16)' : 'rgba(20,10,5,0.2)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(h + Math.cos(a) * h * 0.36, h + Math.sin(a) * h * 0.36); x.lineTo(h + Math.cos(a) * h * q, h + Math.sin(a) * h * q); x.stroke(); }   // 홍채 결
+  x.fillStyle = '#080506'; x.beginPath(); x.arc(h, h, h * (dark ? 0.5 : 0.49), 0, 7); x.fill();
+  x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.ellipse(h * 0.77, h * 0.74, h * 0.14, h * 0.11, -0.5, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,0.45)'; x.beginPath(); x.arc(h * 1.26, h * 1.34, h * 0.065, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+};
 const kitty = (o) => ({ ...SPEC.cat, as: 'cat', src: 'cat', ...o });
 Object.assign(SPEC, {
-  siam: kitty({ lum: 0.3, iris: '#5aa0ea', col: (x, y, z) => { const m = Math.max(1 - ss(H(x * 0.95, y - 0.665, z - 0.52), 0.1, 0.24), ss(y, 0.83, 0.9) * ss(Math.abs(x), 0.06, 0.12) * ss(z, 0.1, 0.16), 1 - ss(y, 0.08, 0.26), ss(-z, 0.42, 0.48) * ss(y, 0.6, 0.7)); return mix(mix(cream, seal, m * 0.94), noseD, 1 - ss(H(x, y - 0.655, z - 0.555), 0.014, 0.03)); } }),
-  tuxedo: kitty({ lum: 0.35, iris: '#d9b23c', col: (x, y, z) => { const ax = Math.abs(x), w = Math.max(ss(z, 0.14, 0.24) * (1 - ss(y + ax * 1.1, 0.56, 0.64)), blob(ax, y, z, [[0.04, 0.635, 0.5, 0.075]]), (1 - ss(ax * 1.6 + (y - 0.66) * 0.35, 0.02, 0.05)) * ss(z, 0.42, 0.46) * (1 - ss(y, 0.78, 0.84)), 1 - ss(y, 0.07, 0.11), (1 - ss(y, 0.27, 0.32)) * (1 - ss(ax, 0.08, 0.14)) * (z > -0.3 ? 1 : 0)); return mix(mix(black, snow, w), pink, 1 - ss(H(x, y - 0.655, z - 0.555), 0.014, 0.03)); } }),
-  calico: kitty({ lum: 0.35, iris: '#a3b85a', col: (x, y, z) => { const o = blob(x, y, z, [[0.13, 0.86, 0.3, 0.17], [-0.2, 0.55, -0.05, 0.16], [0.2, 0.45, -0.35, 0.16], [0, 0.95, -0.5, 0.2]]), k = blob(x, y, z, [[-0.16, 0.84, 0.28, 0.16], [0.16, 0.6, 0.05, 0.16], [-0.16, 0.5, -0.42, 0.17], [0, 0.75, -0.5, 0.1]]); return mix(mix(mix(snow, ginger, o), C('#2a2422'), k), pink, 1 - ss(H(x, y - 0.655, z - 0.555), 0.014, 0.03)); } })
+  siam: kitty({ lum: 0.3, col: (x, y, z) => { const m = Math.max(1 - ss(H(x * 0.95, y - 0.665, z - 0.52), 0.1, 0.24), ss(y, 0.83, 0.9) * ss(Math.abs(x), 0.06, 0.12) * ss(z, 0.1, 0.16), 1 - ss(y, 0.08, 0.26), ss(-z, 0.42, 0.48) * ss(y, 0.6, 0.7)); return mix(mix(cream, seal, m * 0.94), noseD, 1 - ss(H(x, y - 0.655, z - 0.555), 0.014, 0.03)); } }),
+  tuxedo: kitty({ lum: 0.35, col: (x, y, z) => { const ax = Math.abs(x), w = Math.max(ss(z, 0.14, 0.24) * (1 - ss(y + ax * 1.1, 0.56, 0.64)), blob(ax, y, z, [[0.04, 0.635, 0.5, 0.075]]), (1 - ss(ax * 1.6 + (y - 0.66) * 0.35, 0.02, 0.05)) * ss(z, 0.42, 0.46) * (1 - ss(y, 0.78, 0.84)), 1 - ss(y, 0.07, 0.11), (1 - ss(y, 0.27, 0.32)) * (1 - ss(ax, 0.08, 0.14)) * (z > -0.3 ? 1 : 0)); return mix(mix(black, snow, w), pink, 1 - ss(H(x, y - 0.655, z - 0.555), 0.014, 0.03)); } }),
+  calico: kitty({ lum: 0.35, col: (x, y, z) => { const o = blob(x, y, z, [[0.13, 0.86, 0.3, 0.17], [-0.2, 0.55, -0.05, 0.16], [0.2, 0.45, -0.35, 0.16], [0, 0.95, -0.5, 0.2]]), k = blob(x, y, z, [[-0.16, 0.84, 0.28, 0.16], [0.16, 0.6, 0.05, 0.16], [-0.16, 0.5, -0.42, 0.17], [0, 0.75, -0.5, 0.1]]); return mix(mix(mix(snow, ginger, o), C('#2a2422'), k), pink, 1 - ss(H(x, y - 0.655, z - 0.555), 0.014, 0.03)); } })
 });
 export const REAL_PETS = Object.keys(SPEC);
 const store = new Map(), get = (id) => { if (!store.has(id)) store.set(id, loadGLB(`/room/models/pet/${id}.glb`).catch(e => { store.delete(id); throw e; })); return store.get(id); };
@@ -121,12 +134,17 @@ export function makeRealPet(id) {
     const skel = new THREE.Skeleton(list, list.map(b => { const m = new THREE.Matrix4(); let q = b; const chain = []; while (q !== trunk) { chain.push(q); q = q.parent; } chain.reverse().forEach(c => m.multiply(new THREE.Matrix4().makeTranslation(c.position.x, c.position.y, c.position.z))); return m.invert(); })); own.push(skel);
     const eye = g.scene.getObjectByName('bare'), skin = g.scene.getObjectByName('skin');
     if (eye) { const p = eye.geometry.attributes.position, c = [0, 0, 0], v = new THREE.Vector3(); let r = 0, m = 0; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) { v.fromBufferAttribute(p, i); if (Q.shape) Q.shape(v); c[0] += v.x; c[1] += v.y; c[2] += v.z; m++; } c.forEach((q, i) => { c[i] = q / m; }); for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) { v.fromBufferAttribute(p, i); if (Q.shape) Q.shape(v); r = Math.max(r, Math.hypot(v.x - c[0], v.y - c[1], v.z - c[2])); } bald.push([...c, r * 1.05]); }
+    const O = EYES[id]; if (O) { const [x, y, z, r0] = Q.eye || bald[bald.length - 1]; bald.push([x, y, z, r0 * O[0] * 1.02]); }   // 새 눈 둘레는 털을 짧게
     const add = (src, mat, fur) => { const G = build(src, fur), m = new THREE.SkinnedMesh(G, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = false; own.push(G, mat); body.add(m); return m; };
-    const ball = (x, y, z, r, c) => { const G = new THREE.SphereGeometry(r, 18, 14), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.05 }); own.push(G, m); [-1, 1].forEach(k => { const q = new THREE.Mesh(G, m); q.position.set(k * x, y - ny, z - nz); head.add(q); }); };
+    // 눈: 홍채 그림을 입힌 큰 눈알을 얼굴 안쪽에 묻고, 그 뒤에 조금 더 큰 검은 눈알을 두어 눈가의 검은 테가 된다
+    const lens = (x, y, z, r0, [big, color, yaw, sink, lid, drop, flat = 1]) => {
+      const R1 = r0 * big, G = new THREE.SphereGeometry(R1, 26, 20), p = G.attributes.position, uv = G.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i) > 0 ? 0.5 + p.getX(i) / R1 / 2 : 0.01, p.getZ(i) > 0 ? 0.5 + p.getY(i) * flat / R1 / 2 : 0.01);
+      const t = irisTex(color), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.06, metalness: 0 }), k = new THREE.MeshStandardMaterial({ color: '#15100e', roughness: 0.55 }); const L = new THREE.SphereGeometry(R1 * 1.05, 26, 10, 0, Math.PI * 2, 0, drop), l = new THREE.MeshStandardMaterial({ color: lid, roughness: 0.9 }); own.push(G, t, m, k, L, l);
+      [-1, 1].forEach(q => { const e = new THREE.Group(), a = new THREE.Mesh(G, m), b = new THREE.Mesh(G, k), d = (R1 - r0) * sink; e.position.set(q * x, y - ny, z - nz); e.rotation.set(0, q * yaw, q * -0.12, 'YXZ'); a.position.z = -d; b.position.z = -d - R1 * 0.17; b.scale.set(1.1, 1.05, 1.02); const u = new THREE.Mesh(L, l); u.position.z = -d; e.scale.y = flat; if (drop) e.add(u); e.add(a, b); head.add(e); });
+    };
     const map = skin.material.map; if (map) map.anisotropy = 4; const fm = furMat(map, Q.lum); if (id === 'chick') fm.color.setRGB(1.35, 1.28, 0.95); if (Q.tint) fm.color.setRGB(...Q.tint); add(skin, fm, true);
-    if (eye) add(eye, new THREE.MeshStandardMaterial({ map: map && !Q.iris ? map : null, color: id === 'hamster' ? '#140d0a' : Q.iris || '#ffffff', roughness: 0.06, metalness: 0 }), false);
-    if (Q.iris) { const [x, y, z, r0] = bald[bald.length - 1], r = r0 * (Q.big || 1); if (Q.big) ball(x, y, z, r, Q.iris); ball(x + r * 0.16, y, z + r * 0.62, r * 0.47, '#0d0b0c'); }
-    if (Q.eye) { const [x, y, z, r, c] = Q.eye; ball(x, y, z, r, c || '#1c0f0a'); if (c) ball(x + r * 0.25, y, z + r * 0.42, r * 0.66, '#0d0b0c'); }
+    if (eye && !O) add(eye, new THREE.MeshStandardMaterial({ map: map || null, color: id === 'hamster' ? '#140d0a' : '#ffffff', roughness: 0.06, metalness: 0 }), false);
+    if (O) { const [x, y, z, r0] = Q.eye || bald[bald.length - 2]; lens(x, y, z, r0, O); }
     if (Q.whisk) { const [x, y, z, l] = Q.whisk, m = new THREE.MeshBasicMaterial({ color: id === 'rabbit' ? '#f3e6d6' : Q.whisk[4] || '#ffffff' }); own.push(m); [-1, 1].forEach(k => [-1, 0, 1].forEach(i => { const f = (a, b, c) => new THREE.Vector3(a, b - ny, c - nz), G = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([f(k * x, y + i * 0.014, z), f(k * (x + l * 0.55), y + i * 0.045 + 0.012, z - l * 0.1), f(k * (x + l), y + i * 0.08 - 0.02, z - l * 0.4)]), 8, Q.whisk[5] || 0.0016, 4); own.push(G); head.add(new THREE.Mesh(G, m)); })); }
     list.forEach((b, i) => b.rotation.copy(keep[i])); return R;
   }).catch(e => { console.warn('반려동물 모형을 못 받았어요', id, e); return R; });
