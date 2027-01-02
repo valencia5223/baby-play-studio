@@ -8,6 +8,7 @@
 //  - 진행 상황은 이 기기의 localStorage 에 저장된다 (aquariumData.js)
 // ═════════════════════════════════════════════════════════════════════════════
 import { drawPhotoFish, isPhotoFish, onFishPhoto, clearFish } from './fishPhotos.js';
+import { qualityOf, keepQuality } from './quality.js';
 import { tankReady, onTank, tankBack, tankFloor, tankDecor, clearTank } from './fishTank.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { VOICE, attachJosa } from './voiceLines.js';
@@ -2295,7 +2296,7 @@ export default function AquariumGame({ audio, speak, room = false, back = null }
     const offline = catchUpOffline(game);
     saveGame(game);   // 꺼둔 동안 생긴 변화(아픔·성장)를 바로 저장
     const s = {
-      game, W: 0, H: 0, dpr: 1, t: 0, k: 1, quality: 1, slow: 0, qLevel: crowdLevel(game.fish.length),
+      game, W: 0, H: 0, dpr: 1, t: 0, k: 1, quality: 1, slow: 0, qLevel: Math.max(crowdLevel(game.fish.length), qualityOf('aqua', DPR_STEPS.length - 1)),
       surface: 0, surfaceBase: 0, floor: 0, gravelH: 60,
       rt: {}, decorRt: {},
       food: [], bubbles: [], sand: [], splash: [], shells: [], ripples: [], pops: [], pearls: [], drops: [], algae: [],
@@ -4020,10 +4021,10 @@ export default function AquariumGame({ audio, speak, room = false, back = null }
         if (s.slowFx > 3) s.fx = 0;
       }
       // 해상도는 단계적으로: 프레임이 계속 늦으면 한 단계씩 낮추고(2 → 1.6 → 1.3 → 1배), 개체가 많아지면 미리 낮춘다
-      s.slow = dt > 0.026 ? s.slow + 1 : Math.max(0, s.slow - 2);
+      s.slow = dt > 0.026 ? s.slow + dt * 60 : Math.max(0, s.slow - 2);
       const crowd = crowdLevel(game.fish.length);
       if ((s.slow > 90 || crowd > s.qLevel) && s.qLevel < DPR_STEPS.length - 1) {
-        s.qLevel = Math.max(s.qLevel + (s.slow > 90 ? 1 : 0), crowd); s.slow = 0; s.quality = s.qLevel ? 0.6 : 1; resize();
+        const tired = s.slow > 90; s.qLevel = Math.max(s.qLevel + (tired ? 1 : 0), crowd); if (tired) keepQuality('aqua', s.qLevel); s.slow = 0; s.quality = s.qLevel ? 0.6 : 1; resize();
       }
       s.tilt.x += (s.tiltRaw.x - s.tilt.x) * Math.min(1, dt * 4);
       s.tilt.y += (s.tiltRaw.y - s.tilt.y) * Math.min(1, dt * 4);

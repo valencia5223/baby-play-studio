@@ -7,7 +7,7 @@ import { glb, sit, lawnTex, brickUV, brickSkin, grassBlades } from './realYard.j
 
 const PI = Math.PI, black = () => std('#232528', 0.5, { metalness: 0.45 }), steel = () => std('#b4b8bd', 0.3, { metalness: 0.92 });
 // 두 점 사이에 늘어진 전구 줄
-const garland = (g, a, b, n, wire, bulb, cap) => {
+export const garland = (g, a, b, n, wire, bulb, cap) => {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), at = (k) => { const p = A.clone().lerp(B, k); p.y -= Math.sin(k * PI) * 0.2; return p; }, c = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => at(i / 8)));
   put(g, new THREE.TubeGeometry(c, 28, 0.006, 5), wire, 0, 0, 0).castShadow = false; for (let i = 1; i < n; i++) { const p = at(i / n); put(g, cyl(0.013, 0.013, 0.04, 8), cap, p.x, p.y - 0.022, p.z).castShadow = false; put(g, new THREE.SphereGeometry(0.03, 12, 9), bulb, p.x, p.y - 0.064, p.z).castShadow = false; }
 };
@@ -69,7 +69,7 @@ export function townFront({ left, u, root, x, keeps, white, solid, block, spot, 
   const t = hexT(); t.repeat.set(1.1, 1.75); const hall = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.36), std('#ffffff', 0.42, { map: t, polygonOffset: true, polygonOffsetFactor: -1.2 })); hall.rotation.x = -PI / 2; hall.position.set(x + 0.43, 0.002, -u); hall.receiveShadow = true; root.add(hall); put(root, new THREE.BoxGeometry(0.02, 0.012, 1.36), m, x + 0.87, 0.006, -u);
   const mat = new THREE.Mesh(rbox(0.46, 0.014, 0.74, 0.005), fabric('#6f7b80')); mat.position.set(x + 0.4, 0.009, -u); mat.receiveShadow = true; root.add(mat); keeps.push({ x: x + 0.3, z: -u, hw: 0.28, hd: 0.42 });
   // 신발 벤치: 나무 살 벽 · 옷걸이 · 아기 신발
-  const [bz, W] = home.town.bench, v = -bz, oak = scanned('oak', '#d2b48d', 0.55, 0.9, 1), deep = std('#5a4836', 0.9), F = spot('l', bz), brass = std('#b8935a', 0.35, { metalness: 0.85 });
+  const [bz, W] = (home.town || home.villa).bench, v = -bz, oak = scanned('oak', '#d2b48d', 0.55, 0.9, 1), deep = std('#5a4836', 0.9), F = spot('l', bz), brass = std('#b8935a', 0.35, { metalness: 0.85 });
   put(left, new THREE.BoxGeometry(W, 1.72, 0.014), deep, v, 0.95, 0.008); const n = Math.round(W / 0.05); for (let i = 0; i < n; i++) put(left, new THREE.BoxGeometry(0.03, 1.72, 0.02), oak, v - W / 2 + W / n * (i + 0.5), 0.95, 0.024);
   put(left, rbox(W, 0.05, 0.38, 0.008), oak, v, 0.42, 0.2); [-1, 1].forEach(k => put(left, rbox(0.04, 0.4, 0.36, 0.006), oak, v + k * (W / 2 - 0.02), 0.2, 0.19)); put(left, rbox(W - 0.08, 0.025, 0.34, 0.005), oak, v, 0.15, 0.19); put(left, rbox(W - 0.1, 0.05, 0.34, 0.022), fabric('#c9c3b6'), v, 0.468, 0.2);
   [-0.36, -0.12, 0.12, 0.36].forEach(k => { put(left, cyl(0.016, 0.016, 0.02, 16), brass, v + k * W, 1.42, 0.045, [PI / 2, 0, 0]); put(left, cyl(0.007, 0.007, 0.06, 10), brass, v + k * W, 1.42, 0.07, [PI / 2, 0, 0]); put(left, new THREE.SphereGeometry(0.014, 12, 8), brass, v + k * W, 1.42, 0.1); });
@@ -91,7 +91,7 @@ const marbleT = () => canvasTex(1024, 512, (c, w, h) => {
 });
 export function townIsland({ root, home, h, solids }) {
   const [x, z, K] = home.island, g = new THREE.Group(), D = 0.72, W = K + 0.1; g.position.set(x, 0, z); root.add(g);
-  const mt = marbleT(), top = std('#ffffff', 0.2, { map: mt }), body = std('#50625a', 0.5), dark = black(), brass = std('#b8935a', 0.32, { metalness: 0.88 }), oak = scanned('oak', '#c9a77e', 0.55, 0.9, 1); top.userData.box = 1.5;
+  const mt = marbleT(), top = std('#ffffff', 0.2, { map: mt }), body = std(home.isle || '#50625a', 0.5), dark = black(), brass = std('#b8935a', 0.32, { metalness: 0.88 }), oak = scanned('oak', '#c9a77e', 0.55, 0.9, 1); top.userData.box = 1.5;
   put(g, rbox(W, 0.045, D, 0.006), top, 0, 0.88, 0); [-1, 1].forEach(k => put(g, rbox(0.045, 0.86, D, 0.006), top, k * (W / 2 - 0.0225), 0.43, 0));
   put(g, new THREE.BoxGeometry(W - 0.09, 0.78, 0.44), body, 0, 0.47, -0.08); put(g, new THREE.BoxGeometry(W - 0.09, 0.08, 0.4), dark, 0, 0.04, -0.08);
   const n = Math.round(K / 0.5), w = (W - 0.1) / n; for (let i = 0; i < n; i++) { const a = -W / 2 + 0.05 + w * (i + 0.5); [[-0.302, -1], [0.142, 1]].forEach(([q, s]) => { put(g, rbox(w - 0.008, 0.74, 0.016, 0.003), body, a, 0.47, q); [[0, 0.33, w - 0.1, 0.012], [0, -0.33, w - 0.1, 0.012], [-(w / 2 - 0.05), 0, 0.012, 0.66], [w / 2 - 0.05, 0, 0.012, 0.66]].forEach(([e, f, l, t]) => put(g, new THREE.BoxGeometry(l, t, 0.008), body, a + e, 0.47 + f, q + s * 0.01)); }); put(g, rbox(0.1, 0.012, 0.014, 0.004), brass, a, 0.76, -0.325); }

@@ -9,6 +9,7 @@ import { mergeStatic } from './advMerge.js';
 const PI = Math.PI, store = new Map();
 export const glb = (n) => { if (!store.has(n)) store.set(n, loadGLB(`/room/models/yard/${n}.glb`).then(g => g.scene).catch(e => { store.delete(n); console.warn('마당 모형을 못 받았어요', n, e); return null; })); return store.get(n); };
 const iron = () => std('#26282b', 0.55, { metalness: 0.5 });
+export const dropYard = () => store.clear();   // 이사할 때: 다음에 쓸 때 다시 불러온다
 let lawnT = null, paveT = null;
 export const lawnTex = () => lawnT || (lawnT = canvasTex(512, 512, (c, w, h) => {
   const r = rnd(5); c.fillStyle = '#5f7a38'; c.fillRect(0, 0, w, h);

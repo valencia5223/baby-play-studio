@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { loadGLB } from './glbImages.js';
 import { furTex } from './petModel.js';
 
+// 한 집에 여럿이 살 때(HERD 마리 넘게): 가까이 보는 친구만 털을 다 그리고, 나머지는 한 겹씩 걸러 그린다
+export const herd = { n: 0, pick: null }; const HERD = 6;
 const ss = THREE.MathUtils.smoothstep, SH = 9, C = (h) => new THREE.Color(h), mix = (a, b, k) => a.clone().lerp(b, Math.min(1, Math.max(0, k)));
 // leg: [어깨·엉덩이 z, y, 무릎 z, y, 발 z, 굵기] · bald: 털이 없는 곳 [|x|, y, z, 반지름] · fur: 털 길이(키에 대한 비율) · tile: 털의 촘촘함
 const gold = C('#bb7c42'), deep = C('#8f5a30'), white = C('#fffaf0'), pink = C('#eeb0a6');
@@ -128,14 +130,15 @@ export function makeRealPet(id) {
     }
     const G = new THREE.BufferGeometry(), F = (a, s) => new THREE.Float32BufferAttribute(a, s); G.setAttribute('position', F(o.p, 3)); G.setAttribute('normal', F(o.n, 3)); G.setAttribute('uv', F(o.u, 2)); G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(o.si, 4)); G.setAttribute('skinWeight', F(o.sw, 4)); if (fur) { G.setAttribute('fuv', F(o.f, 2)); G.setAttribute('sh', F(o.s, 2)); } if (cols) G.setAttribute('color', F(o.c, 3)); G.setIndex(o.ix); return G;
   };
-  const bald = [...Q.bald];
+  const bald = [...Q.bald]; let coat = null;
+  const thin = () => { const want = herd.n > HERD && herd.pick !== id; if (coat && coat.lite !== want) { coat.lite = want; coat.G.setIndex(want ? coat.few : coat.all); } };
   R.ready = get(Q.src || id).then(g => {
     if (dead) return R; root.updateMatrixWorld(true); const keep = list.map(b => b.rotation.clone()); list.forEach(b => b.rotation.set(0, 0, 0)); trunk.updateMatrixWorld(true);
     const skel = new THREE.Skeleton(list, list.map(b => { const m = new THREE.Matrix4(); let q = b; const chain = []; while (q !== trunk) { chain.push(q); q = q.parent; } chain.reverse().forEach(c => m.multiply(new THREE.Matrix4().makeTranslation(c.position.x, c.position.y, c.position.z))); return m.invert(); })); own.push(skel);
     const eye = g.scene.getObjectByName('bare'), skin = g.scene.getObjectByName('skin');
     if (eye) { const p = eye.geometry.attributes.position, c = [0, 0, 0], v = new THREE.Vector3(); let r = 0, m = 0; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) { v.fromBufferAttribute(p, i); if (Q.shape) Q.shape(v); c[0] += v.x; c[1] += v.y; c[2] += v.z; m++; } c.forEach((q, i) => { c[i] = q / m; }); for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) { v.fromBufferAttribute(p, i); if (Q.shape) Q.shape(v); r = Math.max(r, Math.hypot(v.x - c[0], v.y - c[1], v.z - c[2])); } bald.push([...c, r * 1.05]); }
     const O = EYES[id]; if (O) { const [x, y, z, r0] = Q.eye || bald[bald.length - 1]; bald.push([x, y, z, r0 * O[0] * 1.02]); }   // 새 눈 둘레는 털을 짧게
-    const add = (src, mat, fur) => { const G = build(src, fur), m = new THREE.SkinnedMesh(G, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = false; own.push(G, mat); body.add(m); return m; };
+    const add = (src, mat, fur) => { const G = build(src, fur), m = new THREE.SkinnedMesh(G, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = false; own.push(G, mat); body.add(m); if (fur) { const all = G.index, one = all.count / SH, few = new all.array.constructor(one * Math.ceil(SH / 2)); for (let k = 0; k * 2 < SH; k++) few.set(all.array.subarray(k * 2 * one, (k * 2 + 1) * one), k * one); coat = { G, all, few: new THREE.BufferAttribute(few, 1), lite: false }; } return m; };
     // 눈: 홍채 그림을 입힌 큰 눈알을 얼굴 안쪽에 묻고, 그 뒤에 조금 더 큰 검은 눈알을 두어 눈가의 검은 테가 된다
     const lens = (x, y, z, r0, [big, color, yaw, sink, lid, drop, flat = 1]) => {
       const R1 = r0 * big, G = new THREE.SphereGeometry(R1, 26, 20), p = G.attributes.position, uv = G.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i) > 0 ? 0.5 + p.getX(i) / R1 / 2 : 0.01, p.getZ(i) > 0 ? 0.5 + p.getY(i) * flat / R1 / 2 : 0.01);
@@ -153,6 +156,7 @@ export function makeRealPet(id) {
   const turn = Math.random() * 9; let look = 0, lean = 0;
   // 미어캣: 가만히 있을 때는 두 발로 서서 두리번두리번, 걷거나 잘 때는 몸을 숙여 네 발로
   const stand = (t, dt, s) => {
+    thin();
     const go = Math.min(1, s.trot), lo = s.lo; lean += (Math.max(go, lo) - lean) * Math.min(1, dt * 6); const L = lean * 1.42, a = s.phase;
     look += (Math.max(-1, Math.min(1, Math.sin(t * 0.55 + turn) * 1.5 + Math.sin(t * 1.3 + turn) * 0.5)) * (1 - lean) - look) * Math.min(1, dt * 5);
     trunk.position.set(0, -h * (0.05 * lean + 0.17 * lo), -h * 0.12 * lean); spine.rotation.set(L + s.nod * 0.4 * (1 - lean), look * 0.25, 0); head.rotation.set(-L * 0.88 + s.nod + lo * 0.35, look * 0.75, Math.sin(t * 1.3 + turn) * 0.04);
@@ -160,6 +164,7 @@ export function makeRealPet(id) {
     tail.rotation.set(lean * 0.5 - lo * 0.35, Math.sin(t * 1.7 + turn) * 0.16, 0); tip.rotation.set(lean * 0.25, Math.sin(t * 1.7 + turn - 0.8) * 0.2, 0); const br = 1 + Math.sin(t * 2.6 + turn) * 0.006; trunk.scale.set(h * br, h * br, h);
   };
   R.pose = Q.up ? stand : (t, dt, s) => {
+    thin();
     const go = Math.min(1, s.trot), sit = Math.min(1, -s.tl / 0.55), lo = s.lo, set = (i, a, b) => { legs[i].rotation.x = a; if (knees[i]) knees[i].rotation.x = b; };
     if (Q.two) legs.forEach((l, i) => { const a = s.phase + i * Math.PI; l.rotation.x = Math.sin(a) * 0.7 * go - lo * 1.3; });
     else if (Q.hop) { const a = s.phase, k = Math.sin(a) * go; [0, 1].forEach(i => set(i, Q.rest * (1 - go * 0.5) - k * 0.55 - s.tl - lo * 0.9, Math.max(0, Math.cos(a)) * 0.5 * go)); [2, 3].forEach(i => set(i, k * 0.55 - s.tl * 0.9, Math.max(0, -k) * 0.5)); trunk.rotation.x = -Math.cos(a) * 0.13 * go; }

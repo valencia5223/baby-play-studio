@@ -10,6 +10,7 @@
 //  - 음성은 남성 아나운서 MP3 (VOICE.shop*, npm run voices)
 // ═════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useRef, useState } from 'react';
+import { qualityOf, keepQuality } from './quality.js';
 import { KITCHEN_GUESTS, GUEST_BY_ID } from './kitchenData.js';
 import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.jsx';
 import { drawYunaClerk } from './DanceGame.jsx';
@@ -116,7 +117,7 @@ function gdKiwi(c, u) {
 // 간식은 요리 놀이의 완성 그림, 포장 상품은 martArt.js
 const dish = (id) => (c, u) => { c.save(); c.scale(u * 2.3 / 150, u * 2.3 / 150); c.translate(-75, -60); drawMenuDish(c, id); c.restore(); };
 const OWN_FN = { tomato: gdTomato, apple: gdApple, egg: gdEgg, ...MART_FN, ...Object.fromEntries(COOK_IDS.map(id => [id, dish(menuOf(id))])) };
-const slow = { ms: 17, t: 0, cap: 2 };   // 한 화면 그리는 데 걸리는 시간(평균)과 지금 화질 (2 → 1.6 → 1.3배)
+const slow = { ms: 17, t: 0, cap: [2, 1.6, 1.3][qualityOf('mart', 2)] };   // 한 화면 그리는 데 걸리는 시간(평균)과 지금 화질 (2 → 1.6 → 1.3배)
 let martName = '유나마트';   // 봉투에 쓰는 이름 (가게 크기마다 다르다)
 function drawGood(ctx, id, x, y, r, rot = 0, alpha = 1) {
   if (!OWN_FN[id]) {
@@ -1192,7 +1193,7 @@ function Mart({ audio, speak, active, act }) {
       if (!g || !cv) { raf = requestAnimationFrame(loop); return; }
       cleared = false; if (shown !== cv) { freeCanvas(shown); shown = cv; } cv.__g = g;   // 요리하고 돌아오면 화면이 새로 생긴다: 예전 것은 비운다
       const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now; g.t = (now - t0) / 1000; const t = g.t;
-      if (gap < 250 && gap > 0) { slow.ms += (gap - slow.ms) * 0.03; if (slow.ms < 27) slow.t = now; else if (now - slow.t > 2500 && slow.cap > 1.3) { slow.cap = slow.cap > 1.6 ? 1.6 : 1.3; slow.t = now; slow.ms = 17; } }   // 계속 버벅이면 화질을 한 단계 낮춘다
+      if (gap < 250 && gap > 0) { slow.ms += (gap - slow.ms) * 0.03; if (slow.ms < 27) slow.t = now; else if (now - slow.t > 2500 && slow.cap > 1.3) { slow.cap = slow.cap > 1.6 ? 1.6 : 1.3; keepQuality('mart', slow.cap > 1.3 ? 1 : 2); slow.t = now; slow.ms = 17; } }   // 계속 버벅이면 화질을 한 단계 낮춘다
       const dpr = Math.min(window.devicePixelRatio || 1, slow.cap), W0 = cv.clientWidth, H = cv.clientHeight;
       if (W0 > 0 && H > 0 && !g.cook) {
         if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H * dpr); }

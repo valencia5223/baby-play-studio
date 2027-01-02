@@ -212,24 +212,44 @@ class BabySoundEngine {
   //    (<audio> 로 트는 동물 울음소리·동요는 나는데 Web Audio 소리만 안 남) →
   //    지난 터치에서 깨웠는데도 아직 멈춰 있으면, 이번 터치 안에서 새로 만든다
   //    (한 번 탭하면 touchstart·pointerdown·click 이 모두 오므로, 깨우기를 시도하고 0.6초 넘게 지난 뒤의 터치에서만 새로 만든다)
-  onUserGesture() {
+  //    (아이패드는 손을 대는 순간(touchstart·pointerdown)은 '사용자 동작'으로 치지 않고 손을 뗄 때(touchend·click)만 쳐 준다.
+  //     끌어서 노는 화면에서는 click 이 아예 안 올 수 있어 touchend 도 꼭 들어야 한다)
+  onUserGesture(e) {
     this.init();
+    if (e && (e.type === 'touchstart' || (e.type === 'pointerdown' && e.pointerType !== 'mouse'))) return;
+    if (!this.gestured) { this.gestured = true; window.dispatchEvent(new Event('bps-sound-ready')); }
+    this._playPending();
     if (this.elementMode) this._unlockFxPool();   // 효과음용 <audio> 를 터치 안에서 깨워 둔다
     const ctx = this.ctx;
     const now = Date.now();
     // 'running' 이라는데 시계가 멈춰 있으면(아이패드에서 가끔) 죽은 것 → 아래에서 새로 만든다
     const C = this.clock, stuck = !!ctx && ctx.state === 'running' && !!C && C.ctx === ctx && now - C.at > 600 && ctx.currentTime === C.t;
     if (ctx && (!C || C.ctx !== ctx || now - C.at > 600)) this.clock = { ctx, at: now, t: ctx.currentTime };
-    if (!ctx || (ctx.state === 'running' && !stuck)) { this.wakeTry = null; return; }
-    if (stuck) this.wakeTry = { ctx, at: 0 };
+    if (!ctx || (ctx.state === 'running' && !stuck && !this.suspect)) { this.wakeTry = null; return; }
+    if (stuck || this.suspect) this.wakeTry = { ctx, at: 0 };
     if (!this.wakeTry || this.wakeTry.ctx !== ctx) { this.wakeTry = { ctx, at: now }; return; }   // init() 이 방금 resume() 을 불렀다
     if (now - this.wakeTry.at < 600) return;
-    try { ctx.close().catch(() => { }); } catch (e) { }
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    this._renewCtx();
+  }
+  _renewCtx() {
+    const old = this.ctx, AudioCtx = window.AudioContext || window.webkitAudioContext; this.suspect = false;
+    try { if (old) old.close().catch(() => { }); } catch (e) { }
     try { this.ctx = new AudioCtx(); } catch (e) { this.ctx = null; this.wakeTry = null; return; }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
-    this.wakeTry = { ctx: this.ctx, at: now };
+    this.wakeTry = { ctx: this.ctx, at: Date.now() };
     if (this.ambUrl) this.startAmbience(this.ambUrl, this.ambVol);   // 새로 만든 AudioContext 에서 배경 소리를 다시 잇는다
+  }
+  // 🖤 아이패드는 메모리가 모자라면 그래픽을 껐다 켠다(화면이 잠깐 검어짐). 소리도 같은 곳에서 나가기 때문에 AudioContext 가
+  //    'running' 인 채로 벙어리가 된다 → 다음에 손을 뗄 때 새로 만든다. 시계까지 멈췄으면 기다리지 않고 바로 만든다
+  graphicsLost() {
+    const ctx = this.ctx; if (!ctx) return; this.suspect = true; this.isAudioUnlocked = false; this.fxPoolUnlocked = false;
+    const t = ctx.currentTime; setTimeout(() => { if (this.ctx === ctx && this.suspect && (ctx.state !== 'running' || ctx.currentTime === t)) this._renewCtx(); }, 700);
+  }
+  // 🔔 첫 터치 전에는 브라우저가 소리를 막는다. 그때 막힌 안내 음성을 버리지 않고 두었다가 처음 만졌을 때 들려준다 (그 사이 새 음성이 나오면 그만둠)
+  _playPending() {
+    const p = this.pending; if (!p) return; this.pending = null; let n = 0;
+    const go = () => { if (this.voicePlayToken !== p.token || this.sceneEpoch !== p.epoch) return; if (this.elementMode || (this.ctx && this.ctx.state === 'running')) this.playVoiceClip(p.url, p.fallbackFn); else if (++n < 15) setTimeout(go, 100); else this.pending = p; };
+    setTimeout(go, 120);
   }
 
   // 📱 iOS Safari AudioContext가 suspended 상태일 때 resume 완료 후 반환 (깨어나지 않아도 0.4초 넘게 기다리지 않음)
@@ -494,6 +514,8 @@ class BabySoundEngine {
       this._playBufferDirect(buf, token);
     } else if (await this._playUrlViaElement(url, token)) {
       // Web Audio 가 멈춰 있어도 <audio> 로 들려줌
+    } else if (!this.gestured) {   // 아직 화면을 한 번도 안 만짐: 처음 만졌을 때 들려준다
+      if (this.voicePlayToken === token) this.pending = { url, token, epoch: this.sceneEpoch, fallbackFn };
     } else if (fallbackFn && this.voicePlayToken === token) {
       fallbackFn();
     }
@@ -4060,18 +4082,22 @@ export default function App() {
     preloadFeedRoundVoices(feedRound);
 
     // 📱 iOS Safari 전역 제스처 언락 (화면 아무 곳이나 탭하면 Web Audio 즉시 활성화)
-    const handleGlobalUnlock = () => {
-      audioEngine.onUserGesture();
+    const handleGlobalUnlock = (e) => {
+      audioEngine.onUserGesture(e);
     };
-    window.addEventListener('touchstart', handleGlobalUnlock, { passive: true });
-    window.addEventListener('pointerdown', handleGlobalUnlock, { passive: true });
-    window.addEventListener('click', handleGlobalUnlock, { passive: true });
+    const acts = ['touchstart', 'pointerdown', 'touchend', 'click'], lost = () => audioEngine.graphicsLost();   // 놀이가 이벤트를 막아도 듣도록 capture 로
+    acts.forEach(k => window.addEventListener(k, handleGlobalUnlock, { passive: true, capture: true })); window.addEventListener('webglcontextlost', lost, true);
 
     return () => {
-      window.removeEventListener('touchstart', handleGlobalUnlock);
-      window.removeEventListener('pointerdown', handleGlobalUnlock);
-      window.removeEventListener('click', handleGlobalUnlock);
+      acts.forEach(k => window.removeEventListener(k, handleGlobalUnlock, true)); window.removeEventListener('webglcontextlost', lost, true);
     };
+  }, []);
+
+  // 첫 터치 전에는 소리가 막혀 있다: 화면을 만지라고 알려 준다
+  const [needTap, setNeedTap] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => { if (!audioEngine.gestured && !(audioEngine.ctx && audioEngine.ctx.state === 'running')) setNeedTap(true); }, 900), ok = () => { clearTimeout(t); setNeedTap(false); };
+    window.addEventListener('bps-sound-ready', ok); return () => { clearTimeout(t); window.removeEventListener('bps-sound-ready', ok); };
   }, []);
 
   // 동요는 탭을 바꿔도 계속 나온다 (상단 미니 플레이어로 어디서든 멈추고 넘길 수 있다)
@@ -4428,6 +4454,7 @@ export default function App() {
       display: 'flex', flexDirection: 'column', alignItems: 'center', userSelect: 'none',
       overflow: 'hidden', overscrollBehavior: 'none', touchAction: 'none'
     }}>
+      {needTap && soundEnabled && <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(22px + env(safe-area-inset-bottom))', zIndex: 9999, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}><div style={{ background: '#1e2a4a', color: '#fff', fontWeight: 800, fontSize: '1.15rem', padding: '0.8rem 1.5rem', borderRadius: 999, boxShadow: '0 8px 24px rgba(20,30,60,0.28)' }}>👆 화면을 누르면 소리가 나요</div></div>}
       {/* 헤더 (12.9인치 규격에 딱 맞는 컴팩트 레이아웃) */}
       <header className="bps-header" style={{
         width: '100%', maxWidth: '1366px', minHeight: '80px',

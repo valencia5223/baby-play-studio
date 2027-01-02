@@ -66,6 +66,8 @@ Wikimedia Commons에서 받아 800px 이하로 줄여 사용한 사진들이다.
 
 `models/real/*.glb` (청주 사직 푸르지오캐슬·양평 마당 있는 집의 가구): [Amazon Berkeley Objects (ABO)](https://amazon-berkeley-objects.s3.amazonaws.com/index.html), © Amazon.com, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 면 수와 그림 크기를 줄이고 색·크기를 바꿔 씀. 모델 번호: bedSingle B07H8V14CZ, bedQueen B07B4SCPNQ, sofa B07BW8P2F7, beanbag B07TP4SSTZ, chair B0814TQX2N, kidsTable B07YBHB9QS, oval B01M4OYBOI, desk B07K6S2G6J, nightstand B07S62NQFY, toyShelf B07PJTHFFW, wardrobe B07H8V7P3H, tvStand B07VHNMRY8, globeLamp B082XLWY2S, planter B0831PZJ8X
 
+`tex/view_jeju.jpg`: [Hyeopjae Beach Scenery.jpg](https://commons.wikimedia.org/wiki/File:Hyeopjae_Beach_Scenery.jpg), Lcarrion88, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). 바다와 비양도 쪽을 잘라 밝기를 조절함(제주 별장 창밖, 이 그림도 같은 라이선스)
+
 `tex/view_haeundae.jpg`: [Haeundae Beach.jpg](https://commons.wikimedia.org/wiki/File:Haeundae_Beach.jpg), SJ Yang, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). 위아래를 자르고 밝기를 조절함(엘시티 창밖)
 
 `tex/view_tokyo.jpg`: [Skyscrapers of Shinjuku 2009 January (revised).jpg](https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January_(revised).jpg), Morio, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 후지산 쪽을 잘라 밝기를 조절함(도쿄 집 창밖)

@@ -11,7 +11,8 @@ import { realItem } from './realFurniture.js';
 import { japan, shojiPanel } from './japanHome.js';
 import { REAL_SKIN, soften, wallShade, floorShade, oakDoor, realKitchen, realBath, realFront, smallThings } from './realHome.js';
 import { townTerrace, glassWall, glassDoor, nightGlow, townFront, townIsland } from './townHome.js';
-import { makeYard, woodFront, realFire, realTub, yardReady } from './realYard.js';
+import { villaDeck, villaPool, holedPlane, poolHole, poolGlow, surfboard } from './villaHome.js';
+import { makeYard, woodFront, realFire, realTub, yardReady, dropYard } from './realYard.js';
 
 // ── 모형 불러오기 ──
 const protos = new Map();
@@ -42,6 +43,19 @@ export function loadItem(id, real = false) {   // real: 실사 집의 가구 (re
     return { obj: inner, w: size.x, h: size.y, d: size.z, ud: obj.userData };
   })();
   job.catch(() => protos.delete(key)); protos.set(key, job); return job;
+}
+// ── 이사할 때 그래픽 메모리 비우기 ──
+//  재질을 dispose() 해도 겉그림은 그대로 남는다. 예전에는 이사할 때마다 쌓여서 아이패드가 그래픽을 껐다 켰고(검은 화면), 소리까지 끊겼다
+//  겉그림은 다시 쓸 때 저절로 새로 올라가므로 함께 쓰는 것을 비워도 괜찮다
+const wipe = (root, seen = new Set()) => root.traverse(o => {
+  if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose();
+  [].concat(o.material || []).forEach(m => { if (seen.has(m)) return; seen.add(m); Object.values(m).forEach(t => { if (t && t.isTexture && !t.isRenderTargetTexture) t.dispose(); }); m.dispose(); });
+  (o.userData.lit || []).forEach(t => t.dispose());
+});
+// 새 집에 없는 가구의 원본을 버린다 (ids: 남길 가구)
+export function trimItems(ids, real) {
+  const keep = new Set(ids.map(id => (real ? `${id}*` : id)));
+  [...protos].forEach(([k, job]) => { if (keep.has(k)) return; protos.delete(k); job.then(p => wipe(p.obj)).catch(() => { }); });
 }
 // 화면에 놓을 복사본. 켜고 끄는 것(TV 화면·전등갓)은 재질을 따로 가진다
 export async function spawnItem(id, real) {
@@ -137,12 +151,13 @@ export async function buildHome(home) {
   const { w, d, h } = home, root = new THREE.Group(), T = 0.14, solids = [], keeps = [], FENCE = 0.62, dz = home.door[1], blocks = { b: [], l: [], f: [], r: [] }, sides = {}, doors = [];
   const shade = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const ghost = (m) => { m.userData.ghost = true; m.renderOrder = 2; return m; }, veil = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, depthWrite: false }), edge = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.28, depthWrite: false }), rimM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false });
-  const old = home.style === 'old', neo = home.style === 'new', real = !!home.real, jp = home.jp, white = std(jp ? '#d6b384' : old ? '#8a4f36' : '#f8f6f1', 0.5), cap = std(neo ? '#c9ced6' : '#d9d4cb', 0.9), frame = home.lattice ? std('#7a4a2b', 0.6) : std(old ? '#8a4f36' : neo ? '#3d4658' : home.town ? '#26282b' : '#fbf9f5', 0.45);   // 구축은 체리색 나무, 신축은 짙은 금속 창틀
-  const parts = { wall: [], floor: null }, yard = real && (home.rooms || []).find(q => q.out && q.floor === 'grass'), look = home.look, town = home.town, deck = town && home.rooms.find(q => q.out); if (yard || deck) await yardReady();   // 잔디 마당이 있는 실사 집
+  const old = home.style === 'old', neo = home.style === 'new', real = !!home.real, jp = home.jp, white = std(jp ? '#d6b384' : old ? '#8a4f36' : '#f8f6f1', 0.5), cap = std(neo ? '#c9ced6' : '#d9d4cb', 0.9), frame = home.lattice ? std('#7a4a2b', 0.6) : std(old ? '#8a4f36' : neo ? '#3d4658' : home.town || home.villa ? '#26282b' : '#fbf9f5', 0.45);   // 구축은 체리색 나무, 신축은 짙은 금속 창틀
+  const parts = { wall: [], floor: null }, yard = real && (home.rooms || []).find(q => q.out && q.floor === 'grass'), look = home.look, town = home.town, villa = home.villa, deck = (town || villa) && home.rooms.find(q => q.out); if (yard || deck) await yardReady();   // 잔디 마당이 있는 실사 집
 
   // 바닥 판
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), std('#c9a77f')); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor); parts.floor = floor;
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(w + T * 2, 0.16, d + T * 2), cap); slab.position.set(0, -0.082, 0); slab.receiveShadow = true; root.add(slab);
+  const floor = new THREE.Mesh(villa ? holedPlane(w, d, poolHole(home)) : new THREE.PlaneGeometry(w, d), std('#c9a77f')); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor); parts.floor = floor;
+  const base = (x0, z0, x1, z1, H) => { const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, H, z1 - z0), cap); slab.position.set((x0 + x1) / 2, -0.002 - H / 2, (z0 + z1) / 2); slab.receiveShadow = true; root.add(slab); }, E = w / 2 + T, F0 = d / 2 + T;
+  if (villa) { const [a, b, c, e] = poolHole(home); base(-E, -F0, E, b, 0.42); base(-E, e, E, F0, 0.42); base(-E, b, a, e, 0.42); base(c, b, E, e, 0.42); } else base(-E, -F0, E, F0, 0.16);   // 수영장이 파인 집은 받침이 두껍다
 
   // 바깥벽 side 의 u 자리(뒤·앞벽은 x, 옆벽은 z)에 붙는 붙박이의 틀. 안쪽을 보고 선 채 x 는 벽을 따라, z 는 방 안으로
   const spot = (side, u) => ({ side, u, x: side === 'l' ? -w / 2 : side === 'r' ? w / 2 : u, z: side === 'b' ? -d / 2 : side === 'f' ? d / 2 : u, r: { b: 0, l: Math.PI / 2, f: Math.PI, r: -Math.PI / 2 }[side] });
@@ -208,7 +223,7 @@ export async function buildHome(home) {
   const back = wall('b', w), left = wall('l', d); const front = wall('f', w), right = wall('r', d);
 
   // 현관문 (왼쪽 벽)
-  if (real) (town ? townFront : yard ? woodFront : realFront)({ left, u: -dz, root, x: -w / 2, keeps, white, solid, block, spot, home });
+  if (real) (town || villa ? townFront : yard ? woodFront : realFront)({ left, u: -dz, root, x: -w / 2, keeps, white, solid, block, spot, home });
   else {
     const u = -dz, dm = std(home.front, 0.5), gold = std('#c9a45c', 0.3, { metalness: 0.9 });
     put(left, rbox(0.95, 2.1, 0.05, 0.01), white, u, 1.05, 0.0); put(left, rbox(0.84, 2.03, 0.05, 0.01), dm, u, 1.015, 0.014);
@@ -230,7 +245,8 @@ export async function buildHome(home) {
     put(g, cyl(0.085, 0.08, 0.09, 24), std('#f58ea6', 0.3), K / 2 - 0.25, 0.935, 0.3);
     solid(Q, 0, 0.3, K / 2 + 0.02, 0.3); block(Q, -K / 2 - 0.04, K / 2 + 0.04, 0, tall ? 2.2 : 1.3);
   }
-  if (town) townIsland({ root, home, h, solids });
+  if (villa) surfboard({ left, spot, solid, block }, villa.board);
+  if (town || villa) townIsland({ root, home, h, solids });
   else if (home.island) {   // 조리대 섬
     const [x, z, K] = home.island, g = new THREE.Group(), body = paint(neo ? '#dfe3ea' : '#ffe3b0', 0.45), top = neo ? std('#fbfaf7', 0.2) : woodMat('#f6dcb6'); g.position.set(x, 0, z); root.add(g);
     put(g, new THREE.BoxGeometry(K, 0.78, 0.56), body, 0, 0.45, 0); put(g, new THREE.BoxGeometry(K - 0.06, 0.07, 0.5), std('#8a7256', 0.8), 0, 0.035, 0); put(g, rbox(K + 0.1, 0.045, 0.72, 0.015), top, 0, 0.86, 0);
@@ -238,7 +254,7 @@ export async function buildHome(home) {
     put(g, cyl(0.16, 0.1, 0.08, 28), std('#9cc9ec', 0.3), K * 0.22, 0.92, 0); [[-0.05, 0, '#f58e7e'], [0.05, 0.03, '#ffcf66'], [0, -0.05, '#9fd08a']].forEach(([a, b, k]) => put(g, new THREE.SphereGeometry(0.05, 16, 12), std(k, 0.45), K * 0.22 + a, 0.97, b));
     solids.push({ x, z, hw: K / 2 + 0.05, hd: 0.36 });
   }
-  if (yard) await makeYard({ root, home, r: yard.r, solids }); else if (deck) await townTerrace({ root, home, r: deck.r, solids, low: FENCE }); else (home.trees || []).forEach(([x, z], i) => {   // 마당의 나무와 꽃
+  if (yard) await makeYard({ root, home, r: yard.r, solids }); else if (villa) await villaDeck({ root, home, r: deck.r, solids, low: FENCE, h }); else if (deck) await townTerrace({ root, home, r: deck.r, solids, low: FENCE }); else (home.trees || []).forEach(([x, z], i) => {   // 마당의 나무와 꽃
     const g = new THREE.Group(), leaf = ['#8fca7c', '#a4d68c', '#7dbd74']; g.position.set(x, 0, z); root.add(g);
     put(g, cyl(0.06, 0.09, 0.9, 12), std('#a9774f', 0.9), 0, 0.45, 0); [[0, 1.25, 0, 0.42], [-0.26, 1.05, 0.1, 0.28], [0.27, 1.08, -0.06, 0.29], [0.04, 1.02, 0.26, 0.26], [0.02, 1.55, -0.04, 0.27]].forEach(([a, b, c, r], k) => put(g, new THREE.SphereGeometry(r, 18, 14), std(leaf[(k + i) % 3], 0.95), a, b, c));
     [[-0.2, 1.3, 0.34, '#ff9aa8'], [0.22, 1.42, 0.28, '#ff9aa8'], [0.36, 1.05, 0.2, '#ff9aa8'], [-0.02, 1.0, 0.5, '#ff9aa8']].forEach(([a, b, c, k]) => put(g, new THREE.SphereGeometry(0.055, 12, 10), std(k, 0.5), a, b, c));
@@ -246,7 +262,7 @@ export async function buildHome(home) {
     solids.push({ x, z, hw: 0.16, hd: 0.16 });
   });
   // 바닥이 다른 방
-  await Promise.all([...(home.zones || []), ...(home.rooms || []).filter(q => q.floor && (!real || q.out || q.floor === 'tile' || q.floor === 'tatami')).map(q => [...q.r, real ? (q === yard ? 'realLawn' : q === deck ? 'realPave' : q.out ? 'realBalcony' : q.floor === 'tatami' ? 'tatami' : 'realBath') : q.floor])].map(async ([x0, z0, x1, z1, id]) => {
+  await Promise.all([...(home.zones || []), ...(home.rooms || []).filter(q => q.floor && !(villa && q === deck) && (!real || q.out || q.floor === 'tile' || q.floor === 'tatami')).map(q => [...q.r, real ? (q === yard ? 'realLawn' : q === deck ? 'realPave' : q.out ? 'realBalcony' : q.floor === 'tatami' ? 'tatami' : 'realBath') : q.floor])].map(async ([x0, z0, x1, z1, id]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), await skinMat(id, x1 - x0, z1 - z0)); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.0015, (z0 + z1) / 2); m.receiveShadow = true; root.add(m);
     Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   }));
@@ -254,7 +270,7 @@ export async function buildHome(home) {
   if (real) rimM.opacity = 0.9;
   parts.div = []; const DW = 0.8, DH = 2.0, th = 0.09, doorCol = home.doors;
   const inner = (x, z, len, turn, y0 = 0) => {   // 가운데(x, z), 길이, 돌아간 벽인지, 아래 높이(문 위 벽)
-    if (deck && (turn ? Math.abs(x - deck.r[2]) < 0.05 && z < deck.r[3] : Math.abs(z - deck.r[3]) < 0.05 && x < deck.r[2])) {   // 테라스와 맞닿은 벽은 유리
+    if (deck && (villa ? !turn && Math.abs(z - deck.r[1]) < 0.05 && x > deck.r[0] : turn ? Math.abs(x - deck.r[2]) < 0.05 && z < deck.r[3] : Math.abs(z - deck.r[3]) < 0.05 && x < deck.r[2])) {   // 테라스와 맞닿은 벽은 유리
       const g = new THREE.Group(); g.position.set(x, 0, z); if (turn) g.rotation.y = Math.PI / 2; glassWall(g, len, h, y0); if (!y0) solids.push(turn ? { x, z, hw: th / 2 + 0.03, hd: len / 2 } : { x, z, hw: len / 2, hd: th / 2 + 0.03 }); root.add(g); return;
     }
     const H = h - y0, m = ghost(new THREE.Mesh(new THREE.BoxGeometry(len, H, th), [rimM, rimM, rimM, rimM, veil, veil])), g = new THREE.Group(), c = new THREE.Mesh(m.geometry, shade); g.position.set(x, 0, z); if (turn) g.rotation.y = Math.PI / 2; m.position.y = c.position.y = y0 + H / 2; c.castShadow = true; c.renderOrder = -3; g.add(m, c); parts.div.push({ m, L: len, H });
@@ -324,7 +340,7 @@ export async function buildHome(home) {
     }
   }
   // 실내 수영장
-  if (home.pool) {
+  if (villa) parts.water = villaPool({ root, home, solids }); else if (home.pool) {
     const [px, pz, pw, pd] = home.pool, g = new THREE.Group(), rim = std('#fffdf9', 0.35), T2 = 0.2, H = 0.24; g.position.set(px, 0, pz); root.add(g);
     [[0, -pd / 2 + T2 / 2, pw, T2], [0, pd / 2 - T2 / 2, pw, T2], [-pw / 2 + T2 / 2, 0, T2, pd], [pw / 2 - T2 / 2, 0, T2, pd]].forEach(([x, z, a, b]) => put(g, rbox(a, H, b, 0.05), rim, x, H / 2, z));
     const t = canvasTex(256, 256, (c, q) => { c.fillStyle = '#7fd0ee'; c.fillRect(0, 0, q, q); c.lineWidth = 5; for (let k = 0; k < 3; k++) for (let i = -1; i < 5; i++) { c.strokeStyle = `rgba(255,255,255,${0.5 - k * 0.13})`; c.beginPath(); for (let x = 0; x <= q; x += 8) c.lineTo(x, i * 64 + 20 + k * 17 + Math.sin(x / q * Math.PI * 4 + i * 2 + k) * 13); c.stroke(); } }); t.repeat.set(pw / 1.4, pd / 1.4);
@@ -376,7 +392,7 @@ export async function buildHome(home) {
 
   // 보이지 않는 천장·바깥벽: 해가 창으로만 들어오게 그림자만 던진다
   const roof = (x0, z0, x1, z1) => { const ceil = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.05, z1 - z0), shade); ceil.position.set((x0 + x1) / 2, h + 0.03, (z0 + z1) / 2); ceil.castShadow = true; ceil.renderOrder = -3; root.add(ceil); }, X0 = -w / 2 - T, Z0 = -d / 2 - T;
-  if (yard) { roof(X0, Z0, w / 2 + 6 - T, yard.r[1]); roof(X0, yard.r[1], yard.r[0], d / 2 + 6 - T); } else if (deck) { roof(X0, deck.r[3], w / 2 + 6 - T, d / 2 + 6 - T); roof(deck.r[2], Z0, w / 2 + 6 - T, deck.r[3]); } else roof(X0, Z0, w / 2 + 6 - T, d / 2 + 6 - T);   // 마당 위는 열어 둔다
+  const open = yard || (villa && deck); if (open) { roof(X0, Z0, w / 2 + 6 - T, open.r[1]); roof(X0, open.r[1], open.r[0], d / 2 + 6 - T); } else if (deck) { roof(X0, deck.r[3], w / 2 + 6 - T, d / 2 + 6 - T); roof(deck.r[2], Z0, w / 2 + 6 - T, deck.r[3]); } else roof(X0, Z0, w / 2 + 6 - T, d / 2 + 6 - T);   // 마당 위는 열어 둔다
   // 벽 밑·모서리 그늘
   const ao = canvasTex(8, 64, (c, q, hh) => { const g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, 'rgba(40,25,15,0)'); g.addColorStop(1, 'rgba(40,25,15,0.42)'); c.fillStyle = g; c.fillRect(0, 0, q, hh); }, { repeat: false });
   const aoM = new THREE.MeshBasicMaterial({ map: ao, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
@@ -393,9 +409,9 @@ export async function buildHome(home) {
       freeSkin(m.material[0]); m.material = [mt, cap]; }));
     await Promise.all(parts.div.map(async ({ m, L, H }) => { const q = await skinMat(id, L, H), o = m.material[4]; if (real) soften(q, id); const mt = new THREE.MeshLambertMaterial({ map: q.map, color: q.color, transparent: true, opacity: 0.5, depthWrite: false }); q.map = null; freeSkin(q); if (o !== veil) freeSkin(o); m.material = [rimM, rimM, rimM, rimM, mt, mt]; }));
   };
-  const glow = deck ? nightGlow(root, home, deck.r) : null;
+  const glow = deck ? nightGlow(root, home, deck.r) : null, pglow = villa ? poolGlow(root, home) : null;
   const setNight = (on) => {
-    if (glow) glow.visible = on;
+    if (glow) glow.visible = on; if (pglow) pglow.visible = on;
     parts.night = on; parts.wall.forEach(({ m, dim }) => { if (dim) m.material[0].emissiveIntensity = on ? 0.04 : real ? 0.16 : 0.3; });
     views.forEach(m => { const mm = m.material; if (nightT) mm.map = on ? nightT : dayT; const L = m.userData.lit; if (L) mm.map = L[on ? 1 : 0]; mm.color.set(on && !nightT && !L ? '#26304a' : '#ffffff'); mm.needsUpdate = true; });
   };
@@ -403,6 +419,6 @@ export async function buildHome(home) {
   const setView = (yaw) => {
     let ch = false; Object.values(sides).forEach(q => { const see = q.out[0] * Math.sin(yaw) + q.out[1] * Math.cos(yaw) < 0.06; if (see === q.see) return; q.see = see; ch = true; q.g.visible = see; q.thin.visible = q.rim.visible = !see; }); return ch;
   };
-  const dispose = () => root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } });
+  const dispose = () => { wipe(root); if (darkT) { darkT.dispose(); darkT.image.width = darkT.image.height = 1; } dropYard(); };
   return { root, solids, keeps, blocks, sides, doors, setView, setSkin, setNight, fire: parts.fire, water: parts.water, toilet: parts.toilet, sink: parts.sink, firePos: parts.firePos, dispose };
 }

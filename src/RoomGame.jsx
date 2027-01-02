@@ -19,7 +19,9 @@ import { makeGuest, makeRoomPet } from './friendModels.js';
 import { RENT, loadRent, letHome, endLet, applicants } from './rentData.js';
 import { OUTFITS, HATS } from './closetData.js';
 import { makeClothes } from './yunaClothes.js';
-import { buildHome, spawnItem, makeBlob, skinPic } from './roomModels.js';
+import { buildHome, spawnItem, makeBlob, skinPic, trimItems } from './roomModels.js';
+import { herd } from './realPets.js';
+import { qualityOf, keepQuality } from './quality.js';
 import { quilt } from './realFurniture.js';
 import openPage from './openPage.jsx';
 import './room.css';
@@ -527,8 +529,9 @@ export default function RoomGame({ audio, speak, onClose }) {
       [...g.guests, ...g.bye, ...g.pets].forEach(gone); g.guests = []; g.bye = []; g.pets = []; g.ball = null; toy.visible = bowl.visible = false; Y.happy = Y.dance = 0; Y.path = []; pickWho(null);
       select(null); setUi(u => ({ ...u, busy: true }));
       g.items.forEach(P => { scene.remove(P.grp); if (P.blob) P.blob.geometry.dispose(); }); g.items = [];
-      if (g.H) { scene.remove(g.H.root); g.H.dispose(); g.H = null; }
+      const moved = !!g.H; if (g.H) { scene.remove(g.H.root); g.H.dispose(); g.H = null; }
       const home = HOME_BY_ID[id], lay = S.current.layouts[id]; g.home = home;
+      if (moved) { trimItems(lay.items.map(r => r.id), !!home.real); still.reset(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.renderLists.dispose(); await new Promise(r => setTimeout(r, 80)); if (!alive || tok !== g.token) return; }   // 예전 집을 다 비운 뒤에 새 집을 올린다 (두 집이 겹치면 아이패드 메모리가 넘친다)
       const H = await buildHome(home); if (!alive || tok !== g.token) { H.dispose(); return; }
       g.H = H; scene.add(H.root);
       await Promise.all([H.setSkin('wall', lay.wall), H.setSkin('floor', lay.floor), ...lay.items.map(r => addItem(r.id, r).catch(() => null))]);
@@ -557,7 +560,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       g.yaw = yaw; g.pitch = pitch; g.dist = hi * (g.home.see || 1); g.px = px; g.pz = pz; if (cl) lift(); g.dirty = true;
     };
     const nearZoom = () => clamp((g.closet ? 4.3 : 7.4) / g.dist * g.zoom, 0.1, 1);   // 유나 둘레 3m 쯤이 보이는 거리
-    let dprI = 0;
+    let dprI = qualityOf('room', DPRS.length - 1);
     const resize = () => { if (g.parked) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPRS[dprI])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCam(); if (g.terra) g.terra.resize(w, h); };
     const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
 
@@ -679,7 +682,7 @@ export default function RoomGame({ audio, speak, onClose }) {
     const waterMesh = () => { const H = g.H; if (H.water && !H.waterMesh) H.root.traverse(o => { if (o.isMesh && o.material.map === H.water) H.waterMesh = o; }); return H.waterMesh; };
     const loop = (now) => {
       raf = requestAnimationFrame(loop); const gap = now - last;
-      if (g.terra && gap >= 15) { last = now; const dt = Math.min(0.07, gap / 1000); g.pets.forEach(A => { if (A.pet.cage === 'terrarium') grow(A, dt); }); g.terra.draw(dt); late = gap > 40 ? late + dt : Math.max(0, late - dt); if (late > 1.5 && dprI < DPRS.length - 1) { late = 0; dprI++; resize(); } return; }
+      if (g.terra && gap >= 15) { last = now; const dt = Math.min(0.07, gap / 1000); g.pets.forEach(A => { if (A.pet.cage === 'terrarium') grow(A, dt); }); g.terra.draw(dt); late = gap > 40 ? late + dt : Math.max(0, late - dt); if (late > 1.5 && dprI < DPRS.length - 1) { late = 0; dprI++; keepQuality('room', dprI); resize(); } return; }
       if ((panelRef.current && panelRef.current !== 'closet') || !g.H || !g.home) { last = now; return; }   // 창이 열려 있으면 쉰다
       const dirty = g.dirty || !!act || g.items.some(P => P.drop), hot = dirty || g.fx.length > 0;
       if (!hot && gap < (kept ? step : 30)) return;
@@ -696,7 +699,8 @@ export default function RoomGame({ audio, speak, onClose }) {
         else { ring.scale.set(P.w + 0.16, P.d + 0.16, 1); ring.position.set(P.x, P.y + 0.012, P.z); ring.rotation.set(-Math.PI / 2, 0, P.r); }
       }
       {   // 가까이 보기: 유나가 화면 가운데에서 꽤 벗어났을 때만 따라간다 (카메라가 멈춰 있어야 저장한 화면을 쓴다)
-        const pe = petEye(), f = pe || (g.near ? Y : { x: g.ox, z: g.oz }), k = act && act.pinch ? 1 : 1 - Math.exp(-dt * 3.5), z = pe ? clamp((pe.busy ? 3.6 : pe.pet.id === 'hamster' || pe.pet.id === 'chick' ? 1.7 : 2.5) / g.dist * (g.near ? g.zoom : 1), 0.05, 1) : g.near ? nearZoom() : g.zoom, far = Math.hypot(f.x - g.px, f.z - g.pz);
+        const pe = petEye(); herd.n = g.pets.length; herd.pick = pe ? pe.pet.id : null;
+        const f = pe || (g.near ? Y : { x: g.ox, z: g.oz }), k = act && act.pinch ? 1 : 1 - Math.exp(-dt * 3.5), z = pe ? clamp((pe.busy ? 3.6 : pe.pet.id === 'hamster' || pe.pet.id === 'chick' ? 1.7 : 2.5) / g.dist * (g.near ? g.zoom : 1), 0.05, 1) : g.near ? nearZoom() : g.zoom, far = Math.hypot(f.x - g.px, f.z - g.pz);
         if (!g.near || pe || far > 0.8) follow = true; if (pe !== g.peWas) { g.peWas = pe; g.yawTo = pe ? clearYaw(pe) : null; } if (g.yawTo != null) { if (act || Math.abs(g.yawTo - g.yaw) < 0.004) g.yawTo = null; else g.yaw += (g.yawTo - g.yaw) * (1 - Math.exp(-dt * 3)); }
         { const q = pe ? (pe.busy ? 0.55 : 1) : 0, l = g.pl || 0; g.pl = Math.abs(q - l) < 0.003 ? q : l + (q - l) * (1 - Math.exp(-dt * 3.5)); } if (follow) { if (far < 0.02) { follow = false; if (!g.near) { g.px = f.x; g.pz = f.z; } } else { g.px += (f.x - g.px) * k; g.pz += (f.z - g.pz) * k; } }
         g.zz = Math.abs(z - g.zz) < 0.002 ? z : g.zz + (z - g.zz) * (act ? 1 : k * 1.6);
@@ -707,7 +711,7 @@ export default function RoomGame({ audio, speak, onClose }) {
       const lv = g.items.filter(lively), sig = lv.map(P => P.uid).join(), swap = sig !== moving; moving = sig;
       kept = still.draw(camera, [...everyone().flatMap(A => [A.w, A.blob]), ...g.fx, toy, bowl, ring, g.H.fire, waterMesh(), ...lv.map(P => P.grp)], dirty || g.dirty || swap || renderer.shadowMap.needsUpdate); g.dirty = false;
       // 끌거나 돌려 보는 중에 계속 느리면 해상도를 한 단계 낮춘다
-      if (!kept) { slow = gap > (hot ? 34 : 44) ? slow + dt : Math.max(0, slow - dt * 0.5); if (slow > 1 && dprI < DPRS.length - 1) { dprI++; slow = 0; resize(); } }
+      if (!kept) { slow = gap > (hot ? 34 : 44) ? slow + dt : Math.max(0, slow - dt * 0.5); if (slow > 1 && dprI < DPRS.length - 1) { dprI++; slow = 0; keepQuality('room', dprI); resize(); } }
       else if (step < 30) { late = gap > 24 ? late + dt : Math.max(0, late - dt); if (late > 1.5) step = 30; }   // 60장이 벅차면 고르게 30장으로
     };
     raf = requestAnimationFrame(loop);
@@ -1059,7 +1063,7 @@ export default function RoomGame({ audio, speak, onClose }) {
         </div>}
 
         {panel === 'pets' && home && <div className="room-panel">
-          <div className="room-panel-head"><h3>반려동물</h3><p>이 집에는 {home.pets}마리까지 같이 살 수 있어요 (지금 {freePets()}마리, 사육장·고슴도치 집 친구는 빼고 세요). 밥은 유나마트에서 가져와요. 파충류는 사육장을 눌러서 데려와요.</p><button className="room-x" onClick={close}>닫기</button></div>
+          <div className="room-panel-head"><h3>반려동물</h3><p>{home.pets === Infinity ? `넓은 집이라 몇 마리든 같이 살 수 있어요 (지금 ${freePets()}마리).` : `이 집에는 ${home.pets}마리까지 같이 살 수 있어요 (지금 ${freePets()}마리, 사육장·고슴도치 집 친구는 빼고 세요).`} 밥은 유나마트에서 가져와요. 파충류는 사육장을 눌러서 데려와요.</p><button className="room-x" onClick={close}>닫기</button></div>
           <div className="room-goods">{FREE_PETS.map(([t, list]) => [<h4 key={t}>{t}</h4>, ...list.map(p => { const own = s.pets.some(q => q.id === p.id); return <button key={p.id} disabled={own} onClick={() => askPet(p)}><img src={`/room/thumb/p_${p.id}.jpg`} alt="" /><strong>{p.name}</strong><em className={own || canPay(p.price, ui.money) ? '' : 'is-poor'}>{own ? '우리 가족' : fmtWon(p.price)}</em></button>; })])}</div>
         </div>}
 
