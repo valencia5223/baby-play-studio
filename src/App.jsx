@@ -141,7 +141,8 @@ class BabySoundEngine {
     const ctx = this.ctx;
     if (this._out && this._outCtx === ctx) return this._out;
     this._gate = ctx.createGain(); this._gate.gain.value = this.muted ? 0 : 1; this._gate.connect(ctx.destination);   // 음소거 문: 소리는 계속 흐르고 여기서만 막는다 (setMuted)
-    this._out = this._master(ctx, this._gate); this._outCtx = ctx;
+    this._tap = ctx.createAnalyser(); this._tap.fftSize = 2048; this._tap.connect(this._gate); this._zero = 0;   // 정말 소리가 나가고 있는지 보는 곳 (watch)
+    this._out = this._master(ctx, this._tap); this._outCtx = ctx;
     return this._out;
   }
   // 🔇 음소거: 나오던 소리를 멈추지 않고 출력만 막는다. 그래서 다시 켜면 나오던 음성·배경 소리·노래가 그대로 이어진다
@@ -149,7 +150,7 @@ class BabySoundEngine {
   setMuted(on) {
     if (this.muted === on) return;
     this.muted = on;
-    if (on) cancelNativeSpeech(); else this.onUserGesture();
+    if (on) cancelNativeSpeech(); else { this.onUserGesture(); if (IS_IOS_DEVICE && this.ctx && !this.elementMode) this._renewCtx(); }   // 아이패드: 소리를 다시 켜면 소리 장치도 새로 만든다 (겉으로는 멀쩡한데 벙어리가 된 것까지 되살아나게)
     if (this._gate && this._outCtx === this.ctx) this._gate.gain.value = on ? 0 : 1;
     [this.sharedVoiceAudio, this.currentAudio, ...(this.fxPool || []), ...(this.tracked || [])].forEach(a => { if (a) a.muted = on; });
     this.syncAmbience();
@@ -245,6 +246,33 @@ class BabySoundEngine {
   graphicsLost() {
     const ctx = this.ctx; if (!ctx) return; this.suspect = true; this.isAudioUnlocked = false; this.fxPoolUnlocked = false;
     const t = ctx.currentTime; setTimeout(() => { if (this.ctx === ctx && this.suspect && (ctx.state !== 'running' || ctx.currentTime === t)) this._renewCtx(); }, 700);
+  }
+  // 🩺 1초마다 소리 장치가 살아 있는지 본다: 멈췄거나(시계가 안 감) 음성이 나오는 중인데 출력이 계속 비어 있으면 새로 만든다.
+  //    새로 만들어도 손가락이 닿아야 켜지는 기기에서는 '화면을 누르면 소리가 나요' 안내를 띄운다 (bps-sound-lost → App 의 needTap)
+  watch() {
+    const ctx = this.ctx, now = Date.now(), W = this.pulse; this.pulse = null;
+    if (!ctx || !this.gestured || this.elementMode || this.micOpen || document.hidden) return;
+    this.pulse = { ctx, at: now, t: ctx.currentTime };
+    if (ctx.state === 'running') {
+      if (this.lost) { this.lost = 0; window.dispatchEvent(new Event('bps-sound-ready')); }
+      const same = W && W.ctx === ctx && now - W.at > 700 && now - W.at < 4000, stopped = same && ctx.currentTime === W.t;
+      if (stopped) { this.stops = (this.stops || 0) + 1; if (this.stops > 1) { this.stops = 0; this._renewCtx(); } return; }
+      this.stops = 0;
+      if (!this.currentVoiceSource || !this._tap || this._outCtx !== ctx) { this._zero = 0; return; }
+      const d = this._tapData = this._tapData || new Float32Array(2048); this._tap.getFloatTimeDomainData(d); let live = false, broken = false; for (const v of d) { if (v !== v) broken = true; else if (v !== 0) live = true; }
+      this._zero = live && !broken ? 0 : this._zero + 1; if (broken || this._zero > 3) { this._zero = 0; this._renewCtx(); }
+      return;
+    }
+    ctx.resume().catch(() => { }); this.lost = (this.lost || 0) + 1; if (this.lost === 2) window.dispatchEvent(new Event('bps-sound-lost'));
+  }
+  // 🐶 짧은 울음소리를 다른 소리와 같은 길(Web Audio)로 튼다. 아이패드에서는 <audio> 를 따로 틀면 그것이 끝날 때 나머지 소리까지 멎는 일이 있어서
+  //    (반려동물을 데려오면 소리가 꺼지던 문제), 3D 놀이의 동물 소리는 이걸로. 못 풀면 예전 방식
+  async playCry(item) {
+    if (this.muted) return; if (this.elementMode) { this.playItemSound(item); return; }
+    const n = this.cryNo = (this.cryNo || 0) + 1, buf = await this.getVoiceBuffer(item.soundUrl || `/sounds/${item.id}.mp3`, 6000); if (n !== this.cryNo || this.muted) return;
+    if (!buf) { this.playItemSound(item); return; }
+    try { if (this.cry) this.cry.stop(); } catch (e) { }
+    try { const ctx = this.ctx, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = 0.7; s.connect(g); g.connect(this.out()); s.start(); this.cry = s; } catch (e) { }
   }
   // 🔔 첫 터치 전에는 브라우저가 소리를 막는다. 그때 막힌 안내 음성을 버리지 않고 두었다가 처음 만졌을 때 들려준다 (그 사이 새 음성이 나오면 그만둠)
   _playPending() {
@@ -513,6 +541,11 @@ class BabySoundEngine {
     // 서버에서 처음 만드는 이름 음성은 조금 더 기다린다
     let buf = this.voiceBufferCache.get(url) || await withTimeout(this.getVoiceBuffer(url).catch(() => null), isRemoteVoice(url) ? 5000 : 2000);
     if (this.voicePlayToken !== token) return;
+    // 3D 를 만드느라 바빠서 늦은 것뿐이면(반려동물을 데려올 때) 더 기다린다. 여기서 <audio> 로 넘어가면 아이패드에서 나머지 소리까지 멎을 수 있다
+    if (!buf && this.ctx && this.ctx.state === 'running' && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      buf = await withTimeout(this.getVoiceBuffer(url, 6000).catch(() => null), 6000);
+      if (this.voicePlayToken !== token) return;
+    }
     if (buf && this.ctx && this.ctx.state !== 'running') {
       await withTimeout(this.ctx.resume().catch(() => { }), 300);
       if (this.voicePlayToken !== token) return;
@@ -4106,7 +4139,8 @@ export default function App() {
   const [needTap, setNeedTap] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => { if (!audioEngine.gestured && !(audioEngine.ctx && audioEngine.ctx.state === 'running')) setNeedTap(true); }, 900), ok = () => { clearTimeout(t); setNeedTap(false); };
-    window.addEventListener('bps-sound-ready', ok); return () => { clearTimeout(t); window.removeEventListener('bps-sound-ready', ok); };
+    const off = () => setNeedTap(true), id = setInterval(() => audioEngine.watch(), 1000);
+    window.addEventListener('bps-sound-ready', ok); window.addEventListener('bps-sound-lost', off); return () => { clearTimeout(t); clearInterval(id); window.removeEventListener('bps-sound-ready', ok); window.removeEventListener('bps-sound-lost', off); };
   }, []);
 
   // 동요는 탭을 바꿔도 계속 나온다 (상단 미니 플레이어로 어디서든 멈추고 넘길 수 있다)

@@ -57,7 +57,7 @@ const POS_KEY = 'bps_adv_pos_v1';        // 유나가 마지막으로 있던 곳
 const PK_X0 = 11.4, PK_X1 = 16.4, PK_GAP = [-10.9, -6.0];
 const PK_STALLS = [[-6.0, -3.5], [-3.5, -1.0], [-1.0, 1.5], [1.5, 4.0], [4.0, 6.5], [-13.4, -10.9], [-15.9, -13.4], [-18.4, -15.9], [-20.9, -18.4], [-23.4, -20.9], [-25.9, -23.4]];
 // 산책 친구 소리 (생생 카드의 강아지·고양이와 같은 녹음)
-const PET_SOUND = { dog: { id: 'dog', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' }, cat: { id: 'cat', soundUrl: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' } };
+const PET_SOUND = { dog: { id: 'dog' }, cat: { id: 'cat' } };
 const PET_NAMES = { dog: '강아지', cat: '고양이' };
 // 산책 친구 고르기 사진 (Pexels, IMAGE_CREDITS.md)
 const PET_PHOTOS = { dog: '/adventure/pet-dog.jpg', cat: '/adventure/pet-cat.jpg', none: '/adventure/pet-none.jpg' };
@@ -1524,13 +1524,13 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
         pet.root.traverse(o => { o.userData.tap = petTapIdx; });
         leashMat.color.set(kind === 'cat' ? '#4dabf7' : '#f03e3e');
         placePet(); PS.hopV = 2.2;
-        if (greet) { audio.playItemSound(PET_SOUND[kind]); later(() => say(VOICE.advPetWith(kind)), 900); for (let i = 0; i < 3; i++) later(() => pop('💗', PS.x, PS.y + 0.9, PS.z), i * 150); }
+        if (greet) { audio.playCry(PET_SOUND[kind]); later(() => say(VOICE.advPetWith(kind)), 900); for (let i = 0; i < 3; i++) later(() => pop('💗', PS.x, PS.y + 0.9, PS.z), i * 150); }
       }
       g.lastUi = ''; savePos();
     };
     const petTap = () => {
       if (!pet) return;
-      PS.hopV = 2.4; audio.playItemSound(PET_SOUND[g.pet]); g.happyUntil = g.t + 1;
+      PS.hopV = 2.4; audio.playCry(PET_SOUND[g.pet]); g.happyUntil = g.t + 1;
       for (let i = 0; i < 3; i++) later(() => pop('💗', PS.x + (Math.random() - 0.5) * 0.4, PS.y + 0.9, PS.z), i * 140);
     };
     // ── 나무 밑 도토리·밤: 누르면 그 옆으로 걸어가 줍는다 ──
@@ -1618,7 +1618,7 @@ function AdventureScene({ audio, speak, onRestart, songs = [], playSong, stopSon
       getPocket: () => pocketNow,
       usePocket: (k) => { pocketNow[k] = Math.max(0, (pocketNow[k] || 0) - 1); try { localStorage.setItem(POCKET_KEY, JSON.stringify(pocketNow)); } catch { /* 무시 */ } setPocket({ ...pocketNow }); BASKET.refresh(pocketNow); },
       onWeather: (w) => setWx(w), onFlowers: (f) => setFlowers(f),
-      openChalk: (ck) => setChalk(ck), closeChalkUi: () => setChalk(null), meow: () => audio.playItemSound(PET_SOUND.cat)
+      openChalk: (ck) => setChalk(ck), closeChalkUi: () => setChalk(null), meow: () => audio.playCry(PET_SOUND.cat)
     });
     const gateBlocks = (x, z) => {
       if (g.mode !== 'home') return false;
