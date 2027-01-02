@@ -16,6 +16,7 @@ import KitchenGame, { GUEST_FN, drawWhole, drawMenuDish } from './KitchenGame.js
 import { drawYunaClerk } from './DanceGame.jsx';
 import { loadParents, drawParent, drawClerk, drawFriend, FR } from './martPeople.js';
 import { sprite, stampAt, refOf, freeCanvas, clearBank } from './spriteBank.js';
+import { picsLost } from './dropPics.js';
 import { FRIEND_BY_ID } from './friendsData.js';
 import { drawThief, drawSanta, pickEvent, EV_FIRST, EV_EVERY, THIEF_HITS, THIEF_WAIT, THIEF_KINDS, THIEF_N, SANTA_WAIT, SANTA_KINDS, SANTA_N } from './martEvents.js';
 import LvPic from './LvPic.jsx';
@@ -25,7 +26,7 @@ import { seasonOf } from './season.js';
 import { propSprite, drift } from './seasonArt.js';
 import OpeningShow from './OpeningShow.jsx';
 import { beltGeo, beltSpeed, drawBelt, drawArch, REG } from './checkoutArt.js';
-import { MART_FN, martLayout, martCells, drawMart, clearMart, paintCounter, drawKioskTop } from './martArt.js';
+import { MART_FN, martLayout, martCells, drawMart, clearMart, martLost, paintCounter, drawKioskTop } from './martArt.js';
 import { GOOD_BY_ID, COOK_IDS, makeVisit, loadShop, saveShop, PRICE, stockMax, menuOf, COUNTER_EVERY, MONEY_GOAL, billsFor, fmtWon, fmtBig, groupsAt, unitsAt, MART_LV, LV_MAX, BIG_RATE, bigRate, COME_RATE, COME_MORE, promosAt, WALK, KSCAN, WAIT_MAX, ASK_WAIT, PROMO_BY_ID, PROMO_REST, promoPrice } from './shopData.js';
 import { canPay, pay, RESERVE } from './roomData.js';
 import BranchMap from './BranchMap.jsx';
@@ -623,6 +624,7 @@ function Mart({ audio, speak, active, act }) {
     const g = G.current, c = g.task && g.task.c;
     setUi({ phase: g.phase, guest: c ? c.id : null, lines: g.phase === 'ask' && c ? c.want.lines.map(l => `${l.item}:${l.n}`).join(',') : '', cardSt: g.card ? g.card.state : null, money: g.money, inv: { ...g.inv }, earned: g.earned, spent: g.spent, market: g.market, lv: g.lv, edge: g.edge, ev: g.ev && g.ev.st !== 'out' ? g.ev.kind : null, promo: g.promo && g.promo.id, rest: g.t < g.promoRest, empty: groupsAt(g.lv).filter(x => !x.premium).flatMap(x => x.items).filter(id => g.inv[id] <= 0).length, land: g.L ? g.L.land : true, nc: g.custs.length });
   };
+  const engineLost = () => { if (audio.graphicsLost) audio.graphicsLost(); };   // 그림이 지워질 때 소리 장치도 같이 죽는 일이 많다
   const persist = () => { const g = G.current; saveShop({ version: 2, lv: g.lv, money: g.money, inv: g.inv, earned: g.earned, spent: g.spent }); };
   const later = (fn, ms) => { const g = G.current; const id = setTimeout(() => { g.timers = g.timers.filter(x => x !== id); fn(); }, ms); g.timers.push(id); };
   const say = (text) => { if (speak && text && act.current && !G.current.cook) speak(text); };
@@ -1137,7 +1139,8 @@ function Mart({ audio, speak, active, act }) {
 
   // ── 그림 루프 ──
   useEffect(() => {
-    let raf = 0, away = 0, shown = null, cleared = false, last = performance.now(); const t0 = last;
+    let raf = 0, away = 0, shown = null, cleared = false, wake = 0, seen = 0, lost = false; const onLost = () => { lost = true; }; window.addEventListener('bps-pics-lost', onLost);
+    let last = performance.now(); const t0 = last;
     // 손님 움직이기. hold = 시장 보는 동안은 가게가 잠깐 멈춤
     const moveCusts = (g, L, t, dt, hold) => {
       if (hold) { g.nextSpawnT = Math.max(g.nextSpawnT, t + 2); g.nextSelfT = Math.max(g.nextSelfT, t + 1); g.custs.forEach(c => { if (c.state === 'kiosk') c.kT += dt; }); }
@@ -1191,13 +1194,17 @@ function Mart({ audio, speak, active, act }) {
         away = setTimeout(() => loop(performance.now()), 250); return;
       }
       if (!g || !cv) { raf = requestAnimationFrame(loop); return; }
-      cleared = false; if (shown !== cv) { freeCanvas(shown); shown = cv; } cv.__g = g;   // 요리하고 돌아오면 화면이 새로 생긴다: 예전 것은 비운다
+      if (cleared) { cleared = false; wake = now + 220; }   // 방금 떠나온 3D 화면이 메모리를 돌려줄 틈을 준 뒤 그린다
+      if (now < wake) { last = now; raf = requestAnimationFrame(loop); return; }
+      if (now - seen > 500) { seen = now; if (martLost()) { picsLost(); engineLost(); } }
+      if (lost) { lost = false; clearPics(g, null); }   // 그림이 지워졌으면 모두 버리고 새로 그린다
+      if (shown !== cv) { freeCanvas(shown); shown = cv; } cv.__g = g;   // 요리하고 돌아오면 화면이 새로 생긴다: 예전 것은 비운다
       const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now; g.t = (now - t0) / 1000; const t = g.t;
       if (gap < 250 && gap > 0) { slow.ms += (gap - slow.ms) * 0.03; if (slow.ms < 27) slow.t = now; else if (now - slow.t > 2500 && slow.cap > 1.3) { slow.cap = slow.cap > 1.6 ? 1.6 : 1.3; keepQuality('mart', slow.cap > 1.3 ? 1 : 2); slow.t = now; slow.ms = 17; } }   // 계속 버벅이면 화질을 한 단계 낮춘다
       const dpr = Math.min(window.devicePixelRatio || 1, slow.cap), W0 = cv.clientWidth, H = cv.clientHeight;
       if (W0 > 0 && H > 0 && !g.cook) {
         if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H * dpr); }
-        const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);   // 배경 그림이 비어도 잔상이 쌓이지 않게
         martName = MART_LV[g.lv].name; const L = martLayout(W0, H, g.lv), W = L.W; const wasLand = g.L && g.L.land; g.L = L;
         {   // 화면 위치: 유나가 할 일이 생기면 계산대로 돌아온다
           const max = W - W0, busy = g.phase !== 'none'; if (g.cam == null || g.camW !== W0) { g.cam = max; g.camW = W0; g.camT = null; }
@@ -1441,7 +1448,7 @@ function Mart({ audio, speak, active, act }) {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); clearTimeout(away); };
+    return () => { cancelAnimationFrame(raf); clearTimeout(away); window.removeEventListener('bps-pics-lost', onLost); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 화면 (캔버스 + 버튼) ──

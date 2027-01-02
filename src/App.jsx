@@ -48,6 +48,7 @@ const ShopGame = openPage(() => import('./ShopGame.jsx'));
 import { settleBranches } from './branchData.js';
 import { settleRent } from './rentData.js';
 import { backTab, reopen } from './graphicsReset.js';
+import { checkPics } from './dropPics.js';
 import { loadShop, MART_LV } from './shopData.js';
 import MartMark, { MART_HUE } from './MartMark.jsx';
 const RoomGame = openPage(() => import('./RoomGame.jsx'), '집으로 가는 중이에요');   // 유나의 방(3D)도 열 때만 불러온다
@@ -4139,7 +4140,7 @@ export default function App() {
   const [needTap, setNeedTap] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => { if (!audioEngine.gestured && !(audioEngine.ctx && audioEngine.ctx.state === 'running')) setNeedTap(true); }, 900), ok = () => { clearTimeout(t); setNeedTap(false); };
-    const off = () => setNeedTap(true), id = setInterval(() => audioEngine.watch(), 1000);
+    const off = () => setNeedTap(true), id = setInterval(() => { audioEngine.watch(); if (checkPics()) audioEngine.graphicsLost(); }, 1000);
     window.addEventListener('bps-sound-ready', ok); window.addEventListener('bps-sound-lost', off); return () => { clearTimeout(t); clearInterval(id); window.removeEventListener('bps-sound-ready', ok); window.removeEventListener('bps-sound-lost', off); };
   }, []);
 

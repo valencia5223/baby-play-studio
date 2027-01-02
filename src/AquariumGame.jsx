@@ -2650,6 +2650,7 @@ export default function AquariumGame({ audio, speak, room = false, back = null }
 
     resize();
     game.fish.forEach(f => ensureFishRt(f, false));
+    const onLost = () => { clearFish(); resize(); }; window.addEventListener('bps-pics-lost', onLost);   // 아이패드가 그려 둔 그림을 지웠으면 새로
     const ro = new ResizeObserver(resize), offTank = fresh ? onTank(() => { if (!s.photo) resize(); }) : null;   // 어항 사진을 다 받으면 배경을 다시 그린다
     ro.observe(wrap);
 
@@ -4087,7 +4088,7 @@ export default function AquariumGame({ audio, speak, room = false, back = null }
       window.removeEventListener('keydown', onActive, true);
       window.removeEventListener('deviceorientation', s.onOrient);
       document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('pagehide', persist);
+      window.removeEventListener('pagehide', persist); window.removeEventListener('bps-pics-lost', onLost);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tank]);
